@@ -1,0 +1,31 @@
+# Stick Slayer
+
+A stick man runs down a road full of monsters and hits them. You tap to hit
+harder, spend the gold on gear and the levels on a tree of skills, and come back
+stronger for the boss that got away.
+
+Made with Godot 4.7.2 for iPhone (upright) and Windows (wide).
+
+![The Meadow](docs/shots/meadow.jpg)
+
+<img src="docs/shots/phone.jpg" width="280"> <img src="docs/shots/boss_phone.jpg" width="280">
+
+## Playing it
+
+- **Windows:** download `StickSlayer.exe` from the latest release and run it.
+- **iPhone:** the release has an unsigned `.ipa`; install it with a sideloading
+  tool using your own Apple ID. See [docs/IOS.md](docs/IOS.md).
+
+Tap to hit, buy gear with gold, spend skill points in the tree, and beat the
+boss of stage 100 to finish a world. On a phone, tap the open tab at the bottom
+to fold the menu away.
+
+## Making it
+
+- How it is put together: [docs/DESIGN.md](docs/DESIGN.md)
+- Building for Windows: [docs/PC.md](docs/PC.md), for iPhone: [docs/IOS.md](docs/IOS.md)
+
+```
+godot --headless --path . res://scenes/test/validate.tscn      checks the rules
+godot --headless --path . res://scenes/test/playthrough.tscn   plays a world in seconds
+```

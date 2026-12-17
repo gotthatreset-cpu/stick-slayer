@@ -1,0 +1,10 @@
+{
+	"_comment": "Bought with Stardust, which the game gives; there is nothing to pay real money for.",
+	"goods": [
+		{"id": "gold_potion", "name": "Golden Brew", "cost": 12, "seconds": 1200, "blurb": "Twice the gold for 20 minutes."},
+		{"id": "xp_potion", "name": "Scholar's Brew", "cost": 12, "seconds": 1200, "blurb": "Twice the experience for 20 minutes."},
+		{"id": "hourglass", "name": "Hourglass", "cost": 25, "hours": 1, "blurb": "One hour of gold and experience, now."},
+		{"id": "chests", "name": "Chest Party", "cost": 15, "count": 10, "blurb": "The next ten monsters are all treasure chests."},
+		{"id": "forget", "name": "Cup of Forgetting", "cost": 5, "blurb": "Gives back every skill point, to spend again."}
+	]
+}

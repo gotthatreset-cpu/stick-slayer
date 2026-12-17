@@ -1,0 +1,597 @@
+extends Node
+## Hero - who he is, what he wears, what he knows. Autoloaded as "Hero", after
+## Content. The fight itself is scripts/battle/battle.gd, and reads from here.
+##
+## A world is one hundred stages. Gold and gear stay behind when he leaves one;
+## his level, the tree, Stardust and what he looks like go with him.
+
+const SAVE_VERSION := 1
+const STAGES := 100
+const BOSS_EVERY := 5
+
+# --- kept for good ---
+var level: int = 1
+var xp: float = 0.0
+var stardust: int = 0
+## Node id -> how many times bought. Only the last one can be had twice.
+var nodes: Dictionary = {}
+var crowns: int = 0  ## Worlds finished, each once.
+var counters: Dictionary = {}
+var play_time: float = 0.0
+## Skill id -> whether Autopilot presses it.
+var auto_skills: Dictionary = {}
+var auto_gear: bool = false
+var auto_advance: bool = true
+
+# --- left behind with the world ---
+var world: int = 1
+var stage: int = 1
+var best_stage: int = 1  ## The furthest stage open to him in this world.
+var kills: int = 0  ## Towards clearing this stage.
+var gold: float = 0.0
+## Slot id -> {"name", "rank", "level", "damage", "cost", "bonus", "amount"}.
+var gear: Dictionary = {}
+var gear_count: int = 0  ## Pieces bought in this world: sets the next price.
+var offers: Array[Dictionary] = []
+
+# --- for the moment ---
+var energy: float = 100.0
+var mana: float = 100.0
+## Skill id -> seconds left, of waiting and of working.
+var cooldowns: Dictionary = {}
+var active: Dictionary = {}
+## Hits left with Heavy Hands and Titan Strike on them.
+var heavy_hits: int = 0
+var titan_hits: int = 0
+var last_skill: String = ""
+## Bazaar potion id -> seconds left.
+var potions: Dictionary = {}
+## How many more monsters will be chests, whatever the dice say.
+var chest_party: int = 0
+## A panel covers the game, or a cutscene holds it.
+var ui_blocking: bool = false
+
+var _stats: Dictionary = {}
+var _income: Array[Vector3] = []  ## (when, gold, xp)
+
+
+func _ready() -> void:
+	recompute()
+	restock(true)
+
+
+func _process(delta: float) -> void:
+	play_time += delta
+
+
+# ------------------------------------------------------------------- stats
+
+## What each is before anything is bought. Everything that adds to one, adds;
+## damage and gold are multipliers on what the gear gives.
+const BASE := {
+	"damage": 1.0, "click": 0.4, "crit_chance": 0.05, "crit_damage": 2.0,
+	"haste": 1.0, "gold": 1.0, "xp": 1.0, "boss_damage": 1.0, "boss_time": 0.0,
+	"energy_max": 100.0, "energy_hit": 1.0, "energy_regen": 1.0,
+	"mana_max": 100.0, "mana_regen": 0.6, "run_speed": 1.0,
+	"treasure_chance": 0.02, "treasure_gold": 1.0, "elite_gold": 1.0,
+	"gear_cost": 1.0, "cooldown": 1.0,
+	"flurry_hits": 0.0, "heavy_hits": 0.0, "heavy_power": 0.0,
+	"storm_rate": 0.0, "storm_cost": 0.0, "titan_power": 0.0,
+	"cry_power": 0.0, "cry_time": 0.0, "breath_energy": 0.0,
+	"fortune_time": 0.0, "fortune_power": 0.0, "quick_time": 0.0,
+	"kill_energy": 0.0, "crit_mana": 0.0, "double_boss_gold": 0.0,
+}
+
+
+func stat(key: String) -> float:
+	return float(_stats.get(key, BASE.get(key, 0.0)))
+
+
+func recompute() -> void:
+	var now := BASE.duplicate()
+	for id: String in nodes:
+		var bought := int(nodes[id])
+		for effect: Dictionary in Content.tree_node(id).get("effects", []):
+			var key := String(effect["stat"])
+			if not effect.has("value"):
+				continue  # It unlocks a skill; see knows().
+			if String(effect.get("op", "add")) == "mult":
+				now[key] = float(now.get(key, 1.0)) * pow(float(effect["value"]), bought)
+			else:
+				now[key] = float(now.get(key, 0.0)) + float(effect["value"]) * bought
+	for slot_id: String in gear:
+		var item: Dictionary = gear[slot_id]
+		var key := String(item.get("bonus", ""))
+		if not key.is_empty():
+			now[key] = float(now.get(key, 0.0)) + float(item["amount"])
+	now["damage"] *= pow(Content.number("damage_per_level", 1.03), level - 1)
+	now["damage"] *= pow(Content.number("damage_per_crown", 1.5), crowns)
+	now["crit_chance"] = minf(now["crit_chance"], 1.0)
+	now["cooldown"] = maxf(now["cooldown"], 0.3)
+	now["gear_cost"] = maxf(now["gear_cost"], 0.2)
+	_stats = now
+	energy = minf(energy, stat("energy_max"))
+	mana = minf(mana, stat("mana_max"))
+	EventBus.stats_changed.emit()
+
+
+## What the things he wears add up to, before any multiplier.
+func gear_damage() -> float:
+	var sum := Content.number("bare_damage", 5.0)
+	for slot_id: String in gear:
+		sum += item_damage(gear[slot_id])
+	return sum
+
+
+## One ordinary swing, no luck involved.
+func attack_damage() -> float:
+	var sum := gear_damage() * stat("damage")
+	if active.has("warcry"):
+		sum *= skill_number("warcry", "power") + stat("cry_power")
+	return sum
+
+
+func click_damage() -> float:
+	return attack_damage() * stat("click")
+
+
+func attack_seconds() -> float:
+	var haste := stat("haste")
+	if active.has("quickstep"):
+		haste *= skill_number("quickstep", "power")
+	return Content.number("attack_seconds", 0.6) / maxf(haste, 0.1)
+
+
+func run_speed() -> float:
+	var speed := Content.number("run_speed", 6.0) * stat("run_speed")
+	if active.has("quickstep"):
+		speed *= skill_number("quickstep", "power")
+	return speed
+
+
+func gold_mult() -> float:
+	var sum := stat("gold")
+	if active.has("fortune"):
+		sum *= skill_number("fortune", "power") + stat("fortune_power")
+	if potions.has("gold_potion"):
+		sum *= 2.0
+	return sum
+
+
+func xp_mult() -> float:
+	return stat("xp") * (2.0 if potions.has("xp_potion") else 1.0)
+
+
+## A second of fighting without the player, luck included. For the panels.
+func damage_per_second() -> float:
+	var luck := 1.0 + stat("crit_chance") * (stat("crit_damage") - 1.0)
+	return attack_damage() * luck / attack_seconds()
+
+
+# ----------------------------------------------------------- gold and levels
+
+func gain_gold(amount: float, source: String, at: float = 0.0) -> void:
+	if amount <= 0.0:
+		return
+	gold += amount
+	bump("gold", amount)
+	if source in ["kill", "boss", "treasure"]:
+		_note(amount, 0.0)
+	EventBus.gold_gained.emit(amount, source, at)
+
+
+func spend_gold(amount: float) -> bool:
+	if gold < amount:
+		return false
+	gold -= amount
+	return true
+
+
+func xp_needed(for_level: int = -1) -> float:
+	var l := level if for_level < 0 else for_level
+	return floorf(Content.number("xp_first", 20.0)
+		* pow(Content.number("xp_growth", 1.12), l - 1))
+
+
+func gain_xp(amount: float) -> void:
+	if amount <= 0.0:
+		return
+	xp += amount
+	_note(0.0, amount)
+	EventBus.xp_gained.emit(amount)
+	var rose := false
+	while xp >= xp_needed():
+		xp -= xp_needed()
+		level += 1
+		rose = true
+		EventBus.level_up.emit(level)
+	if rose:
+		recompute()
+
+
+func gain_stardust(amount: int, source: String, at: float = 0.0) -> void:
+	if amount <= 0:
+		return
+	stardust += amount
+	bump("stardust", amount)
+	EventBus.stardust_gained.emit(amount, source, at)
+
+
+func spend_stardust(amount: int) -> bool:
+	if stardust < amount:
+		return false
+	stardust -= amount
+	return true
+
+
+func _note(some_gold: float, some_xp: float) -> void:
+	_income.append(Vector3(play_time, some_gold, some_xp))
+	while _income.size() > 600 or (not _income.is_empty() and _income[0].x < play_time - 120.0):
+		_income.pop_front()
+
+
+## Gold and experience a second, over the last two minutes.
+func income() -> Vector2:
+	if _income.size() < 2:
+		return _remembered
+	var sum := Vector2.ZERO
+	for one: Vector3 in _income:
+		sum += Vector2(one.y, one.z)
+	return sum / maxf(play_time - _income[0].x, 10.0)
+
+
+## What it was when the game was closed, until there is something newer.
+var _remembered := Vector2.ZERO
+
+
+func bump(counter: String, amount: float = 1.0) -> void:
+	counters[counter] = counter_of(counter) + amount
+
+
+func counter_of(counter: String) -> float:
+	return float(counters.get(counter, 0.0))
+
+
+# -------------------------------------------------------------------- gear
+
+func item_damage(item: Dictionary) -> float:
+	if item.is_empty():
+		return 0.0
+	var l := int(item["level"])
+	var doubled: int = l / 10
+	return float(item["damage"]) * (1.0 + l * Content.number("level_damage", 0.2)) \
+		* pow(Content.number("tenth_level", 2.0), doubled)
+
+
+## What the next level of the piece in `slot_id` costs.
+func level_cost(slot_id: String, at_level: int = -1) -> float:
+	var item: Dictionary = gear.get(slot_id, {})
+	if item.is_empty():
+		return INF
+	var l := int(item["level"]) if at_level < 0 else at_level
+	return ceilf(float(item["cost"]) * Content.number("level_cost", 0.3)
+		* pow(Content.number("level_cost_growth", 1.13), l) * stat("gear_cost"))
+
+
+## For `count` levels together; with 0, for as many as he can pay for.
+## Returns {"count", "cost"}.
+func level_many(slot_id: String, count: int) -> Dictionary:
+	var item: Dictionary = gear.get(slot_id, {})
+	if item.is_empty():
+		return {"count": 0, "cost": INF}
+	var total := 0.0
+	var done := 0
+	while done < (count if count > 0 else 1000):
+		var next := level_cost(slot_id, int(item["level"]) + done)
+		if count == 0 and total + next > gold:
+			break
+		total += next
+		done += 1
+	return {"count": done, "cost": total}
+
+
+func level_gear(slot_id: String, count: int = 1) -> bool:
+	var deal := level_many(slot_id, count)
+	if int(deal["count"]) <= 0 or not spend_gold(float(deal["cost"])):
+		return false
+	gear[slot_id]["level"] = int(gear[slot_id]["level"]) + int(deal["count"])
+	bump("gear_levels", int(deal["count"]))
+	recompute()
+	EventBus.gear_levelled.emit(slot_id, int(gear[slot_id]["level"]))
+	return true
+
+
+func offer_cost(_offer: Dictionary = {}) -> float:
+	if gear_count == 0:
+		return 0.0  # The first is a present.
+	return ceilf(Content.number("gear_first_cost", 20.0)
+		* pow(Content.number("gear_cost_growth", 3.0), gear_count - 1) * stat("gear_cost"))
+
+
+## Buy one of the three on offer. It takes the place of what was in its slot.
+func buy_offer(index: int) -> bool:
+	if index < 0 or index >= offers.size() or not spend_gold(offer_cost()):
+		return false
+	var item: Dictionary = offers[index]
+	item["cost"] = ceilf(Content.number("gear_first_cost", 20.0)
+		* pow(Content.number("gear_cost_growth", 3.0), maxi(gear_count - 1, 0)))
+	var slot_id := String(item["slot"])
+	gear[slot_id] = item
+	gear_count += 1
+	bump("gear_bought")
+	recompute()
+	restock(true)
+	EventBus.gear_bought.emit(slot_id, item)
+	return true
+
+
+## Three new things in the window. Empty slots come first, then the weakest.
+func restock(force: bool = false) -> void:
+	if not force and not offers.is_empty():
+		return
+	offers.clear()
+	var wanted: Array[String] = []
+	for one: Dictionary in Content.slots:
+		wanted.append(String(one["id"]))
+	# The first is always something to hit them with.
+	if gear.is_empty() and not wanted.is_empty():
+		for i in 3:
+			offers.append(_make_item(wanted[0], i))
+		EventBus.offers_changed.emit()
+		return
+	wanted.sort_custom(func(a: String, b: String) -> bool:
+		return item_damage(gear.get(a, {})) < item_damage(gear.get(b, {})))
+	for i in mini(3, wanted.size()):
+		offers.append(_make_item(wanted[i], i))
+	EventBus.offers_changed.emit()
+
+
+func _make_item(slot_id: String, turn: int) -> Dictionary:
+	var slot_data := Content.slot(slot_id)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([world, gear_count, slot_id, turn, crowns])
+	var rank := gear_count
+	var names: Array = slot_data.get("names", ["Thing"])
+	# Better looking with every few pieces, and from the start in later worlds.
+	@warning_ignore("integer_division")
+	var look := mini(rank / 7 + world - 1, names.size() - 1)
+	var item := {
+		"slot": slot_id, "rank": rank, "level": 0, "cost": 0.0,
+		"name": String(names[look]), "look": look,
+		"damage": Content.number("gear_first_damage", 5.0)
+			* pow(Content.number("gear_damage_growth", 2.5), rank),
+	}
+	var can: Array = slot_data.get("bonuses", [])
+	if not can.is_empty():
+		var bonus := Content.bonus(String(can[rng.randi() % can.size()]))
+		item["bonus"] = String(bonus["id"])
+		var reach: Array = bonus["amount"]
+		item["amount"] = snappedf(rng.randf_range(float(reach[0]), float(reach[1])),
+			float(bonus.get("step", 0.01)))
+	return item
+
+
+# -------------------------------------------------------------------- tree
+
+func skill_points() -> int:
+	var spent := 0
+	for id: String in nodes:
+		spent += int(nodes[id])
+	return level - 1 - spent
+
+
+func has_node_bought(id: String) -> bool:
+	return int(nodes.get(id, 0)) > 0
+
+
+func can_reach(id: String) -> bool:
+	var data := Content.tree_node(id)
+	if data.is_empty():
+		return false
+	if bool(data.get("start", false)):
+		return true
+	if String(data.get("needs", "")) == "all":
+		return tree_done()
+	for next: String in data.get("links", []):
+		if has_node_bought(next):
+			return true
+	return false
+
+
+func can_buy_node(id: String) -> bool:
+	var again := bool(Content.tree_node(id).get("repeats", false))
+	return skill_points() > 0 and can_reach(id) and (again or not has_node_bought(id))
+
+
+func buy_node(id: String) -> bool:
+	if not can_buy_node(id):
+		return false
+	nodes[id] = int(nodes.get(id, 0)) + 1
+	recompute()
+	EventBus.node_bought.emit(id)
+	for effect: Dictionary in Content.tree_node(id).get("effects", []):
+		if String(effect.get("op", "")) == "skill":
+			EventBus.skill_unlocked.emit(String(effect["stat"]))
+	return true
+
+
+func tree_done() -> bool:
+	for data: Dictionary in Content.tree:
+		if not data.get("repeats", false) and not has_node_bought(String(data["id"])):
+			return false
+	return true
+
+
+func forget_tree() -> void:
+	nodes.clear()
+	active.clear()
+	recompute()
+
+
+func knows(id: String) -> bool:
+	if bool(Content.skill(id).get("known", false)):
+		return true
+	for node_id: String in nodes:
+		for effect: Dictionary in Content.tree_node(node_id).get("effects", []):
+			if String(effect.get("op", "")) == "skill" and effect["stat"] == id:
+				return true
+	return false
+
+
+func known_skills() -> Array[String]:
+	var mine: Array[String] = []
+	for one: Dictionary in Content.skills:
+		if knows(String(one["id"])):
+			mine.append(String(one["id"]))
+	return mine
+
+
+func has_autopilot() -> bool:
+	return knows("autopilot")
+
+
+func skill_number(id: String, key: String) -> float:
+	return float(Content.skill(id).get(key, 0.0))
+
+
+# ------------------------------------------------------------------- bazaar
+
+func buy_good(id: String) -> bool:
+	for good: Dictionary in Content.bazaar:
+		if good["id"] != id:
+			continue
+		if not spend_stardust(int(good["cost"])):
+			return false
+		match id:
+			"gold_potion", "xp_potion":
+				potions[id] = float(potions.get(id, 0.0)) + float(good["seconds"])
+			"hourglass":
+				var rate := income() * float(good["hours"]) * 3600.0
+				gain_gold(rate.x, "bazaar")
+				gain_xp(rate.y)
+			"chests":
+				chest_party += int(good["count"])
+			"forget":
+				forget_tree()
+		EventBus.bazaar_bought.emit(id)
+		EventBus.stats_changed.emit()
+		return true
+	return false
+
+
+# ------------------------------------------------------------------- worlds
+
+func is_boss_stage(which: int = -1) -> bool:
+	return (stage if which < 0 else which) % BOSS_EVERY == 0
+
+
+## Into `which`, with empty pockets.
+func enter_world(which: int) -> void:
+	world = clampi(which, 1, crowns + 1)
+	stage = 1
+	best_stage = 1
+	kills = 0
+	gold = 0.0
+	gear.clear()
+	gear_count = 0
+	cooldowns.clear()
+	active.clear()
+	heavy_hits = 0
+	titan_hits = 0
+	_income.clear()
+	_remembered = Vector2.ZERO
+	recompute()
+	energy = stat("energy_max")
+	mana = stat("mana_max")
+	restock(true)
+	EventBus.world_entered.emit(world)
+	EventBus.stage_changed.emit(stage)
+
+
+## Index into ZoneManager.zones for a stage of this world: five lands each.
+func land_of(which: int = -1) -> int:
+	var s := stage if which < 0 else which
+	var order: Array = Content.balance.get("world_lands", [[0, 1, 2, 3, 4]])
+	var lands: Array = order[(world - 1) % order.size()]
+	return int(lands[clampi((s - 1) * lands.size() / STAGES, 0, lands.size() - 1)])
+
+
+# ------------------------------------------------------------------- saving
+
+func reset_all() -> void:
+	level = 1
+	xp = 0.0
+	stardust = 0
+	nodes.clear()
+	crowns = 0
+	counters.clear()
+	play_time = 0.0
+	auto_skills.clear()
+	auto_gear = false
+	auto_advance = true
+	potions.clear()
+	chest_party = 0
+	last_skill = ""
+	enter_world(1)
+
+
+func to_dict() -> Dictionary:
+	var rate := income()
+	return {
+		"level": level, "xp": xp, "stardust": stardust, "nodes": nodes,
+		"crowns": crowns, "counters": counters, "play_time": play_time,
+		"auto_skills": auto_skills, "auto_gear": auto_gear,
+		"auto_advance": auto_advance, "world": world, "stage": stage,
+		"best_stage": best_stage, "kills": kills, "gold": gold, "gear": gear,
+		"gear_count": gear_count, "offers": offers, "cooldowns": cooldowns,
+		"potions": potions, "chest_party": chest_party, "energy": energy, "mana": mana,
+		"income": [rate.x, rate.y],
+	}
+
+
+func from_dict(data: Dictionary) -> void:
+	level = maxi(1, int(data.get("level", 1)))
+	xp = maxf(0.0, float(data.get("xp", 0.0)))
+	stardust = maxi(0, int(data.get("stardust", 0)))
+	nodes.clear()
+	for id: String in _dict(data, "nodes"):
+		if not Content.tree_node(id).is_empty():
+			nodes[id] = int(data["nodes"][id])
+	crowns = maxi(0, int(data.get("crowns", 0)))
+	counters = _dict(data, "counters").duplicate()
+	play_time = maxf(0.0, float(data.get("play_time", 0.0)))
+	auto_skills = _dict(data, "auto_skills").duplicate()
+	auto_gear = bool(data.get("auto_gear", false))
+	auto_advance = bool(data.get("auto_advance", true))
+	world = clampi(int(data.get("world", 1)), 1, crowns + 1)
+	best_stage = clampi(int(data.get("best_stage", 1)), 1, STAGES)
+	stage = clampi(int(data.get("stage", 1)), 1, best_stage)
+	kills = maxi(0, int(data.get("kills", 0)))
+	gold = maxf(0.0, float(data.get("gold", 0.0)))
+	gear.clear()
+	for slot_id: String in _dict(data, "gear"):
+		if not Content.slot(slot_id).is_empty():
+			gear[slot_id] = data["gear"][slot_id]
+	gear_count = maxi(gear.size(), int(data.get("gear_count", 0)))
+	offers.clear()
+	for one: Variant in data.get("offers", []):
+		if typeof(one) == TYPE_DICTIONARY:
+			offers.append(one)
+	cooldowns = _dict(data, "cooldowns").duplicate()
+	potions = _dict(data, "potions").duplicate()
+	chest_party = maxi(0, int(data.get("chest_party", 0)))
+	active.clear()
+	heavy_hits = 0
+	titan_hits = 0
+	_income.clear()
+	var rate: Array = data.get("income", [0.0, 0.0])
+	_remembered = Vector2(float(rate[0]), float(rate[1]))
+	recompute()
+	energy = clampf(float(data.get("energy", 100.0)), 0.0, stat("energy_max"))
+	mana = clampf(float(data.get("mana", 100.0)), 0.0, stat("mana_max"))
+	restock(offers.size() != 3)
+
+
+func _dict(data: Dictionary, key: String) -> Dictionary:
+	var found: Variant = data.get(key, {})
+	return found if typeof(found) == TYPE_DICTIONARY else {}

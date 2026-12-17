@@ -1,0 +1,235 @@
+class_name StatWords
+extends RefCounted
+## Plain words for every number Hero.stat() knows, and for where it comes
+## from. One place, so that the Gear page, the tree and the Stats page never
+## call one thing by two names.
+
+## key -> [what it is called, how it is written]. "percent" is a share or a
+## change, "times" a multiplier, "number" a plain one, "rate" so much a second,
+## "seconds" a length of time.
+const WORDS := {
+	"damage": ["damage", "times"],
+	"click": ["of a swing per tap", "percent"],
+	"crit_chance": ["critical chance", "percent"],
+	"crit_damage": ["critical damage", "times"],
+	"haste": ["attack speed", "times"],
+	"gold": ["gold", "times"],
+	"xp": ["experience", "times"],
+	"boss_damage": ["boss damage", "times"],
+	"boss_time": ["seconds for bosses", "seconds"],
+	"energy_max": ["energy", "number"],
+	"energy_hit": ["energy per hit", "number"],
+	"energy_regen": ["energy per second", "rate"],
+	"mana_max": ["mana", "number"],
+	"mana_regen": ["mana per second", "rate"],
+	"run_speed": ["running speed", "times"],
+	"treasure_chance": ["chest chance", "percent"],
+	"treasure_gold": ["chest gold", "times"],
+	"elite_gold": ["big monster gold", "times"],
+	"gear_cost": ["price of gear", "percent"],
+	"cooldown": ["waiting for skills", "percent"],
+	"flurry_hits": ["more blows in Flurry", "number"],
+	"heavy_hits": ["more hits with Heavy Hands", "number"],
+	"heavy_power": ["power of Heavy Hands", "number"],
+	"storm_rate": ["more strikes a second in Blade Storm", "number"],
+	"storm_cost": ["energy a second for Blade Storm", "number"],
+	"titan_power": ["power of Titan Strike", "number"],
+	"cry_power": ["power of War Cry", "number"],
+	"cry_time": ["seconds of War Cry", "seconds"],
+	"breath_energy": ["energy from Second Breath", "number"],
+	"fortune_time": ["seconds of Fortune", "seconds"],
+	"fortune_power": ["power of Fortune", "number"],
+	"quick_time": ["seconds of Quickstep", "seconds"],
+	"kill_energy": ["energy for every monster", "number"],
+	"crit_mana": ["mana for every critical hit", "number"],
+}
+
+
+static func called(key: String) -> String:
+	return String((WORDS.get(key, [key.replace("_", " ")]) as Array)[0])
+
+
+# ---------------------------------------------------------------- numbers
+
+## 0.125 -> "12.5%", 0.3 -> "30%", 4.2 -> "420%".
+static func percent(share: float) -> String:
+	var hundred := share * 100.0
+	if absf(hundred) < 10.0 and absf(hundred - roundf(hundred)) > 0.04:
+		return "%.1f%%" % hundred
+	if absf(hundred) >= 10000.0:
+		return Num.format(hundred, 1) + "%"
+	return "%d%%" % roundi(hundred)
+
+
+## 1.5 -> "1.5", 12.0 -> "12", 0.25 -> "0.25", 1234567 -> "1.23M".
+static func number(value: float) -> String:
+	if absf(value) >= 1000.0:
+		return Num.format(value)
+	if absf(value - roundf(value)) < 0.005:
+		return str(roundi(value))
+	var words := "%.2f" % value if absf(value) < 10.0 else "%.1f" % value
+	return words.trim_suffix("0")
+
+
+## "x1.24", and "x340" once the decimals mean nothing.
+static func times(value: float) -> String:
+	if value >= 1000.0:
+		return "x" + Num.format(value)
+	return "x" + ("%d" % roundi(value) if value >= 100.0 else "%.1f" % value if value >= 10.0
+		else "%.2f" % value)
+
+
+static func value(key: String) -> String:
+	return written(key, Hero.stat(key))
+
+
+static func written(key: String, amount: float) -> String:
+	match String((WORDS.get(key, ["", "number"]) as Array)[1]):
+		"percent":
+			return percent(amount)
+		"times":
+			return times(amount)
+		"seconds":
+			return "%s s" % number(amount)
+	return number(amount)
+
+
+## What a piece of gear gives besides damage: "+12% gold", "+3 seconds for
+## bosses". `short` leaves nothing out; it is the same words, the label only.
+static func bonus(id: String, amount: float) -> String:
+	var data := Content.bonus(id)
+	if data.is_empty():
+		return ""
+	var much := percent(amount) if String(data.get("show", "")) == "percent" else number(amount)
+	return "+%s %s" % [much, String(data.get("label", called(id)))]
+
+
+## How much better or worse something makes him, as he would say it.
+static func change(ratio: float, what: String = "damage") -> String:
+	if ratio >= 11.0:
+		return "%s times the %s" % [number(roundf(ratio)), what]
+	var more := ratio - 1.0
+	if absf(more) < 0.0005:
+		return "same " + what
+	return "%s%s %s" % ["+" if more > 0.0 else "-", percent(absf(more)), what]
+
+
+## "45 s", "19 min", "1 h 20 min": time left, for reading and not for racing.
+static func time_left(seconds: float) -> String:
+	if seconds < 60.0:
+		return "%d s" % ceili(seconds)
+	var minutes := ceili(seconds / 60.0)
+	if minutes < 60:
+		return "%d min" % minutes
+	@warning_ignore("integer_division")
+	return "%d h %02d min" % [minutes / 60, minutes % 60]
+
+
+# --------------------------------------------------------- where it comes from
+
+## What the tree has added to `key`, and what multiplies it.
+static func from_tree(key: String) -> Vector2:
+	var sum := Vector2(0.0, 1.0)
+	for id: String in Hero.nodes:
+		var bought := int(Hero.nodes[id])
+		for effect: Dictionary in Content.tree_node(id).get("effects", []):
+			if String(effect["stat"]) != key or not effect.has("value"):
+				continue
+			if String(effect.get("op", "add")) == "mult":
+				sum.y *= pow(float(effect["value"]), bought)
+			else:
+				sum.x += float(effect["value"]) * bought
+	return sum
+
+
+static func from_gear(key: String) -> float:
+	var sum := 0.0
+	for slot_id: String in Hero.gear:
+		var item: Dictionary = Hero.gear[slot_id]
+		if String(item.get("bonus", "")) == key:
+			sum += float(item["amount"])
+	return sum
+
+
+## What every level he has reached, and every world he has finished, does to
+## his damage.
+static func from_level() -> float:
+	return pow(Content.number("damage_per_level", 1.03), Hero.level - 1)
+
+
+static func from_crowns() -> float:
+	return pow(Content.number("damage_per_crown", 1.5), Hero.crowns)
+
+
+## "tree +120%, gear +24%", or what he started with if nobody has helped.
+static func sources(key: String) -> String:
+	var parts: Array[String] = []
+	var tree := from_tree(key)
+	if not is_zero_approx(tree.x):
+		parts.append("tree %s" % _added(key, tree.x))
+	if not is_equal_approx(tree.y, 1.0):
+		parts.append("tree %s" % (times(tree.y) if tree.y > 1.0
+			else "-" + percent(1.0 - tree.y)))
+	var gear := from_gear(key)
+	if not is_zero_approx(gear):
+		parts.append("gear %s" % _added(key, gear))
+	if key == "damage":
+		if Hero.level > 1:
+			parts.append("level %s" % times(from_level()))
+		if Hero.crowns > 0:
+			parts.append("crowns %s" % times(from_crowns()))
+	return ", ".join(parts)
+
+
+static func _added(key: String, amount: float) -> String:
+	var how := String((WORDS.get(key, ["", "number"]) as Array)[1])
+	var much := percent(absf(amount)) if how in ["times", "percent"] else number(absf(amount))
+	return ("+" if amount > 0.0 else "-") + much
+
+
+# ----------------------------------------------------------------- the skills
+
+## What a skill does now, with everything the tree has done to it.
+static func skill(id: String) -> String:
+	match id:
+		"flurry":
+			return "%d quick blows, one after another." % roundi(_of(id, "hits", "flurry_hits"))
+		"heavy":
+			return "The next %d hits land %s as hard." % [
+				roundi(_of(id, "hits", "heavy_hits")), _times_over(_of(id, "power", "heavy_power"))]
+		"storm":
+			return ("Taps for you, %s times a second, for %s energy a second. "
+				+ "Use it again to stop.") % [
+				number(_of(id, "rate", "storm_rate")),
+				number(maxf(_of(id, "drain", "storm_cost"), 0.5))]
+		"titan":
+			return "The next blow is %s times as strong." % number(_of(id, "power", "titan_power"))
+		"warcry":
+			return "%s the damage for %s seconds." % [
+				_times_over(_of(id, "power", "cry_power")).capitalize(), number(_of(id, "seconds", "cry_time"))]
+		"breath":
+			return "Turns mana into %s energy." % number(_of(id, "power", "breath_energy"))
+		"quickstep":
+			return "Runs and swings %s as fast for %s seconds." % [
+				_times_over(Hero.skill_number(id, "power")), number(_of(id, "seconds", "quick_time"))]
+		"fortune":
+			return "Everything drops %s times the gold for %s seconds." % [
+				number(_of(id, "power", "fortune_power")), number(_of(id, "seconds", "fortune_time"))]
+	return String(Content.skill(id).get("blurb", ""))
+
+
+static func _times_over(value: float) -> String:
+	return "twice" if is_equal_approx(value, 2.0) else number(value) + " times"
+
+
+static func _of(id: String, key: String, stat: String) -> float:
+	return Hero.skill_number(id, key) + Hero.stat(stat)
+
+
+## The node of the tree that teaches `id`, or "" if he was born with it.
+static func teacher(id: String) -> String:
+	for data: Dictionary in Content.tree:
+		for effect: Dictionary in data.get("effects", []):
+			if String(effect.get("op", "")) == "skill" and String(effect["stat"]) == id:
+				return String(data["id"])
+	return ""

@@ -1,0 +1,360 @@
+class_name TreeCanvas
+extends Control
+## The skill tree as a constellation that can be dragged about, pinched and
+## wheeled. It shows and it says what was tapped; TreePage does the rest.
+##
+## Nearly all of it is drawn once, at one size, and then only moved and scaled:
+## dragging costs nothing. What pulses is a layer whose brightness changes.
+
+signal picked(id: String)
+
+## How long one step of tree.json is on the drawing, before zooming.
+const STEP := 100.0
+const SMALL := 35.0
+const BIG := 47.0
+const NEAREST := 1.25
+## A finger may wander this far and still have meant to tap.
+const WANDER := 10.0
+
+var chosen: String = ""
+## The way to the chosen node, through the ones he lacks.
+var way: Array[String] = []
+var zoom: float = 0.62
+
+var _look_at := Vector2.ZERO
+var _sky: Node2D
+var _links: Node2D
+var _halos: Node2D
+var _nodes: Node2D
+var _route: Node2D
+var _glow: GradientTexture2D
+var _clock: float = 0.0
+var _glide := Vector2.ZERO
+var _flight: Tween
+var _dragging: bool = false
+var _moved: float = 0.0
+var _fingers: Dictionary = {}  # index -> where
+var _spread: float = 0.0
+
+
+func _init() -> void:
+	clip_contents = true
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	_glow = GradientTexture2D.new()
+	_glow.fill = GradientTexture2D.FILL_RADIAL
+	_glow.fill_from = Vector2(0.5, 0.5)
+	_glow.fill_to = Vector2(0.5, 0.0)
+	_glow.width = 64
+	_glow.height = 64
+	_glow.gradient = Gradient.new()
+	_glow.gradient.offsets = PackedFloat32Array([0.0, 0.35, 1.0])
+	_glow.gradient.colors = PackedColorArray([
+		Color(1, 1, 1, 1), Color(1, 1, 1, 0.42), Color(1, 1, 1, 0)])
+	_sky = _layer(_draw_sky)
+	_links = _layer(_draw_links)
+	_halos = _layer(_draw_halos)
+	_route = _layer(_draw_route)
+	_nodes = _layer(_draw_nodes)
+
+
+func _layer(how: Callable) -> Node2D:
+	var made := Node2D.new()
+	made.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	made.draw.connect(how)
+	add_child(made)
+	return made
+
+
+func _ready() -> void:
+	resized.connect(_place)
+	_place()
+
+
+static func spot(id: String) -> Vector2:
+	var data := Content.tree_node(id)
+	return Vector2(float(data["x"]), float(data["y"])) * STEP
+
+
+## Something has been learnt, or forgotten.
+func redraw() -> void:
+	for one: Node2D in [_links, _halos, _route, _nodes]:
+		one.queue_redraw()
+
+
+func choose(id: String, through: Array[String]) -> void:
+	chosen = id
+	way = through
+	_route.queue_redraw()
+
+
+# ------------------------------------------------------------------- moving
+
+func furthest() -> float:
+	return minf(size.x, size.y) / (STEP * 14.2)
+
+
+func fly_to(where: Vector2, to_zoom: float = -1.0) -> void:
+	if _flight != null:
+		_flight.kill()
+	_glide = Vector2.ZERO
+	var goal := clampf(to_zoom if to_zoom > 0.0 else zoom, furthest(), NEAREST)
+	_flight = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_flight.tween_method(_look, _look_at, where, 0.45)
+	_flight.tween_method(_zoom_to, zoom, goal, 0.45)
+
+
+func _look(where: Vector2) -> void:
+	_look_at = where
+	_place()
+
+
+func _zoom_to(amount: float) -> void:
+	zoom = amount
+	_place()
+
+
+func zoom_by(factor: float, about := Vector2(-1.0, -1.0)) -> void:
+	if _flight != null:
+		_flight.kill()
+	var hold := size * 0.5 if about.x < 0.0 else about
+	var under := _look_at + (hold - size * 0.5) / zoom
+	zoom = clampf(zoom * factor, furthest(), NEAREST)
+	_look_at = under - (hold - size * 0.5) / zoom
+	_place()
+
+
+func _place() -> void:
+	if size.x < 8.0:
+		return
+	zoom = maxf(zoom, furthest())
+	var reach := 6.6 * STEP
+	_look_at = _look_at.clamp(Vector2(-reach, -reach), Vector2(reach, reach))
+	for one: Node2D in [_links, _halos, _route, _nodes]:
+		one.position = size * 0.5 - _look_at * zoom
+		one.scale = Vector2(zoom, zoom)
+	# The stars are further off, and move less.
+	_sky.position = size * 0.5 - _look_at * zoom * 0.35
+	_sky.scale = Vector2.ONE * lerpf(1.0, zoom, 0.4)
+
+
+func _process(delta: float) -> void:
+	if not is_visible_in_tree():
+		return
+	_clock += delta
+	_halos.modulate.a = 0.62 + 0.38 * sin(_clock * 3.6)
+	if not _dragging and _glide.length() > 6.0:
+		_glide *= exp(-delta * 5.0)
+		_look(_look_at - _glide * delta / zoom)
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			_fingers[event.index] = event.position
+		else:
+			_fingers.erase(event.index)
+		_spread = _apart()
+		if _fingers.size() >= 2:
+			_dragging = false
+		return
+	if event is InputEventScreenDrag:
+		_fingers[event.index] = event.position
+		if _fingers.size() >= 2:
+			var now := _apart()
+			if _spread > 1.0:
+				zoom_by(now / _spread, _between())
+			_spread = now
+			_moved = WANDER * 2.0
+		return
+	if event is InputEventMagnifyGesture:
+		zoom_by(event.factor, event.position)
+	elif event is InputEventPanGesture:
+		_look(_look_at + event.delta * 12.0 / zoom)
+	elif event is InputEventMouseButton:
+		match event.button_index:
+			MOUSE_BUTTON_WHEEL_UP:
+				if event.pressed:
+					zoom_by(1.12, event.position)
+			MOUSE_BUTTON_WHEEL_DOWN:
+				if event.pressed:
+					zoom_by(1.0 / 1.12, event.position)
+			MOUSE_BUTTON_LEFT:
+				if event.pressed:
+					_dragging = _fingers.size() < 2
+					_moved = 0.0
+					_glide = Vector2.ZERO
+					if _flight != null:
+						_flight.kill()
+				else:
+					_dragging = false
+					if _moved < WANDER:
+						_glide = Vector2.ZERO
+						picked.emit(_under(event.position))
+		accept_event()
+	elif event is InputEventMouseMotion and _dragging:
+		_moved += event.relative.length()
+		if _moved >= WANDER:
+			_glide = _glide.lerp(event.relative / maxf(get_process_delta_time(), 0.004), 0.4)
+			_look(_look_at - event.relative / zoom)
+
+
+func _apart() -> float:
+	var all := _fingers.values()
+	return (all[0] as Vector2).distance_to(all[1]) if all.size() >= 2 else 0.0
+
+
+func _between() -> Vector2:
+	var all := _fingers.values()
+	return ((all[0] as Vector2) + (all[1] as Vector2)) * 0.5
+
+
+## Who is under a finger. Generous: the nearest within reach, and reach is
+## never less than a fingertip.
+func _under(at: Vector2) -> String:
+	var where := _look_at + (at - size * 0.5) / zoom
+	var found := ""
+	var least := maxf(54.0, 24.0 / zoom)
+	for data: Dictionary in Content.tree:
+		var far := where.distance_to(Vector2(float(data["x"]), float(data["y"])) * STEP)
+		if far < least:
+			least = far
+			found = String(data["id"])
+	return found
+
+
+# ------------------------------------------------------------------ drawing
+
+func _draw() -> void:
+	var top := Color("#100a26")
+	var low := Color("#241650")
+	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0.0), size, Vector2(0.0, size.y)]),
+		PackedColorArray([top, top, low, low]))
+
+
+func _draw_sky() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	for arm: Dictionary in _arms():
+		var a := float(arm["turn"])
+		_sky.draw_texture_rect(_glow, Rect2(Vector2.from_angle(a) * 260.0 - Vector2(330, 330),
+			Vector2(660, 660)), false, Color(arm["colour"], 0.13))
+	for _i in 420:
+		var at := Vector2(rng.randf_range(-900, 900), rng.randf_range(-1000, 1000))
+		var r := rng.randf_range(1.0, 2.8)
+		_sky.draw_rect(Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0),
+			Color(1.0, 0.97, 0.9).lerp(Color(0.7, 0.8, 1.0), rng.randf()) * Color(1, 1, 1, rng.randf_range(0.3, 0.95)))
+
+
+## Their names and colours, and which way from the middle each of them lies.
+static func _arms() -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	var seen := {}
+	for data: Dictionary in Content.tree:
+		var arm := String(data["arm"])
+		if arm.is_empty() or seen.has(arm):
+			continue
+		seen[arm] = true
+		found.append({"name": arm.to_upper(), "colour": Color(String(data["colour"])),
+			"turn": deg_to_rad(60.0 * found.size() - 60.0)})
+	return found
+
+
+func _draw_links() -> void:
+	var font := UiTheme.heavy
+	for arm: Dictionary in _arms():
+		# Outside the straight side of the hexagon, and along it.
+		var a := float(arm["turn"])
+		var words := String(arm["name"])
+		var lean := a + PI * 0.5
+		if absf(wrapf(lean, -PI, PI)) > PI * 0.5:
+			lean += PI
+		_links.draw_set_transform(Vector2.from_angle(a) * 590.0, lean)
+		var wide := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 46).x
+		_links.draw_string(font, Vector2(-wide * 0.5, 16.0), words, HORIZONTAL_ALIGNMENT_LEFT, -1.0,
+			46, Color(arm["colour"], 0.75))
+	_links.draw_set_transform(Vector2.ZERO)
+	for data: Dictionary in Content.tree:
+		var id := String(data["id"])
+		var from := spot(id)
+		var colour := Color(String(data["colour"]))
+		for next: String in data["links"]:
+			if next < id:
+				continue  # Once each.
+			_join(from, spot(next), colour, Color(String(Content.tree_node(next)["colour"])),
+				int(Hero.has_node_bought(id)) + int(Hero.has_node_bought(next)))
+		if bool(data.get("start", false)):
+			_join(Vector2.ZERO, from, colour, colour, 2 if Hero.has_node_bought(id) else 1)
+
+
+## `lit` is how many of its two ends are learnt.
+func _join(a: Vector2, b: Vector2, one: Color, other: Color, lit: int) -> void:
+	var colour := one.lerp(other, 0.5)
+	match lit:
+		2:
+			_links.draw_line(a, b, Color(colour, 0.30), 22.0)
+			_links.draw_line(a, b, colour.lightened(0.45), 7.0)
+		1:
+			_links.draw_line(a, b, Color(colour, 0.55), 5.0)
+		_:
+			_links.draw_line(a, b, Color(0.65, 0.62, 0.95, 0.20), 4.0)
+
+
+func _draw_halos() -> void:
+	for data: Dictionary in Content.tree:
+		var id := String(data["id"])
+		if Hero.has_node_bought(id) and not data.get("repeats", false) or not Hero.can_reach(id):
+			continue
+		var r := (BIG if data["big"] else SMALL) * 2.1
+		_halos.draw_texture_rect(_glow, Rect2(spot(id) - Vector2(r, r), Vector2(r, r) * 2.0), false,
+			Color(Color(String(data["colour"])).lightened(0.2), 0.95))
+
+
+func _draw_route() -> void:
+	if chosen.is_empty():
+		return
+	var last := spot(chosen)
+	for i in range(way.size() - 1, -1, -1):
+		var at := spot(way[i])
+		if at != last:
+			_route.draw_dashed_line(last, at, UiTheme.ACCENT_GLOW, 7.0, 16.0)
+		last = at
+	var r := (BIG if Content.tree_node(chosen)["big"] else SMALL) + 13.0
+	_route.draw_arc(spot(chosen), r, 0.0, TAU, 40, Color.WHITE, 6.0, true)
+
+
+func _draw_nodes() -> void:
+	# All the plates, then all the pictures, so that they go out in few batches.
+	for data: Dictionary in Content.tree:
+		var id := String(data["id"])
+		var at := spot(id)
+		var colour := Color(String(data["colour"]))
+		if bool(data.get("repeats", false)) and Hero.tree_done():
+			colour = UiTheme.ACCENT
+		var big := bool(data["big"])
+		var r := (BIG if big else SMALL) * 1.10
+		var mine := Hero.has_node_bought(id)
+		var near := Hero.can_reach(id)
+		if mine:
+			_nodes.draw_texture_rect(_glow, Rect2(at - Vector2(r, r) * 1.7, Vector2(r, r) * 3.4), false,
+				Color(colour, 0.55))
+			TreeIcons.paint(_nodes, "plate_big" if big else "plate", Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0),
+				colour.lightened(0.30))
+		else:
+			TreeIcons.paint(_nodes, "plate_big" if big else "plate", Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0),
+				colour.darkened(0.25) if near else Color("#5a4f8c").lerp(colour, 0.18))
+	for data: Dictionary in Content.tree:
+		var id := String(data["id"])
+		var lit := Hero.has_node_bought(id) or Hero.can_reach(id)
+		var r := (BIG if data["big"] else SMALL) * 0.72
+		if picture(data) != TreeIcons.of(String(data["icon"])):
+			r *= 0.84  # The HUD's pictures of skills fill their tile to the edge.
+		PageArt.picture(_nodes, picture(data), Rect2(spot(id) - Vector2(r, r), Vector2(r, r) * 2.0),
+			Color.WHITE if lit else Color(0.62, 0.60, 0.80, 0.80))
+
+
+## A node that teaches a skill shows the skill.
+static func picture(data: Dictionary) -> Texture2D:
+	for effect: Dictionary in data.get("effects", []):
+		if String(effect.get("op", "")) == "skill":
+			return PageArt.skill(String(effect["stat"]))
+	return TreeIcons.of(String(data["icon"]))

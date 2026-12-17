@@ -1,0 +1,237 @@
+class_name FxNumbers
+extends RefCounted
+## The figures that jump off a monster, and the gold that rises after it.
+##
+## KEPT READABLE when twenty come a second: blows of one kind that follow close
+## on each other are added up in the number that is already there, which jumps
+## again; and the rest take turns in three lanes, where a new one pushes those
+## above it further up instead of being written over them.
+
+const MOST := 26
+const LANES := 3
+
+## What each kind of blow is written in: colour, size, seconds.
+const LOOKS: Dictionary = {
+	"attack": [Color("#ffffff"), 35.0, 0.85],
+	"click": [Color("#fff3a0"), 30.0, 0.75],
+	"flurry": [Color("#ffa04a"), 34.0, 0.75],
+	"storm": [Color("#6fdcff"), 30.0, 0.75],
+	"heavy": [Color("#ff7a68"), 41.0, 0.95],
+	"titan": [Color("#d08bff"), 66.0, 1.5],
+	"crit": [Color("#ffd02e"), 47.0, 1.0],
+	"gold": [Color("#ffd34d"), 28.0, 1.1],
+	"dust": [Color("#e2c8ff"), 31.0, 1.8],
+}
+
+
+class Figure:
+	var on: bool = false
+	var kind: String = ""
+	## What may be added to it. Figures are used again, so a figure that is
+	## still "open" may long have become another one.
+	var share: String = ""
+	var value: float = 0.0
+	var text: String = ""
+	var age: float = 0.0
+	## Since it last jumped, and since it was first written.
+	var born: float = 0.0
+	var life: float = 1.0
+	var at := Vector3.ZERO
+	## Where it first showed on the screen. It stays there: the camera keeps him
+	## in one place, and so a number never drifts back over him as he runs on.
+	var screen := Vector2.ZERO
+	var placed: bool = false
+	var lane: int = 0
+	var crit: bool = false
+	## Units it has been pushed up by others, and is on its way to.
+	var push: float = 0.0
+	var pushed: float = 0.0
+	var order: int = 0
+
+
+## Units to a text unit: a wide window is drawn on more of them.
+var scale: float = 1.0
+
+var _figures: Array[Figure] = []
+var _open: Dictionary = {}  ## what is added up together -> the Figure still open
+var _next_lane: int = LANES - 1
+var _count: int = 0
+## Blows a second, going by the time between the last few.
+var _rate: float = 0.0
+var _quiet: float = 1.0
+
+
+func _init() -> void:
+	for _i in MOST:
+		_figures.append(Figure.new())
+
+
+func clear() -> void:
+	for one: Figure in _figures:
+		one.on = false
+	_open.clear()
+
+
+func live() -> int:
+	var sum := 0
+	for one: Figure in _figures:
+		if one.on:
+			sum += 1
+	return sum
+
+
+func blow(at: Vector3, amount: float, kind: String, crit: bool) -> void:
+	_rate = lerpf(_rate, 1.0 / maxf(_quiet, 0.03), 0.35)
+	_quiet = 0.0
+	var key := "crit" if crit and kind != "titan" else kind
+	# The more there are, the longer they are gathered.
+	var gather := lerpf(0.06, 0.42, clampf((_rate - 4.0) / 10.0, 0.0, 1.0))
+	# And in a storm of them it no longer matters which hand dealt which.
+	var share := "crit" if key == "crit" else key if key == "titan" or _rate < 9.0 else "many"
+	_write(key, at, amount, 0.0 if key == "titan" else gather, crit, share)
+
+
+func gold(at: Vector3, amount: float) -> void:
+	_write("gold", at, amount, 0.8, false)
+
+
+func dust(at: Vector3, amount: float) -> void:
+	_write("dust", at, amount, 0.3, false)
+
+
+func _write(
+	key: String, at: Vector3, amount: float, gather: float, crit: bool, share: String = ""
+) -> void:
+	if share.is_empty():
+		share = key
+	var before: Figure = _open.get(share)
+	if before != null and before.on and before.share == share and before.born < gather:
+		before.value += amount
+		before.text = _words(key, before.value, crit)
+		before.age = minf(before.age, 0.03)
+		return
+	var one := _free()
+	one.on = true
+	one.kind = key
+	one.share = share
+	one.value = amount
+	one.text = _words(key, amount, crit)
+	one.age = 0.0
+	one.born = 0.0
+	one.life = float(LOOKS[key][2])
+	if one.life < 1.2:
+		one.life *= lerpf(1.0, 0.72, clampf((_rate - 4.0) / 10.0, 0.0, 1.0))
+	one.at = at
+	one.placed = false
+	one.crit = crit
+	one.push = 0.0
+	one.pushed = 0.0
+	_count += 1
+	one.order = _count
+	if key == "titan" or key == "gold" or key == "dust":
+		one.lane = -1
+	else:
+		# Large ones have the middle to themselves as soon as it gets busy.
+		if key == "crit" and _rate > 4.0:
+			one.lane = 0
+		else:
+			_next_lane = (_next_lane + 1) % LANES
+			if _next_lane == 0 and _rate > 4.0:
+				_next_lane = 1
+			one.lane = _next_lane
+		# Whoever is still in the way goes up by what is missing.
+		var need := float(LOOKS[key][1]) * 1.22
+		for other: Figure in _figures:
+			if other.on and other != one and other.lane == one.lane:
+				var gone := _risen(other) + other.pushed
+				if gone < need:
+					other.pushed += need - gone
+	_open[share] = one
+
+
+static func _words(key: String, value: float, crit: bool) -> String:
+	if key == "gold":
+		return "+%s Gold" % Num.format(value, 1)
+	if key == "dust":
+		return "+%d Stardust" % roundi(value)
+	return Num.format(value, 1) + ("!" if crit else "")
+
+
+func _free() -> Figure:
+	var oldest := _figures[0]
+	for one: Figure in _figures:
+		if not one.on:
+			return one
+		if one.order < oldest.order:
+			oldest = one
+	return oldest
+
+
+## How far up it has gone by itself: fast, then hardly.
+static func _risen(one: Figure) -> float:
+	var t := one.born / one.life
+	if one.kind == "gold" or one.kind == "dust":
+		return 64.0 * (1.0 - (1.0 - t) * (1.0 - t))
+	return 74.0 * (1.0 - pow(1.0 - minf(t, 1.0), 2.4))
+
+
+## `camera` turns a place in the world into one on the screen.
+func paint(delta: float, batch: FxBatch, camera: Camera3D, room: Rect2) -> void:
+	_quiet += delta
+	if _quiet > 0.6:
+		_rate = 0.0
+	var top_row: Array[Figure] = []
+	for one: Figure in _figures:
+		if not one.on:
+			continue
+		one.age += delta
+		one.born += delta
+		if one.age >= one.life:
+			one.on = false
+			continue
+		one.push = lerpf(one.push, one.pushed, minf(delta * 16.0, 1.0))
+		# The largest last, so that nothing is ever written across it.
+		if one.crit or one.kind == "titan":
+			top_row.append(one)
+		else:
+			_paint_one(one, batch, camera, room)
+	for one: Figure in top_row:
+		_paint_one(one, batch, camera, room)
+
+
+func _paint_one(one: Figure, batch: FxBatch, camera: Camera3D, room: Rect2) -> void:
+	var look: Array = LOOKS[one.kind]
+	var size := float(look[1]) * scale
+	var t := one.age / one.life
+	# Arrives too large and settles; a hard blow more so.
+	var punch := 0.55 if one.kind == "attack" or one.kind == "click" or one.kind == "storm" else 1.0
+	var grown := 1.0 + punch * exp(-one.age * 17.0) - 0.45 * exp(-one.age * 60.0)
+	size *= grown * (1.0 - 0.18 * smoothstep(0.7, 1.0, t))
+	if not one.placed:
+		one.placed = true
+		one.screen = camera.unproject_position(one.at)
+	var at := one.screen
+	at.y -= (_risen(one) + one.push) * scale
+	# Up and away to the right: he stands behind the monster, which from this
+	# camera is under it and to the left, and nothing may hide him.
+	at.x += (_risen(one) + one.push) * 0.42 * scale
+	if one.kind == "gold":
+		at += Vector2(-26.0, -6.0) * scale
+	elif one.kind == "dust":
+		at += Vector2(-86.0, -34.0) * scale
+	if one.lane >= 0:
+		at.x += (float([0.25, 1.15, -0.55][one.lane]) * (96.0 + 30.0 * clampf((_rate - 6.0) / 8.0, 0.0, 1.0))) * scale \
+			* lerpf(0.55, 1.0, minf(one.born * 5.0, 1.0))
+	# Long ones near the side of the window are moved in, not cut.
+	var half := FxBatch.width_of(one.text, size) * 0.5 + 4.0
+	at.x = clampf(at.x, room.position.x + half, maxf(room.end.x - half, room.position.x + half))
+	# Under the row where the Ceremony puts its plates.
+	at.y = maxf(at.y, room.position.y + 70.0 * scale + size * 0.5)
+	var colour: Color = look[0]
+	# A blow is white for the instant it lands.
+	colour = colour.lerp(Color.WHITE, 0.85 * exp(-one.age * 26.0))
+	colour.a = 1.0 - smoothstep(0.74, 1.0, t)
+	if one.kind == "titan" or one.kind == "crit":
+		batch.sprite(FxSheet.GLOW, at, size * 4.6, size * 2.4, 0.0,
+			Color(look[0], 0.42 * colour.a * exp(-one.age * 3.0)))
+	batch.words(one.text, at, size, colour, 0.16 if one.crit or one.kind == "titan" else 0.0)

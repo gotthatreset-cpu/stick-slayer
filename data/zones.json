@@ -1,0 +1,207 @@
+{
+	"_comment": [
+		"The eight lands a world is made of. Looks only: who lives where is in",
+		"monsters.json, and which lands a world has is world_lands in balance.json.",
+		"The ground, path and plants themselves are in tools/blender/land_list.py.",
+		"",
+		"sky: its colour at the top of the window and at the foot of it. fog: what",
+		"things turn into between `near` and `far` metres beyond him, which is how",
+		"the clouds and islands below get their distance. light: the sun; shade: what",
+		"fills in where it does not reach. The one runs into the other at a border.",
+		"",
+		"weather.kind and wind are what is heard; weather.air is what is seen.",
+		"themes: what world 1, 2, 3 ... is like, and round again. leaf turns green things",
+		"towards a colour; wash lies over everything; things stand by the road."
+	],
+	"zones": [
+		{
+			"id": "meadow",
+			"name": "Meadow",
+			"mood": "calm",
+			"ground_colour": "#83b046",
+			"sky": { "top": "#4f9fe0", "low": "#bfe6f7" },
+			"fog": { "colour": "#bfe3f5", "near": 10, "far": 56 },
+			"light": { "colour": "#fff0cf", "energy": 1.12, "tilt": 50, "turn": -28 },
+			"shade": { "colour": "#a9c6ee", "energy": 0.36 },
+			"weather": { "kind": "none", "air": "pollen" },
+			"clouds": "#ffffff",
+			"isles": 1.0,
+			"wind": { "strength": 0 }
+		},
+		{
+			"id": "forest",
+			"name": "Forest",
+			"mood": "hushed",
+			"ground_colour": "#557a38",
+			"sky": { "top": "#2f6a66", "low": "#a9d3b6" },
+			"fog": { "colour": "#a4cdb4", "near": 7, "far": 48 },
+			"light": { "colour": "#f3f2bd", "energy": 0.92, "tilt": 50, "turn": -28 },
+			"shade": { "colour": "#8fb9ae", "energy": 0.36 },
+			"weather": { "kind": "rain", "air": "rain" },
+			"clouds": "#e3f2e4",
+			"isles": 1.0,
+			"wind": { "strength": 0 }
+		},
+		{
+			"id": "cliffs",
+			"name": "Rocky Cliffs",
+			"mood": "exposed",
+			"ground_colour": "#d89c68",
+			"sky": { "top": "#3f86b8", "low": "#ffd9a0" },
+			"fog": { "colour": "#f6cf9d", "near": 10, "far": 58 },
+			"light": { "colour": "#ffdfa4", "energy": 1.10, "tilt": 44, "turn": -28 },
+			"shade": { "colour": "#c2acc0", "energy": 0.34 },
+			"weather": { "kind": "none", "air": "dust" },
+			"clouds": "#fff0d8",
+			"isles": 1.0,
+			"wind": { "strength": 2200 }
+		},
+		{
+			"id": "snowline",
+			"name": "Snowline",
+			"mood": "thin",
+			"ground_colour": "#dde8f3",
+			"sky": { "top": "#5f9bd8", "low": "#dcecf8" },
+			"fog": { "colour": "#cfe3f5", "near": 10, "far": 54 },
+			"light": { "colour": "#fff6e2", "energy": 0.80, "tilt": 50, "turn": -28 },
+			"shade": { "colour": "#9fbbe6", "energy": 0.42 },
+			"weather": { "kind": "snow", "air": "snow" },
+			"clouds": "#ffffff",
+			"isles": 1.0,
+			"wind": { "strength": 3200 }
+		},
+		{
+			"id": "glacier",
+			"name": "Glacier",
+			"mood": "vast",
+			"ground_colour": "#c5e7f4",
+			"sky": { "top": "#0c5a80", "low": "#7fd8dc", "aurora": 1.0, "stars": 0.5 },
+			"fog": { "colour": "#6cc6d4", "near": 9, "far": 52 },
+			"light": { "colour": "#eafcff", "energy": 0.80, "tilt": 50, "turn": -28 },
+			"shade": { "colour": "#7fb6e2", "energy": 0.40 },
+			"weather": { "kind": "none", "air": "ice" },
+			"clouds": "#dffaf8",
+			"isles": 1.0,
+			"wind": { "strength": 3600 }
+		},
+		{
+			"id": "storm",
+			"name": "Storm Peaks",
+			"mood": "violent",
+			"ground_colour": "#667087",
+			"sky": { "top": "#1c2233", "low": "#5b6a78", "lightning": 1.0 },
+			"fog": { "colour": "#4d5a69", "near": 5, "far": 40 },
+			"light": { "colour": "#c5d4f2", "energy": 0.78, "tilt": 50, "turn": -28 },
+			"shade": { "colour": "#7482aa", "energy": 0.40 },
+			"weather": { "kind": "snow", "air": "storm" },
+			"clouds": "#76849a",
+			"isles": 1.0,
+			"wind": { "strength": 5400 }
+		},
+		{
+			"id": "clouds",
+			"name": "Above the Clouds",
+			"mood": "serene",
+			"ground_colour": "#e8c96a",
+			"sky": { "top": "#5a6ec4", "low": "#ffcfae" },
+			"fog": { "colour": "#f9cdb8", "near": 8, "far": 58 },
+			"light": { "colour": "#ffe6b4", "energy": 0.95, "tilt": 42, "turn": -28 },
+			"shade": { "colour": "#c9aedb", "energy": 0.38 },
+			"weather": { "kind": "none", "air": "motes" },
+			"clouds": "#fff0ea",
+			"isles": 1.0,
+			"wind": { "strength": 4200 }
+		},
+		{
+			"id": "space",
+			"name": "Space Ascent",
+			"mood": "weightless",
+			"ground_colour": "#9c91ae",
+			"sky": { "top": "#070a20", "low": "#33205c", "stars": 1.0 },
+			"fog": { "colour": "#241a4a", "near": 12, "far": 70 },
+			"light": { "colour": "#fbf6ff", "energy": 0.95, "tilt": 50, "turn": -28 },
+			"shade": { "colour": "#7d74c6", "energy": 0.36 },
+			"weather": { "kind": "none", "air": "stars" },
+			"clouds": "#6a4c9c",
+			"isles": 1.0,
+			"wind": { "strength": 0 },
+			"gravity_scale": 0.45
+		}
+	],
+	"themes": [
+		{ "id": "spring", "name": "Spring" },
+		{
+			"id": "autumn",
+			"name": "Autumn",
+			"leaf": "#d8822c",
+			"leaf_share": 0.78,
+			"wash": "#ffb066",
+			"share": 0.12,
+			"sun": "#ffd9a0",
+			"sky": "#f2c08a",
+			"sky_share": 0.28,
+			"weather": "leaves",
+			"things": [
+				"leaf_pile",
+				"gourds"
+			]
+		},
+		{
+			"id": "lanterns",
+			"name": "Lantern Night",
+			"wash": "#5f7fd8",
+			"share": 0.3,
+			"sun": "#9db8ff",
+			"sun_share": 0.8,
+			"dim": 0.62,
+			"shade": "#5a6fc0",
+			"shade_dim": 0.92,
+			"sky": "#131b48",
+			"sky_share": 0.8,
+			"stars": 0.9,
+			"lamps": 1.0,
+			"weather": "fireflies",
+			"things": [
+				"lantern_pole",
+				"ground_lantern"
+			]
+		},
+		{
+			"id": "candy",
+			"name": "Candy Dusk",
+			"leaf": "#f49ac6",
+			"leaf_share": 0.62,
+			"wash": "#ff9fd0",
+			"share": 0.16,
+			"sun": "#ffd0c0",
+			"sky": "#ff9fc8",
+			"sky_share": 0.5,
+			"shade": "#d8a8f0",
+			"lamps": 0.35,
+			"weather": "petals",
+			"things": [
+				"candy_tree",
+				"candy_bloom"
+			]
+		},
+		{
+			"id": "embers",
+			"name": "Ash and Embers",
+			"leaf": "#8a6f5c",
+			"leaf_share": 0.62,
+			"wash": "#7a4038",
+			"share": 0.26,
+			"sun": "#ffb080",
+			"dim": 0.86,
+			"shade": "#a06a80",
+			"sky": "#5a2530",
+			"sky_share": 0.66,
+			"lamps": 0.7,
+			"weather": "embers",
+			"things": [
+				"burnt_tree",
+				"ember_rock"
+			]
+		}
+	]
+}

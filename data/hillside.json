@@ -1,0 +1,170 @@
+{
+	"_comment": [
+		"What stands on the hill, behind it and inside it, zone by zone.",
+		"",
+		"BOTH SIDES READ THIS FILE: tools/blender/make_hillside.py models one",
+		"picture for every id, and scripts/game2d/hillside.gd places them. So the",
+		"order here is the order on the sheet, and 'metres' is both how much the",
+		"camera saw and how big the picture is drawn. Change either and render",
+		"that zone again.",
+		"",
+		"place:  far     behind the hill, upright, its foot hidden by the ground",
+		"        on      on the path's edge, small, leaning with the slope",
+		"        front   ankle high, drawn over his feet",
+		"        sky     hanging in the air behind",
+		"        buried  inside the mountain",
+		"        roots   inside it, hanging from the surface",
+		"upright: stands straight up instead, its foot a little way into the hill",
+		"share:  how likely against the others in the same place (1 if absent)",
+		"far, on, front, buried, sky: metres of hill from one to the next.",
+		"",
+		"At most fourteen to a zone: the last two places on a sheet are the camp."
+	],
+	"meadow": {
+		"far": 6.4, "on": 5.5, "front": 2.3, "buried": 7.5,
+		"things": [
+			{"id": "oak", "place": "far", "metres": 5.2, "share": 3},
+			{"id": "blossom", "place": "far", "metres": 4.4, "share": 2},
+			{"id": "birches", "place": "far", "metres": 4.8, "share": 2},
+			{"id": "fence", "place": "far", "metres": 3.4, "share": 3},
+			{"id": "windmill", "place": "far", "metres": 7.0, "share": 1},
+			{"id": "sunflowers", "place": "on", "upright": true, "metres": 1.7},
+			{"id": "wheat", "place": "on", "metres": 1.2},
+			{"id": "stump", "place": "on", "upright": true, "metres": 1.2},
+			{"id": "clover", "place": "front", "metres": 0.7},
+			{"id": "turf", "place": "front", "metres": 0.7, "share": 2},
+			{"id": "burrow", "place": "buried", "metres": 2.6},
+			{"id": "stones", "place": "buried", "metres": 2.4, "share": 2},
+			{"id": "snail_shell", "place": "buried", "metres": 1.5},
+			{"id": "roots", "place": "roots", "metres": 2.4}
+		]
+	},
+	"forest": {
+		"far": 6.0, "on": 5.0, "front": 2.2, "buried": 7.0,
+		"things": [
+			{"id": "tall_fir", "place": "far", "metres": 6.4, "share": 3},
+			{"id": "dead_pine", "place": "far", "metres": 5.2, "share": 1},
+			{"id": "maple", "place": "far", "metres": 4.6, "share": 2},
+			{"id": "giant_mushrooms", "place": "far", "metres": 2.8, "share": 2},
+			{"id": "fallen_tree", "place": "far", "metres": 3.8, "share": 1},
+			{"id": "mossy_stump", "place": "on", "upright": true, "metres": 1.3},
+			{"id": "big_fern", "place": "on", "metres": 1.5, "share": 2},
+			{"id": "small_fern", "place": "front", "metres": 0.8, "share": 2},
+			{"id": "toadstools", "place": "front", "metres": 0.6},
+			{"id": "chest", "place": "buried", "metres": 2.0},
+			{"id": "old_bones", "place": "buried", "metres": 2.4},
+			{"id": "stones", "place": "buried", "metres": 2.4, "share": 2},
+			{"id": "deep_roots", "place": "roots", "metres": 3.2},
+			{"id": "roots", "place": "roots", "metres": 2.4}
+		]
+	},
+	"cliffs": {
+		"far": 6.6, "on": 4.6, "front": 2.8, "buried": 7.5,
+		"things": [
+			{"id": "arch", "place": "far", "metres": 6.4, "share": 2},
+			{"id": "hoodoos", "place": "far", "metres": 5.0, "share": 3},
+			{"id": "slabs", "place": "far", "metres": 4.2, "share": 3},
+			{"id": "juniper", "place": "far", "metres": 3.6, "share": 2},
+			{"id": "rope_bridge", "place": "far", "metres": 4.2, "share": 2},
+			{"id": "cairn", "place": "on", "upright": true, "metres": 1.3},
+			{"id": "dry_bush", "place": "on", "metres": 1.3, "share": 2},
+			{"id": "ram_skull", "place": "on", "metres": 1.0},
+			{"id": "dry_grass", "place": "front", "metres": 0.7, "share": 2},
+			{"id": "pebbles", "place": "front", "metres": 0.6},
+			{"id": "ammonite", "place": "buried", "metres": 1.9, "share": 2},
+			{"id": "dinosaur", "place": "buried", "metres": 4.0, "share": 1},
+			{"id": "gold_vein", "place": "buried", "metres": 2.8, "share": 2}
+		]
+	},
+	"snowline": {
+		"far": 5.6, "on": 5.0, "front": 2.6, "buried": 7.5,
+		"things": [
+			{"id": "snowy_pine", "place": "far", "metres": 5.4, "share": 4},
+			{"id": "snowy_pines", "place": "far", "metres": 4.4, "share": 3},
+			{"id": "bare_tree", "place": "far", "metres": 4.0, "share": 2},
+			{"id": "snowy_crag", "place": "far", "metres": 3.8, "share": 2},
+			{"id": "snowman", "place": "on", "upright": true, "metres": 1.7, "share": 1},
+			{"id": "sled", "place": "on", "metres": 1.5, "share": 1},
+			{"id": "big_drift", "place": "on", "metres": 2.0, "share": 3},
+			{"id": "snowy_bush", "place": "on", "metres": 1.3, "share": 2},
+			{"id": "snow_tuft", "place": "front", "metres": 0.7, "share": 2},
+			{"id": "snow_lumps", "place": "front", "metres": 0.7},
+			{"id": "ice_pocket", "place": "buried", "metres": 2.4},
+			{"id": "trilobite", "place": "buried", "metres": 1.6},
+			{"id": "silver_vein", "place": "buried", "metres": 2.8}
+		]
+	},
+	"glacier": {
+		"far": 5.4, "on": 5.2, "front": 3.2, "buried": 7.5,
+		"things": [
+			{"id": "ice_spires", "place": "far", "metres": 5.0, "share": 3},
+			{"id": "ice_blades", "place": "far", "metres": 3.8, "share": 3},
+			{"id": "frozen_wave", "place": "far", "metres": 5.0, "share": 2},
+			{"id": "ice_arch", "place": "far", "metres": 5.6, "share": 1},
+			{"id": "seracs", "place": "far", "metres": 4.0, "share": 2},
+			{"id": "wands", "place": "on", "upright": true, "metres": 1.7, "share": 1},
+			{"id": "wind_drift", "place": "on", "metres": 2.0, "share": 3},
+			{"id": "frosted_rock", "place": "on", "metres": 1.4, "share": 2},
+			{"id": "snow_lumps", "place": "front", "metres": 0.7},
+			{"id": "mammoth", "place": "buried", "metres": 4.6, "share": 1},
+			{"id": "frozen_fish", "place": "buried", "metres": 2.0, "share": 2},
+			{"id": "bubbles", "place": "buried", "metres": 2.4, "share": 2},
+			{"id": "deep_crack", "place": "roots", "metres": 3.4}
+		]
+	},
+	"storm": {
+		"far": 5.8, "on": 4.6, "front": 2.8, "buried": 7.0,
+		"things": [
+			{"id": "split_tree", "place": "far", "metres": 5.2, "share": 3},
+			{"id": "dead_tree", "place": "far", "metres": 4.6, "share": 2},
+			{"id": "bent_rod", "place": "far", "metres": 4.8, "share": 2},
+			{"id": "torn_flag", "place": "far", "metres": 3.8, "share": 2},
+			{"id": "slate_spires", "place": "far", "metres": 4.6, "share": 3},
+			{"id": "slate_shards", "place": "on", "metres": 1.4, "share": 2},
+			{"id": "charred_stump", "place": "on", "upright": true, "metres": 1.3},
+			{"id": "bent_scrub", "place": "on", "metres": 1.3, "share": 2},
+			{"id": "small_shards", "place": "front", "metres": 0.6},
+			{"id": "dead_grass", "place": "front", "metres": 0.7, "share": 2},
+			{"id": "storm_glass", "place": "roots", "metres": 3.0},
+			{"id": "copper_vein", "place": "buried", "metres": 2.8, "share": 2},
+			{"id": "spark_geode", "place": "buried", "metres": 2.0}
+		]
+	},
+	"clouds": {
+		"far": 6.0, "on": 4.2, "front": 2.0, "buried": 7.5, "sky": 13.0,
+		"things": [
+			{"id": "pillars", "place": "far", "metres": 4.8, "share": 3},
+			{"id": "broken_pillar", "place": "far", "metres": 3.6, "share": 2},
+			{"id": "shrine_gate", "place": "far", "metres": 5.2, "share": 1},
+			{"id": "prayer_flags", "place": "far", "metres": 5.2, "share": 3},
+			{"id": "golden_tree", "place": "far", "metres": 4.8, "share": 2},
+			{"id": "floating_isle", "place": "sky", "metres": 2.8},
+			{"id": "floating_rocks", "place": "sky", "metres": 2.2},
+			{"id": "golden_grass", "place": "on", "metres": 1.4, "share": 3},
+			{"id": "stone_lantern", "place": "on", "upright": true, "metres": 1.4},
+			{"id": "golden_tuft", "place": "front", "metres": 0.8},
+			{"id": "carved_blocks", "place": "buried", "metres": 3.2},
+			{"id": "urn", "place": "buried", "metres": 1.7},
+			{"id": "marble_vein", "place": "buried", "metres": 2.8}
+		]
+	},
+	"space": {
+		"far": 6.4, "on": 4.6, "front": 3.2, "buried": 6.0,
+		"things": [
+			{"id": "lander", "place": "far", "metres": 4.6, "share": 2},
+			{"id": "dish", "place": "far", "metres": 4.2, "share": 2},
+			{"id": "crater", "place": "far", "metres": 5.0, "share": 3},
+			{"id": "tall_crystals", "place": "far", "metres": 4.0, "share": 3},
+			{"id": "space_flag", "place": "far", "metres": 2.8, "share": 1},
+			{"id": "rover", "place": "far", "metres": 2.8, "share": 1},
+			{"id": "crystals", "place": "on", "metres": 1.3, "share": 2},
+			{"id": "moon_rocks", "place": "on", "metres": 1.5, "share": 2},
+			{"id": "beacon", "place": "on", "upright": true, "metres": 1.3},
+			{"id": "tiny_crystals", "place": "front", "metres": 0.6},
+			{"id": "moon_pebbles", "place": "front", "metres": 0.6, "share": 2},
+			{"id": "teal_geode", "place": "buried", "metres": 2.6, "share": 2},
+			{"id": "amber_geode", "place": "buried", "metres": 2.2},
+			{"id": "star_iron", "place": "buried", "metres": 2.2}
+		]
+	}
+}
