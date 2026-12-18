@@ -1,25 +1,30 @@
 {
 	"_comment": [
 		"Every number that decides how long the game takes. Tune against",
-		"tools/playthrough.gd, never by feel, and look at four worlds in a row:",
-		"a world should be about an hour and a half of tapping and skills, two",
-		"hours half asleep, five and a half without a finger.",
+		"tools/playthrough.gd, never by feel, and over dozens of hours (ascend=15):",
+		"the first world is 70 minutes of tapping and skills, or 4 hours without a",
+		"finger; the second about twice as long. Around three hours in it pays to",
+		"ascend, and around eight to transcend; after that a run is one to two hours",
+		"and goes a little further than the last.",
 		"",
 		"Ordinary monsters fall in a blow or two and a boss has 170 times their",
 		"health, so it is the boss that says come back stronger. gold_growth a",
 		"hair under 1 makes the last stages dearer than the first. world_hp and",
-		"world_gold are what one more world does to health and to what it pays."
+		"world_gold are what one more world does to health and to what it pays;",
+		"world_hp has to be more than a world's levels, crown and Embers make up for,",
+		"or everything runs away after the third ascension."
 	],
 	"bare_damage": 4, "attack_seconds": 0.6, "run_speed": 6.5,
-	"damage_per_level": 1.03, "damage_per_crown": 2,
+	"damage_per_level": 1.02, "damage_per_crown": 2,
 	"kills_per_stage": 10, "hp_first": 12, "hp_growth": 1.23,
-	"world_hp": 25, "world_gold": 2,
+	"world_hp": 90, "world_gold": 2,
 	"gold_share": 0.014, "gold_growth": 0.997,
 	"boss_seconds": 30, "boss_hp": 170, "boss_gold": 30, "boss_xp": 8, "boss_stardust": 2,
 	"world_boss_hp": 2, "world_stardust": 50,
 	"elite_chance": 0.06, "elite_hp": 3, "elite_gold": 4, "treasure_gold": 12,
-	"xp_first": 18, "xp_growth": 1.13, "xp_kill": 1, "xp_stage": 1.05, "xp_world": 14,
+	"xp_first": 18, "xp_growth": 1.09, "xp_kill": 1, "xp_stage": 1.05, "xp_world": 14,
 	"gear_first_cost": 25, "gear_cost_growth": 2.6, "gear_first_damage": 5, "gear_damage_growth": 2.05,
 	"level_cost": 0.3, "level_cost_growth": 1.16, "level_damage": 0.2, "tenth_level": 1.5,
+	"ember_first": 10, "ember_growth": 5, "transcend_from": 400, "sun_first": 100, "sun_share": 5,
 	"world_lands": [[0, 1, 2, 3, 4], [1, 2, 4, 5, 6], [0, 2, 3, 5, 7], [1, 3, 4, 6, 7]]
 }

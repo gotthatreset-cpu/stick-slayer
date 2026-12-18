@@ -40,11 +40,19 @@ func _ready() -> void:
 	Hero.gold = float(o.get("gold", "0"))
 	Hero.stardust = int(o.get("dust", "0"))
 	var want: int = 999 if String(o.get("nodes", "0")) == "all" else int(o.get("nodes", "0"))
-	Hero.level = maxi(Hero.level, mini(want, 126) + 1)
+	Hero.level = maxi(Hero.level, mini(want, Content.tree.size() - 1) + 1)
 	for _i in want:
 		for data: Dictionary in Content.tree:
 			if not data.get("repeats", false) and Hero.buy_node(String(data["id"])):
 				break
+	Hero.deepest = int(o.get("deepest", "0"))
+	Hero.embers = float(o.get("embers", "0"))
+	Hero.embers_ever = maxf(Hero.embers, float(o.get("ever", "0")))
+	Hero.suns = int(o.get("suns", "0"))
+	if o.has("guard"):
+		for one: Dictionary in Content.guardians.slice(0, 8):
+			Hero.guardians[one["id"]] = mini(int(o["guard"]), int(one.get("most", 999)))
+		Hero.elders["flame"] = 3
 	Hero.recompute()
 	var game := (load("res://scenes/game/game.tscn") as PackedScene).instantiate()
 	get_tree().root.add_child.call_deferred(game)
@@ -79,6 +87,23 @@ func _ready() -> void:
 				(one as ScrollContainer).scroll_vertical = int(o["scroll"])
 		await get_tree().create_timer(0.2).timeout
 	var shots := int(o.get("shots", "1"))
+	if o.has("rush"):  # tap along for so many seconds first
+		for _i in int(float(o["rush"]) * 10.0):
+			battle.click()
+			await get_tree().create_timer(0.1).timeout
+	if o.has("ask"):  # a finger stays on this skill
+		var bar := get_tree().get_first_node_in_group("skill_bar") as SkillBar
+		bar.slot_of(String(o["ask"])).set("_held", 0.2)
+		await get_tree().create_timer(0.3).timeout
+	if o.has("energy"):
+		Hero.energy = float(o["energy"])
+		Hero.mana = float(o["energy"])
+	if o.has("rebirth"):  # ascend=1 or transcend=2, then so many seconds
+		if int(o["rebirth"]) == 2:
+			Hero.transcend()
+		else:
+			Hero.ascend()
+		await get_tree().create_timer(3.2).timeout
 	for i in shots:
 		if o.has("tap"):
 			battle.click()

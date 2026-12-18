@@ -25,6 +25,9 @@ signal boss_beaten(stage: int, first_time: bool)
 signal boss_escaped(stage: int)
 signal world_completed(world: int, first_time: bool)
 signal world_entered(world: int)
+## Back to the first world, with so many Embers; or with Suns, and no Embers.
+signal ascended(embers: float)
+signal transcended(suns: int)
 ## The country changes: index into ZoneManager.zones.
 signal zone_changed(index: int, zone_name: String)
 

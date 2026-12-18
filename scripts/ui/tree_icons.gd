@@ -25,6 +25,10 @@ const ORDER: Array[String] = [
 	"hat_bobble", "hat_straw", "hat_miner", "hat_viking",
 	"hat_top", "hat_crown", "hat_wizard", "hat_halo",
 	"look_outfit", "look_cape", "look_glove", "look_trail",
+	"ember", "sun", "rush",
+	"g_bear", "g_owl", "g_magpie", "g_ram", "g_cat", "g_hare",
+	"g_tortoise", "g_mouse", "g_fox", "g_ant", "g_whale", "g_moth",
+	"e_flame", "e_mountain", "e_moon", "e_weaver", "e_tide", "e_road",
 ]
 
 static var _index: Dictionary = {}  # name -> where in ORDER

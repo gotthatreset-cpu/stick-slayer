@@ -40,6 +40,26 @@ const WORDS := {
 	"fortune_time": ["seconds of Fortune", "seconds"],
 	"fortune_power": ["power of Fortune", "number"],
 	"quick_time": ["seconds of Quickstep", "seconds"],
+	"tap_cost": ["energy for a tap", "number"],
+	"skill_cost": ["price of skills", "percent"],
+	"skill_free": ["chance that a skill is free", "percent"],
+	"rush_speed": ["speed of a rush", "number"],
+	"rush_gain": ["how soon a rush gets going", "times"],
+	"double_hit": ["chance of a double blow", "percent"],
+	"first_blow": ["the first blow on a monster", "times"],
+	"finish": ["health left at which they fall", "percent"],
+	"kills_less": ["fewer monsters in a stage", "number"],
+	"boss_hp": ["health of bosses", "percent"],
+	"boss_gold": ["boss gold", "times"],
+	"elite_chance": ["more big monsters", "percent"],
+	"more_dust": ["more Stardust from new bosses", "number"],
+	"offline": ["more while you are away", "percent"],
+	"points": ["more skill points", "number"],
+	"embers": ["Embers", "times"],
+	"guardian_cost": ["price of guardians", "percent"],
+	"flurry_power": ["strength of Flurry", "times"],
+	"storm_power": ["strength of Blade Storm", "times"],
+	"kill_mana": ["mana for every monster", "number"],
 	"kill_energy": ["energy for every monster", "number"],
 	"crit_mana": ["mana for every critical hit", "number"],
 }
@@ -129,17 +149,7 @@ static func time_left(seconds: float) -> String:
 
 ## What the tree has added to `key`, and what multiplies it.
 static func from_tree(key: String) -> Vector2:
-	var sum := Vector2(0.0, 1.0)
-	for id: String in Hero.nodes:
-		var bought := int(Hero.nodes[id])
-		for effect: Dictionary in Content.tree_node(id).get("effects", []):
-			if String(effect["stat"]) != key or not effect.has("value"):
-				continue
-			if String(effect.get("op", "add")) == "mult":
-				sum.y *= pow(float(effect["value"]), bought)
-			else:
-				sum.x += float(effect["value"]) * bought
-	return sum
+	return Hero.tree_sums().get(key, Vector2(0.0, 1.0))
 
 
 static func from_gear(key: String) -> float:
@@ -173,12 +183,33 @@ static func sources(key: String) -> String:
 	var gear := from_gear(key)
 	if not is_zero_approx(gear):
 		parts.append("gear %s" % _added(key, gear))
+	for id: String in Hero.guardians.keys() + Hero.elders.keys():
+		if Content.spirit(id).get("stat", "") == key and Hero.spirit_level(id) > 0:
+			parts.append("%s %s" % ["elders" if Hero.is_elder(id) else "guardians", spirit(id, -1, true)])
 	if key == "damage":
 		if Hero.level > 1:
 			parts.append("level %s" % times(from_level()))
 		if Hero.crowns > 0:
 			parts.append("crowns %s" % times(from_crowns()))
 	return ", ".join(parts)
+
+
+## What a guardian or an elder does at a level: the whole sentence, or with
+## `short` only the number in it.
+static func spirit(id: String, at_level: int = -1, short: bool = false) -> String:
+	var one := Content.spirit(id)
+	var many := Hero.spirit_level(id) if at_level < 0 else at_level
+	var value := float(one["value"])
+	var much := ""
+	match String(one["op"]):
+		"own":
+			much = times(1.0 + value * many)
+		"mult":
+			much = times(pow(value, many)) if value > 1.0 else percent(1.0 - pow(value, many))
+		_:
+			var how := String((WORDS.get(String(one["stat"]), ["", "number"]) as Array)[1])
+			much = percent(value * many) if how in ["times", "percent"] else number(value * many)
+	return much if short else String(one["words"]) % much
 
 
 static func _added(key: String, amount: float) -> String:

@@ -8,7 +8,10 @@ extends Control
 ## only of the FIRST finger, and the first finger is usually busy with the
 ## monster.
 
-const LONG_PRESS := 0.45
+## Held this long the touch is a question and no longer a press, and held this
+## long it is an order to Autopilot.
+const LONG_PRESS := 0.35
+const VERY_LONG := 1.1
 const ENERGY := Color("#ffb43a")
 const MANA := Color("#63b8ff")
 
@@ -31,7 +34,9 @@ var _state: int = -1
 var _pop: float = 0.0
 var _shake: float = 0.0
 var _ready_flash: float = 0.0
+## How long a finger has been on it, or -1; and whether it is still over it.
 var _held: float = -1.0
+var _over_it: bool = true
 var _hover: bool = false
 
 
@@ -48,8 +53,12 @@ func setup(new_id: String, new_bar: SkillBar) -> void:
 	id = new_id
 	bar = new_bar
 	_colour = SkillIcons.colour_of(id)
-	_energy = Hero.skill_number(id, "energy")
-	_mana = Hero.skill_number(id, "mana")
+	_price()
+
+
+func _price() -> void:
+	_energy = Hero.skill_cost(id, "energy")
+	_mana = Hero.skill_cost(id, "mana")
 
 
 func learn(is_known: bool, is_next: bool) -> void:
@@ -58,20 +67,23 @@ func learn(is_known: bool, is_next: bool) -> void:
 		_ready_flash = 1.0
 	known = is_known
 	next_up = is_next
-	var skill := Content.skill(id)
-	tooltip_text = ""
-	if known:
-		tooltip_text = "%s\n%s\n%s" % [skill["name"], skill["blurb"], _price_words()]
-		if Hero.has_autopilot():
-			tooltip_text += "\nRight-click: he uses it by himself, or not."
-	elif next_up:
-		tooltip_text = "%s\nIt is in the tree." % skill["name"]
+	tooltip_text = "" if known or not next_up else \
+		"%s\nIt is in the tree." % Content.skill(id)["name"]
+	_price()
 	_state = -1
 
 
-func _price_words() -> String:
-	var price := "%d energy" % _energy if _energy > 0.0 else "%d mana" % _mana
-	return "%s, ready again after %d seconds" % [price, ceili(Battle.cooldown_of(id))]
+## Somebody is asking about it: the mouse is on it, or a finger stays there.
+## The bar shows what it would cost.
+func asking() -> bool:
+	return known and visible and (_hover and not Platform.is_handheld() or _held >= 0.0 and _over_it)
+
+
+## 0 to 1: how near a finger that stays is to calling Autopilot.
+func ordering() -> float:
+	if not Hero.has_autopilot() or _held < LONG_PRESS:
+		return 0.0
+	return clampf((_held - LONG_PRESS) / (VERY_LONG - LONG_PRESS), 0.0, 1.0)
 
 
 ## The middle of the square, in this control.
@@ -88,8 +100,13 @@ func square() -> Rect2:
 func _gui_input(event: InputEvent) -> void:
 	var touch := event as InputEventScreenTouch
 	var click := event as InputEventMouseButton
+	if event is InputEventScreenDrag or event is InputEventMouseMotion:
+		if _held >= 0.0:
+			_over_it = Rect2(Vector2.ZERO, size).grow(14.0).has_point(event.position)
+		return
 	if touch != null:
 		_press(touch.pressed)
+		_hover = _hover and touch.pressed  # A finger that has gone points at nothing.
 		accept_event()
 	elif click != null:
 		accept_event()
@@ -108,14 +125,15 @@ func _press(down: bool) -> void:
 		return
 	if down:
 		_pop = maxf(_pop, 0.6)
-		# With Autopilot a long press means something else, so wait and see.
-		if Hero.has_autopilot():
-			_held = 0.0
-		else:
-			bar.use(id)
+		_held = 0.0
+		_over_it = true
 	elif _held >= 0.0:
+		# It works when the finger goes up, so that one can look at the price
+		# first and slide off, or stay, and have nothing happen.
+		var meant := _over_it and _held < LONG_PRESS
 		_held = -1.0
-		bar.use(id)
+		if meant:
+			bar.use(id)
 
 
 func _toggle_auto() -> void:
@@ -144,10 +162,14 @@ func is_back() -> void:
 # -------------------------------------------------------------------- drawing
 
 func _process(delta: float) -> void:
+	if _held >= 0.0 and (Hero.ui_blocking or not is_visible_in_tree()):
+		_held = -1.0  # Whatever came over it has the finger now.
 	if _held >= 0.0:
+		var before := _held
 		_held += delta
-		if _held >= LONG_PRESS:
-			_held = -1.0
+		if not Hero.has_autopilot():
+			_held = minf(_held, LONG_PRESS)
+		elif before < VERY_LONG and _held >= VERY_LONG and _over_it:
 			_toggle_auto()
 	var moving := _pop > 0.0 or _shake > 0.0 or _ready_flash > 0.0
 	_pop = maxf(_pop - delta * 4.5, 0.0)
@@ -246,8 +268,7 @@ func _draw() -> void:
 		_burn(box.grow(-1.0), _running())
 		_tag(box, count, UiTheme.GOOD)
 	elif not waiting:
-		_tag(box, str(roundi(_energy if _energy > 0.0 else _mana)),
-			ENERGY if _energy > 0.0 else MANA, not pays)
+		_price_tag(box, not pays)
 	if _ready_flash > 0.0:
 		HudDraw.block(self, box.grow(-2.0), Color(1.0, 1.0, 1.0, _ready_flash * 0.75), 11.0)
 	if bool(Hero.auto_skills.get(id, false)) and Hero.has_autopilot():
@@ -322,6 +343,23 @@ func _tag(box: Rect2, words: String, colour: Color, short: bool = false) -> void
 	HudDraw.block(self, plate.grow(-1.5), Color("#5c1820") if short else Color("#2a1f52"))
 	HudDraw.words(self, words, plate.grow_individual(-4.0, 0.0, -4.0, 0.0),
 		roundi(tall * 0.78), Color("#ff9d90") if short else colour, HudDraw.CENTRE)
+
+
+## What it costs, with a drop or a bolt, in the colour of what it is paid with.
+func _price_tag(box: Rect2, short: bool) -> void:
+	var paid := _energy > 0.0
+	var tall := clampf(side * 0.32, 15.0, 20.0)
+	var words := str(roundi(_energy if paid else _mana))
+	var letters := roundi(tall * 0.80)
+	var wide := minf(PageArt.width(words, letters) + tall * 1.30, box.size.x + 2.0)
+	var plate := Rect2(box.get_center().x - wide * 0.5, box.end.y - tall + 3.0, wide, tall)
+	var ink := ENERGY if paid else MANA
+	HudDraw.block(self, plate, Color("#150d2e"))
+	HudDraw.block(self, plate.grow(-1.5), Color("#5c1820") if short else ink.darkened(0.74))
+	UiIcons.paint(self, "energy" if paid else "mana",
+		Rect2(plate.position + Vector2(1.5, 1.0), Vector2(tall - 2.0, tall - 2.0)))
+	HudDraw.words(self, words, plate.grow_individual(1.0 - tall, 0.0, -3.0, 0.0), letters,
+		Color("#ff9d90") if short else ink.lightened(0.25), HudDraw.CENTRE)
 
 
 ## He looks after this one himself.

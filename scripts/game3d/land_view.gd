@@ -11,8 +11,8 @@ extends Node3D
 const CHUNK := 12.0
 ## Metres of road that can be seen, behind and ahead of him, whatever the
 ## window's shape up to 21:9. A tile is there if any of it is within these.
-const SEEN_BEHIND := 15.0
-const SEEN_AHEAD := 21.0
+const SEEN_BEHIND := 20.0
+const SEEN_AHEAD := 33.0
 ## An island ends, and a bridge leads to the next, every this many tiles.
 const BRIDGE_EVERY := 8
 const COMMON := "res://assets/models/lands/common.glb"

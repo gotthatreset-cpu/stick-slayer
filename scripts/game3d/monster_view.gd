@@ -43,6 +43,7 @@ func _ready() -> void:
 		_corpses.append(corpse)
 		add_child(corpse)
 	add_child(_chips)
+	_early = 6
 	var layer := CanvasLayer.new()
 	layer.layer = 0
 	add_child(layer)
@@ -142,8 +143,21 @@ func _put_away(id: int) -> void:
 
 # -------------------------------------------------------------------- moving
 
+## Frames left in which a corpse too small to see lies at his feet: the first one
+## to be drawn takes an eighth of a second, and that is to be now, before
+## anybody plays, and not at the first blow.
+var _early: int = 0
+
+
 func _process(delta: float) -> void:
 	var battle := world.battle
+	if _early > 0:
+		_early -= 1
+		var speck := _corpses[0]
+		if not speck.busy:
+			speck.mesh = models.model("chest").dead
+			speck.transform = Transform3D(Basis.from_scale(Vector3.ONE * 0.002), world.spot(battle.at, 0.0, 0.3))
+			speck.visible = _early > 0
 	for one: Monster in battle.monsters:
 		if not _standing.has(one.id):
 			_stand_up(one)
@@ -163,13 +177,12 @@ func _process(delta: float) -> void:
 		body.ghost = maxf(share, move_toward(body.ghost, share, delta * 0.9))
 		body.step(delta, turn, body.one.at - battle.at, body.one == foe)
 		if body.landed_now:
-			EventBus.camera_shake_requested.emit(0.75)
+			EventBus.camera_shake_requested.emit(0.5)
 			_chips.burst(body.position, 18, DUST, 4.2, 0.9)
 	for corpse: MonsterCorpse in _corpses:
 		if corpse.busy:
 			corpse.step(delta, battle.at)
 			if corpse.boss and corpse.thud > 0.0:
-				EventBus.camera_shake_requested.emit(clampf(corpse.thud * 0.11, 0.2, 0.7))
 				_chips.burst(corpse.position, 12, DUST, 3.4, 0.7)
 
 

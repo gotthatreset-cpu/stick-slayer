@@ -16,8 +16,10 @@ Made with Godot 4.7.2 for iPhone (upright) and Windows (wide).
 - **iPhone:** the release has an unsigned `.ipa`; install it with a sideloading
   tool using your own Apple ID. See [docs/IOS.md](docs/IOS.md).
 
-Tap to hit, buy gear with gold, spend skill points in the tree, and beat the
-boss of stage 100 to finish a world. On a phone, tap the open tab at the bottom
+Tap to hit (it takes energy), buy gear with gold, spend skill points in a tree
+of 774 stars, and beat the boss of stage 100 to finish a world. Then ascend, and
+let the guardians help with the next time round. Hold a finger on a skill, or
+the mouse over it, to see what it costs. On a phone, tap the open tab at the bottom
 to fold the menu away.
 
 ## Making it

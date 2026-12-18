@@ -12,6 +12,8 @@ var _learn: Button
 var _tools: Array[DockButton] = []
 var _seen_nodes: int = -1
 var _seen_points: int = -1
+var _map: Control
+var _seen_once: bool = false
 
 
 func build() -> void:
@@ -31,6 +33,12 @@ func build() -> void:
 		tool.pushed.connect(_on_tool.bind(which).unbind(1))
 		add_child(tool)
 		_tools.append(tool)
+	_map = Control.new()
+	_map.mouse_filter = Control.MOUSE_FILTER_STOP
+	_map.draw.connect(_draw_map)
+	_map.gui_input.connect(_on_map)
+	add_child(_map)
+	_canvas.moved.connect(_map.queue_redraw)
 	_strip = Control.new()
 	_strip.mouse_filter = Control.MOUSE_FILTER_STOP
 	_strip.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -65,6 +73,9 @@ func _lay() -> void:
 	for i in [2, 3]:
 		_tools[i].size = Vector2(48.0, 44.0)
 		_tools[i].position = Vector2(size.x - 48.0, 50.0 * (i - 1))
+	var across := 132.0 if roomy() else 84.0
+	_map.size = Vector2(across, across)
+	_map.position = Vector2(0.0, 42.0)
 	_strip.size = Vector2(size.x, STRIP)
 	_strip.position = Vector2(0.0, size.y - STRIP)
 	_learn.size = Vector2(112.0, 50.0)
@@ -72,16 +83,19 @@ func _lay() -> void:
 
 
 func shown() -> void:
-	if _canvas.chosen.is_empty():
-		# Where there is something to do, if there is.
-		_canvas.zoom = 0.66
-		_canvas.fly_to(Vector2.ZERO)
+	if not _seen_once:
+		# Where he learnt something last; after that, wherever he left it.
+		_seen_once = true
+		_canvas.zoom = 0.60
+		_canvas.fly_to(Vector2.ZERO if Hero.nodes.size() < 4
+			else TreeCanvas.spot(String(Hero.nodes.keys().back())))
 
 
 func refresh() -> void:
 	var points := Hero.skill_points()
 	if Hero.nodes.size() != _seen_nodes:
 		_seen_nodes = Hero.nodes.size()
+		_map.queue_redraw()
 		_canvas.redraw()
 		if not _canvas.chosen.is_empty():
 			_canvas.choose(_canvas.chosen, way_to(_canvas.chosen))
@@ -129,20 +143,46 @@ static func way_to(id: String) -> Array[String]:
 	var data := Content.tree_node(id)
 	if data.is_empty() or Hero.has_node_bought(id) or String(data.get("needs", "")) == "all":
 		return [id]
-	var came := {id: ""}
-	var queue: Array[String] = [id]
-	while not queue.is_empty():
-		var at: String = queue.pop_front()
-		if Hero.has_node_bought(at) or bool(Content.tree_node(at).get("start", false)):
-			while not at.is_empty():
-				way.append(at)
-				at = came[at]
-			return way
+	var from := _ways()
+	if not from.has(id):
+		return [id]
+	var at := id
+	while not at.is_empty():
+		way.append(at)
+		at = String(from[at][0])
+	way.reverse()
+	return way
+
+
+static var _from: Dictionary = {}
+static var _from_key: int = 0
+
+
+## For every node the one before it on the shortest way there from what he
+## knows, and how many that way has. Worked out once for each thing he learns.
+static func _ways() -> Dictionary:
+	var key := Hero.nodes.hash()
+	if key == _from_key and not _from.is_empty():
+		return _from
+	_from_key = key
+	_from = {}
+	var queue: Array[String] = []
+	for id: String in Hero.nodes:
+		_from[id] = ["", 0]
+		queue.append(id)
+	for node: Dictionary in Content.tree:
+		if node.get("start", false) and not _from.has(node["id"]):
+			_from[node["id"]] = ["", 1]
+			queue.append(String(node["id"]))
+	var next_one := 0
+	while next_one < queue.size():
+		var at := queue[next_one]
+		next_one += 1
 		for next: String in Content.tree_node(at)["links"]:
-			if not came.has(next):
-				came[next] = at
+			if not _from.has(next):
+				_from[next] = [at, int(_from[at][1]) + 1]
 				queue.append(next)
-	return [id]
+	return _from
 
 
 ## Those on the way that he has not got.
@@ -188,7 +228,7 @@ func _on_tool(which: String) -> void:
 			AudioManager.click()
 			_choose("")
 			if _canvas.zoom < _canvas.furthest() * 1.15:
-				_canvas.fly_to(Vector2.ZERO, 0.66)
+				_canvas.fly_to(Vector2.ZERO, 0.60)
 			else:
 				_canvas.fly_to(Vector2.ZERO, 0.01)
 		"next":
@@ -201,11 +241,12 @@ func _on_tool(which: String) -> void:
 ## The big one nearest to what he knows; asked again, the one after it.
 func _next_big() -> String:
 	var all: Array[Array] = []
+	var ways := _ways()
 	for data: Dictionary in Content.tree:
 		var id := String(data["id"])
 		if not data["big"] or Hero.has_node_bought(id) or data.get("repeats", false):
 			continue
-		all.append([way_to(id).size(), id])
+		all.append([int(ways[id][1]), id])
 	if all.is_empty():
 		return "mastery"
 	all.sort()
@@ -213,6 +254,39 @@ func _next_big() -> String:
 		if all[i][1] == _canvas.chosen:
 			return all[(i + 1) % mini(all.size(), 8)][1]
 	return all[0][1]
+
+
+## All of it, very small, with a frame round what he is looking at.
+func _draw_map() -> void:
+	var across := _map.size.x
+	_map.draw_style_box(PageArt.flat(Color("#150d2e", 0.88), 14.0, UiTheme.BORDER, 2),
+		Rect2(Vector2.ZERO, _map.size))
+	var middle := _map.size * 0.5
+	var step := (across - 10.0) * 0.5 / Content.tree_reach
+	for data: Dictionary in Content.tree:
+		var mine := Hero.has_node_bought(String(data["id"]))
+		var r := (1.5 if data["big"] else 0.9) * across / 100.0 * (1.35 if mine else 1.0)
+		var colour := Color(String(data["colour"]))
+		_map.draw_rect(Rect2(middle + Vector2(float(data["x"]), float(data["y"])) * step - Vector2(r, r),
+			Vector2(r, r) * 2.0), colour.lightened(0.45) if mine else Color(colour.darkened(0.15), 0.62))
+	var seen := _canvas.looking_at()
+	seen.position = middle + seen.position / TreeCanvas.STEP * step
+	seen.size = seen.size / TreeCanvas.STEP * step
+	seen = seen.intersection(Rect2(Vector2(2.0, 2.0), _map.size - Vector2(4.0, 4.0)))
+	if seen.has_area():
+		_map.draw_rect(seen, Color.WHITE, false, 2.0)
+
+
+## Pressed, or a finger drawn over it: there he looks.
+func _on_map(event: InputEvent) -> void:
+	var press := event as InputEventMouseButton
+	var drag := event as InputEventMouseMotion
+	if not (press != null and press.pressed and press.button_index == MOUSE_BUTTON_LEFT
+			or drag != null and drag.button_mask & MOUSE_BUTTON_MASK_LEFT):
+		return
+	_map.accept_event()
+	var step := (_map.size.x - 10.0) * 0.5 / Content.tree_reach
+	_canvas.look_from((event.position - _map.size * 0.5) / step * TreeCanvas.STEP, 0.42 if press != null else -1.0)
 
 
 func _draw_tool(tool: DockButton, which: String) -> void:
@@ -281,7 +355,7 @@ func _draw_strip() -> void:
 	var lines := [String(data["blurb"])]
 	var lacking := _missing().size()
 	if String(data.get("needs", "")) == "all" and not Hero.tree_done():
-		lines = ["+12% damage, as often as you like.",
+		lines = ["+6% damage, as often as you like.",
 			"Opens when the rest is learnt: %d to go." % _left()]
 	elif not mine and lacking > 1:
 		lines.append("%d points to get here." % lacking)

@@ -130,7 +130,7 @@ func read_stat(stat: String) -> float:
 		"level":
 			return float(Hero.level)
 		"crowns":
-			return float(Hero.crowns)
+			return maxf(Hero.crowns, Hero.counter_of("most_crowns"))
 		"play_time":
 			return Hero.play_time
 		"gear_worn":
@@ -172,7 +172,7 @@ func known_stats() -> Array[String]:
 		"achievements_earned",
 		"clicks", "crits", "kills", "elites", "treasures", "bosses",
 		"bosses_escaped", "best_stage", "gold", "stardust", "gear_levels",
-		"gear_bought", "skills",
+		"gear_bought", "skills", "ascensions", "transcensions", "spirits_raised",
 	]
 
 

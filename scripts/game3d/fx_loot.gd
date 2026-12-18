@@ -14,6 +14,12 @@ enum Kind { COIN, GEM, DUST }
 var fx: FightFx
 var coins: FxSolids
 var gems: FxSolids
+## What a boss loses as he is beaten: it lies in a heap behind him, hops at
+## every blow, and is the player's when he falls.
+var hoard: FxSolids
+const HOARD := 84
+var _hoard_of: int = -1
+var _shed: int = 0
 
 ## Flat ones on their way to a counter.
 var _f_from := PackedVector2Array()
@@ -45,6 +51,9 @@ func _init(owner: FightFx) -> void:
 	coins.shrinks = false
 	gems = FxSolids.new(FxSolids.gem(), 20, true)
 	gems.shrinks = false
+	hoard = FxSolids.new(FxSolids.coin(), HOARD, true)
+	hoard.shrinks = false
+	hoard.heaps = true
 	for list: Variant in [_f_from, _f_bend, _f_age, _f_life, _f_size, _f_kind]:
 		list.resize(FLIGHTS)
 	for list: Variant in [_m_at, _m_way, _m_age]:
@@ -54,12 +63,60 @@ func _init(owner: FightFx) -> void:
 func clear() -> void:
 	coins.clear()
 	gems.clear()
+	hoard.clear()
+	_hoard_of = -1
 	_flying = 0
 	_motes = 0
 
 
 func count() -> int:
-	return coins.count() + gems.count() + _flying + _motes
+	return coins.count() + gems.count() + hoard.count() + _flying + _motes
+
+
+## The boss was hit: the heap behind him has as much of him as is gone.
+func shake_out(boss: Monster, hard: bool) -> void:
+	if boss.id != _hoard_of:
+		_hoard_of = boss.id
+		_shed = 0
+		hoard.clear()
+	var foot := fx.world.spot(boss.at)
+	var tall := FightFx.tall_of(boss)
+	# Upright one looks along the road, and straight behind him is out of sight.
+	var back := Vector2(2.3, 1.5 + tall * 0.12) if Layout.upright(fx.view) else Vector2(1.5, 0.0)
+	var ought := roundi((HOARD - 4) * pow(1.0 - boss.share(), 0.8)) + 2
+	while _shed < ought:
+		_shed += 1
+		# In a heap: most of them near its middle, on top of one another.
+		var out := sqrt(randf()) * lerpf(0.5, 2.1, float(_shed) / HOARD)
+		var a := randf() * TAU
+		var place := fx.world.spot(boss.at + tall * 0.45 + back.x + cos(a) * out * 0.75,
+			back.y + sin(a) * out * 1.3)
+		var high := maxf(1.25 * float(_shed) / HOARD * (1.0 - out / 2.1), 0.0)
+		var from := foot + Vector3(0.0, tall * randf_range(0.45, 0.8), 0.0)
+		# Thrown so that it comes down where it is to lie.
+		var up := randf_range(4.2, 6.4)
+		var falls := (up + sqrt(up * up + 2.0 * FxSolids.GRAVITY * maxf(from.y - high, 0.0))) / FxSolids.GRAVITY
+		var way := (place - from) / falls
+		way.y = up
+		hoard.add(from, way, randf_range(0.36, 0.46) * fx.small, 1e9)
+		hoard.lie_at(place, high)
+	hoard.hop(3.4 if hard else 2.0)
+
+
+## He is beaten: up it goes, and to the purse.
+func _take_hoard() -> void:
+	hoard.burst(0.45, 1.15)
+	_hoard_of = -1
+
+
+## He got away, and took it with him.
+func lose_hoard() -> void:
+	hoard.burst(0.15, 0.35)
+	_lost = 0.6
+	_hoard_of = -1
+
+
+var _lost: float = 0.0
 
 
 func spill(monster: Monster, at: Vector3) -> void:
@@ -67,8 +124,9 @@ func spill(monster: Monster, at: Vector3) -> void:
 	var many := 4
 	var stones := 0
 	if monster.boss:
-		many = 25
+		many = 10
 		stones = 5
+		_take_hoard()
 	elif monster.treasure:
 		many = 18
 		stones = 3
@@ -138,12 +196,21 @@ func step(delta: float) -> void:
 	_deaths = maxf(_deaths - _deaths * delta, 0.0)
 	coins.step(delta)
 	gems.step(delta)
-	if coins.landed > 0:
+	hoard.step(delta)
+	_lost = maxf(_lost - delta, 0.0)
+	# Nobody is being fought any more, so it is nobody's heap.
+	var boss := fx.world.battle.target()
+	if _hoard_of >= 0 and (boss == null or boss.id != _hoard_of):
+		lose_hoard()
+	if coins.landed + hoard.landed > 0:
 		AudioManager.play("coin_drop")
 	var camera := fx.world.camera
 	var metre := fx.metre
 	for one: Vector4 in coins.ended:
 		_fly(camera.unproject_position(Vector3(one.x, one.y, one.z)), one.w * metre, Kind.COIN)
+	for one: Vector4 in hoard.ended:
+		if _lost <= 0.0:
+			_fly(camera.unproject_position(Vector3(one.x, one.y, one.z)), one.w * metre, Kind.COIN)
 	for one: Vector4 in gems.ended:
 		_fly(camera.unproject_position(Vector3(one.x, one.y, one.z)), one.w * metre, Kind.GEM)
 
@@ -244,4 +311,5 @@ func shift(by: float) -> void:
 	for i in _m_at.size():
 		_m_at[i] += back
 	coins.shift(by)
+	hoard.shift(by)
 	gems.shift(by)

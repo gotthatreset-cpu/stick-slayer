@@ -21,6 +21,7 @@ var _wave: float = 0.015
 var _flash: float = 0.0
 var _clock: float = 0.0
 var _look: ShaderMaterial
+var _asked: float = 0.0
 
 
 static func make(light: Color, deep: Color) -> HudOrb:
@@ -73,6 +74,11 @@ func tell(share: float, words: String, jump: bool = false) -> void:
 		_front.queue_redraw()
 
 
+## Show which part of it would go; see HudMeter.ask().
+func ask(share: float) -> void:
+	_asked = share
+
+
 ## There is not enough in it.
 func refuse() -> void:
 	_flash = 1.0
@@ -92,7 +98,8 @@ func _process(delta: float) -> void:
 	_tilt = clampf(_tilt + _swing * delta, -0.35, 0.35)
 	_wave = lerpf(_wave, 0.012, 1.0 - exp(-delta * 1.6))
 	_flash = maxf(_flash - delta * 2.5, 0.0)
-	for one: Array in [["level", _level], ["trail", _trail], ["tilt", _tilt],
+	var lit := 0.55 + 0.45 * sin(_clock * 9.0) if _asked > 0.0 else 0.0
+	for one: Array in [["asked", _asked], ["lit", lit], ["level", _level], ["trail", _trail], ["tilt", _tilt],
 			["wave", _wave], ["flash", _flash], ["clock", _clock]]:
 		_look.set_shader_parameter(one[0], one[1])
 

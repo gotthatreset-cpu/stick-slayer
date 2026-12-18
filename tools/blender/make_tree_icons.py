@@ -922,6 +922,248 @@ def look_trail():
         ball((x, 0, z), r, PLAIN)
 
 
+# --- ascension: what he carries over, and who it is given to ------------------
+
+def flame(at, size, out, mid, core, y=0.0):
+    """Three tongues, one in front of the other."""
+    shape = [(0, 0.78), (0.10, 0.48), (0.30, 0.30), (0.36, 0.02), (0.24, -0.28), (0, -0.40),
+             (-0.24, -0.28), (-0.36, 0.0), (-0.26, 0.24), (-0.16, 0.14), (-0.10, 0.44)]
+    shape.reverse()
+    for k, (colour, s, drop_) in enumerate(((out, 1.0, 0.0), (mid, 0.68, -0.09), (core, 0.38, -0.16))):
+        lit(slab(turned(shape, (at[0], at[1] + drop_ * size), 0, size * s), colour, 0.16 - k * 0.03, y - k * 0.10),
+            colour, 0.5)
+
+
+def ember():
+    flame((0.0, -0.08), 0.98, "ff5a2a", "ffa02e", "fff0a0")
+
+
+def sun():
+    rays((0, 0), 0.40, 0.78, 10, "ff9d2e", wide=0.13)
+    ball((0, -0.05, 0), 0.44, GOLD)
+    ball((-0.13, -0.40, 0.14), 0.09, LIGHT, (1.3, 0.4, 0.8))
+
+
+def rush():
+    for k, (x, s) in enumerate(((-0.52, 0.55), (-0.24, 0.75))):
+        flame((x, -0.12), s, "ff5a2a", "ffa02e", "fff0a0", 0.15 - k * 0.1)
+    block((0.22, -0.25, -0.02), (0.30, 0.30, 0.62), TEAL)
+    block((0.36, -0.28, -0.36), (0.60, 0.34, 0.24), TEAL)
+    block((0.34, -0.28, -0.51), (0.68, 0.38, 0.10), "7a4a2a")
+    block((0.22, -0.27, 0.27), (0.38, 0.36, 0.12), WHITE)
+
+
+def eyes(x, z, r=0.085, y=-0.42, iris=INK, white=WHITE):
+    for s in (-1, 1):
+        if white:
+            ball((s * x, y + 0.05, z), r * 1.45, white, (1, 0.5, 1.1))
+        ball((s * x, y, z), r, iris, (0.9, 0.5, 1.15))
+        ball((s * x + r * 0.35, y - 0.05, z + r * 0.45), r * 0.32, WHITE)
+
+
+def g_bear():
+    for s in (-1, 1):
+        ball((s * 0.42, 0.05, 0.42), 0.19, "8a5230")
+        ball((s * 0.42, -0.08, 0.41), 0.11, "e0a878", (1, 0.6, 1))
+    ball((0, 0, 0), 0.56, "9c6038", (1.08, 0.8, 0.96))
+    ball((0, -0.36, -0.20), 0.26, "e0b088", (1.1, 0.8, 0.85))
+    ball((0, -0.56, -0.10), 0.10, INK, (1.3, 0.8, 0.9))
+    eyes(0.22, 0.12)
+
+
+def g_owl():
+    ball((0, 0.05, -0.05), 0.56, "8a6fd0", (1.0, 0.75, 1.1))
+    for s in (-1, 1):
+        rod((s * 0.30, 0, 0.40), (s * 0.46, 0, 0.74), 0.13, "8a6fd0", 0.01)
+        ball((s * 0.22, -0.34, 0.12), 0.25, "f3ead8", (1, 0.4, 1))
+        ball((s * 0.22, -0.43, 0.12), 0.15, GOLD, (1, 0.4, 1))
+        ball((s * 0.22, -0.49, 0.12), 0.085, INK, (1, 0.5, 1))
+    rod((0, -0.42, 0.02), (0, -0.62, -0.16), 0.10, ORANGE, 0.01)
+    for k in range(3):
+        ball((-0.18 + 0.18 * k, -0.36, -0.34), 0.09, "c9b8f0", (1, 0.5, 1))
+
+
+def g_magpie():
+    ball((-0.04, 0, 0.06), 0.46, "2c3458", (1, 0.85, 1))
+    ball((-0.02, -0.20, -0.28), 0.36, WHITE, (1.05, 0.7, 0.8))
+    rod((0.20, -0.36, 0.02), (0.66, -0.44, -0.08), 0.13, "e8a030", 0.01)
+    for s in (-1, 1):
+        ball((s * 0.18 - 0.02, -0.38, 0.18), 0.10, WHITE, (1, 0.5, 1))
+        ball((s * 0.18, -0.43, 0.18), 0.06, INK)
+    coin((0.46, -0.36), 0.22, -0.50)
+    rod((-0.30, 0.1, 0.30), (-0.62, 0.1, 0.60), 0.12, "3e6fc0", 0.02)
+
+
+def g_ram():
+    for s in (-1, 1):
+        last = None
+        for k in range(12):
+            a = math.radians(100 - k * 34)
+            r = 0.34 - k * 0.018
+            p = Vector((s * (0.48 + math.cos(a) * r), -0.10 - k * 0.018, 0.12 + math.sin(a) * r))
+            if last is not None:
+                rod(last, p, 0.125 - k * 0.006, "e8c88a", 0.120 - k * 0.006)
+            last = p
+    for k in range(5):
+        ball((-0.28 + k * 0.14, -0.05, 0.42 - abs(k - 2) * 0.04), 0.17, WHITE)
+    ball((0, -0.08, -0.02), 0.38, "d9cdbf", (0.92, 0.85, 1.25))
+    ball((0, -0.38, -0.36), 0.17, "bfae9c", (1.1, 0.8, 0.8))
+    eyes(0.18, 0.08, 0.07, -0.40)
+
+
+def g_cat():
+    for s in (-1, 1):
+        rod((s * 0.32, 0.0, 0.28), (s * 0.46, -0.02, 0.74), 0.20, "3a3550", 0.01, 6)
+        rod((s * 0.33, -0.10, 0.30), (s * 0.43, -0.10, 0.60), 0.11, "e08aa8", 0.01, 6)
+    ball((0, 0, 0), 0.52, "4a4468", (1.12, 0.8, 0.95))
+    eyes(0.24, 0.08, 0.12, -0.40, "123020", "9cf06a")
+    ball((0, -0.46, -0.14), 0.06, "e08aa8", (1.3, 0.7, 0.8))
+    for s in (-1, 1):
+        for k in range(2):
+            rod((s * 0.16, -0.44, -0.18 - k * 0.07), (s * 0.62, -0.38, -0.14 - k * 0.14), 0.016, WHITE)
+
+
+def g_hare():
+    for s in (-1, 1):
+        rod((s * 0.16, 0.02, 0.24), (s * 0.27, 0.06, 0.86), 0.14, "e6d2b4", 0.10)
+        ball((s * 0.27, 0.06, 0.86), 0.10, "e6d2b4")
+        rod((s * 0.17, -0.10, 0.28), (s * 0.265, -0.06, 0.80), 0.075, "f09ab0", 0.05)
+    ball((0, 0, -0.10), 0.46, "e6d2b4", (1.05, 0.85, 1.0))
+    for s in (-1, 1):
+        ball((s * 0.12, -0.38, -0.27), 0.15, WHITE, (1, 0.7, 0.85))
+    ball((0, -0.50, -0.18), 0.055, "e0607a")
+    block((0, -0.46, -0.40), (0.12, 0.06, 0.13), WHITE)
+    eyes(0.21, 0.02, 0.085)
+
+
+def g_tortoise():
+    ball((-0.12, 0.05, 0.05), 0.52, "4f8f4a", (1.15, 0.8, 0.85))
+    for x, z in ((-0.12, 0.16), (-0.48, 0.02), (0.22, 0.04), (-0.12, -0.22)):
+        wheel((x, -0.36 + abs(x + 0.12) * 0.3, z), 0.145, 0.10, "a8d070", 0.4, 6)
+    for x in (-0.46, 0.20):
+        block((x, -0.10, -0.44), (0.20, 0.24, 0.22), "9cc070")
+    ball((0.56, -0.22, 0.10), 0.22, "b8d888", (1.1, 0.9, 0.95))
+    ball((0.64, -0.42, 0.16), 0.05, INK)
+    rod((0.30, -0.12, -0.12), (0.52, -0.20, 0.04), 0.12, "b8d888")
+
+
+def g_mouse():
+    for s in (-1, 1):
+        ball((s * 0.42, 0.06, 0.36), 0.28, "9aa3b8", (1, 0.45, 1))
+        ball((s * 0.42, -0.06, 0.35), 0.19, "f0a8b8", (1, 0.4, 1))
+    ball((0, -0.02, -0.10), 0.42, "aab4c8", (1.0, 0.9, 0.95))
+    ball((0, -0.42, -0.24), 0.17, "c8d0e0", (1, 0.9, 0.8))
+    ball((0, -0.58, -0.20), 0.07, "e0607a")
+    eyes(0.18, 0.0, 0.08)
+    coin((0.40, -0.48), 0.20, -0.45)
+
+
+def g_fox():
+    for s in (-1, 1):
+        rod((s * 0.34, 0.0, 0.24), (s * 0.50, 0.0, 0.74), 0.21, "e8702a", 0.01, 6)
+        rod((s * 0.35, -0.10, 0.28), (s * 0.47, -0.10, 0.60), 0.10, "3a2430", 0.01, 6)
+    ball((0, 0, 0.04), 0.50, "f0802e", (1.12, 0.8, 0.9))
+    for s in (-1, 1):
+        ball((s * 0.27, -0.26, -0.14), 0.24, WHITE, (1, 0.7, 0.8))
+    rod((0, -0.28, -0.08), (0, -0.66, -0.22), 0.20, "f0802e", 0.06)
+    ball((0, -0.68, -0.22), 0.075, INK)
+    eyes(0.23, 0.12, 0.075, -0.40, INK, None)
+
+
+def g_ant():
+    for x, r, z in ((-0.46, 0.27, -0.06), (-0.06, 0.18, -0.06), (0.36, 0.27, 0.06)):
+        ball((x, 0, z), r, "c0402a", (1.1, 0.85, 0.9))
+    for k in range(3):
+        x = -0.20 + k * 0.15
+        rod((x, -0.12, -0.10), (x - 0.10 + 0.08 * k, -0.30, -0.30), 0.04, "7a2418")
+        rod((x - 0.10 + 0.08 * k, -0.30, -0.30), (x - 0.16 + 0.12 * k, -0.32, -0.54), 0.035, "7a2418")
+    for s in (0, 1):
+        rod((0.42, -0.10 - s * 0.1, 0.26), (0.56 + s * 0.08, -0.14, 0.60), 0.032, "7a2418")
+        ball((0.56 + s * 0.08, -0.14, 0.60), 0.055, "7a2418")
+    ball((0.44, -0.25, 0.10), 0.085, WHITE)
+    ball((0.47, -0.31, 0.10), 0.05, INK)
+    block((-0.24, -0.05, 0.27), (0.48, 0.40, 0.30), LIME)
+
+
+def g_whale():
+    ball((-0.10, 0, -0.10), 0.56, "3f7fd0", (1.12, 0.8, 0.78))
+    ball((-0.12, -0.16, -0.30), 0.44, "cfe6ff", (1.12, 0.75, 0.50))
+    rod((0.36, 0, 0.0), (0.64, 0, 0.30), 0.17, "3f7fd0", 0.08)
+    for s in (-1, 1):
+        ball((0.66 + s * 0.12, 0, 0.42), 0.17, "3f7fd0", (1.1, 0.4, 0.6))
+    ball((-0.42, -0.36, -0.02), 0.06, INK)
+    for x, h in ((-0.16, 0.0), (-0.32, -0.04), (0.0, -0.04)):
+        rod((-0.16, -0.05, 0.36), (x, -0.05, 0.62 + h), 0.045, CYAN)
+        ball((x, -0.05, 0.66 + h), 0.08, CYAN)
+
+
+def g_moth():
+    for s in (-1, 1):
+        ball((s * 0.36, 0.05, 0.20), 0.35, "f0d8a0", (1, 0.22, 0.85))
+        ball((s * 0.30, 0.02, -0.28), 0.25, "d8a860", (1, 0.22, 0.9))
+        ball((s * 0.40, -0.06, 0.22), 0.14, "7a4ac0", (1, 0.3, 1))
+        ball((s * 0.40, -0.11, 0.22), 0.06, GOLD, (1, 0.4, 1))
+        rod((s * 0.05, -0.08, 0.36), (s * 0.24, -0.10, 0.70), 0.03, "8a6040", 0.015)
+    ball((0, -0.10, -0.04), 0.14, "8a6040", (1, 0.9, 2.6))
+    ball((0, -0.14, 0.34), 0.15, "f3ead8")
+    for s in (-1, 1):
+        ball((s * 0.075, -0.27, 0.36), 0.05, INK)
+
+
+def e_flame():
+    for s in (-1, 1):
+        rod((s * 0.50, 0, -0.62), (-s * 0.42, 0, -0.42), 0.10, "7a4a2a")
+    flame((0.0, 0.06), 0.95, "4a7cff", "56d0fa", "f0fbff")
+
+
+def e_mountain():
+    for at, w, h, colour, y in ((-0.32, 0.42, 0.74, "7a72a8", 0.15), (0.30, 0.46, 0.92, "958cc8", 0.0)):
+        slab([(at - w, -0.52), (at + w, -0.52), (at, -0.52 + h * 1.15)], colour, 0.24, y)
+        slab([(at - w * 0.36, -0.52 + h * 0.74), (at + w * 0.36, -0.52 + h * 0.74), (at, -0.51 + h * 1.15)],
+             WHITE, 0.26, y - 0.03)
+    for s in (-1, 1):
+        lit(ball((0.30 + s * 0.12, -0.20, -0.10), 0.055, GOLD), GOLD, 1.5)
+
+
+def e_moon():
+    outer = [(math.cos(math.radians(a)) * 0.60, math.sin(math.radians(a)) * 0.60) for a in range(50, 311, 13)]
+    inner = [(0.20 + math.cos(math.radians(a)) * 0.45, math.sin(math.radians(a)) * 0.47) for a in range(292, 67, -13)]
+    slab(outer + inner, "cfd8ff", 0.22, 0.0)
+    star((0.36, 0.18), 0.20, LIGHT, y=-0.1, thick=0.08)
+    star((0.22, -0.24), 0.13, LIGHT, y=-0.1, thick=0.08)
+
+
+def e_weaver():
+    spots = [(math.cos(math.tau * k / 6 + 0.52) * 0.56, math.sin(math.tau * k / 6 + 0.52) * 0.56) for k in range(6)]
+    for k, p in enumerate(spots):
+        for q in (spots[(k + 1) % 6], (0, 0)):
+            rod((p[0], 0.05, p[1]), (q[0], 0.05, q[1]), 0.035, "d8c8ff")
+    for k, p in enumerate(spots):
+        ball((p[0], -0.02, p[1]), 0.115, (GOLD, CYAN, LIME)[k % 3])
+    star((0, 0), 0.28, WHITE, y=-0.14, thick=0.10)
+
+
+def e_tide():
+    for k, (z, colour) in enumerate(((0.18, "2348c4"), (-0.08, "3f7fe0"), (-0.34, CYAN))):
+        last = None
+        for j in range(15):
+            x = -0.64 + j * 1.28 / 14
+            p = Vector((x, -k * 0.12, z + math.sin(j * 0.95 + k * 1.3) * 0.08))
+            if last is not None:
+                rod(last, p, 0.13, colour)
+            last = p
+    coin((0.14, 0.46), 0.26, 0.1)
+
+
+def e_road():
+    slab([(-0.52, -0.62), (0.52, -0.62), (0.13, 0.40), (-0.13, 0.40)], "c9b48a", 0.12, 0.0)
+    for k in range(4):
+        w = 0.09 - k * 0.017
+        z = -0.52 + k * 0.24
+        slab([(-w, z), (w, z), (w * 0.8, z + 0.12), (-w * 0.8, z + 0.12)], WHITE, 0.14, -0.03)
+    star((0.0, 0.58), 0.26, GOLD, y=-0.05, thick=0.12)
+
+
 ICONS = (
     dmg, dmg2, boss, btime, click, click2, cc, cd,
     gold, gold2, chest, chestg, elite, en, enhit, enreg,
@@ -935,6 +1177,9 @@ ICONS = (
     plate, plate_big,
     hat_bobble, hat_straw, hat_miner, hat_viking, hat_top, hat_crown, hat_wizard, hat_halo,
     look_outfit, look_cape, look_glove, look_trail,
+    ember, sun, rush,
+    g_bear, g_owl, g_magpie, g_ram, g_cat, g_hare, g_tortoise, g_mouse, g_fox, g_ant, g_whale, g_moth,
+    e_flame, e_mountain, e_moon, e_weaver, e_tide, e_road,
 )
 
 
@@ -955,7 +1200,16 @@ def main() -> int:
         if only and job.__name__ not in only:
             continue
         job()
-        bpy.context.scene.render.filepath = os.path.join(outdir, "icon_%02d.png" % index)
+        if index >= ICONS.index(ember):
+            # These are modelled round nothing, and as large as was handy.
+            hub = bpy.data.objects.new("hub", None)
+            bpy.context.scene.collection.objects.link(hub)
+            for part in PARTS:
+                part.parent = hub
+            size = 0.60 if job in (g_ram, g_hare, g_whale) else 0.68
+            hub.scale, hub.location = (size, size, size), (0, 0, 0.5 if job is not g_hare else 0.46)
+            PARTS.append(hub)
+        bpy.context.scene.render.filepath = os.path.join(outdir, "icon_%03d.png" % index)
         bpy.ops.render.render(write_still=True)
         base._delete(list(PARTS))
         PARTS.clear()

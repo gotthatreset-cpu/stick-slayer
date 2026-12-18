@@ -4,6 +4,11 @@ extends Node
 ##
 ## A world is one hundred stages. Gold and gear stay behind when he leaves one;
 ## his level, the tree, Stardust and what he looks like go with him.
+##
+## Once he has finished one he can ASCEND: back to the first world without his
+## Crowns, and with Embers for how far he came. Guardians take those, and help
+## him ever after. Further on he can TRANSCEND, which costs him Embers and
+## guardians as well and gives Suns, for the elders. Those stay for good.
 
 const SAVE_VERSION := 1
 const STAGES := 100
@@ -22,6 +27,15 @@ var play_time: float = 0.0
 var auto_skills: Dictionary = {}
 var auto_gear: bool = false
 var auto_advance: bool = true
+
+# --- kept until he ascends, or transcends ---
+var deepest: int = 0  ## Stages behind him since he last ascended, worlds added up.
+var embers: float = 0.0
+var guardians: Dictionary = {}  ## Guardian id -> level.
+var suns: int = 0
+var elders: Dictionary = {}
+## All the Embers there have ever been, which is what Suns are counted from.
+var embers_ever: float = 0.0
 
 # --- left behind with the world ---
 var world: int = 1
@@ -71,15 +85,20 @@ func _process(delta: float) -> void:
 const BASE := {
 	"damage": 1.0, "click": 0.4, "crit_chance": 0.05, "crit_damage": 2.0,
 	"haste": 1.0, "gold": 1.0, "xp": 1.0, "boss_damage": 1.0, "boss_time": 0.0,
-	"energy_max": 100.0, "energy_hit": 1.0, "energy_regen": 1.0,
-	"mana_max": 100.0, "mana_regen": 0.6, "run_speed": 1.0,
+	"energy_max": 100.0, "energy_hit": 1.0, "energy_regen": 0.5,
+	"mana_max": 100.0, "mana_regen": 1.0, "run_speed": 1.0,
+	"tap_cost": 1.0, "skill_cost": 1.0, "skill_free": 0.0,
+	"rush_speed": 0.0, "rush_gain": 1.0, "double_hit": 0.0, "first_blow": 1.0,
+	"finish": 0.0, "kills_less": 0.0, "boss_hp": 1.0, "boss_gold": 1.0,
+	"elite_chance": 0.0, "more_dust": 0.0, "offline": 0.0,
+	"points": 0.0, "embers": 1.0, "guardian_cost": 1.0,
 	"treasure_chance": 0.02, "treasure_gold": 1.0, "elite_gold": 1.0,
 	"gear_cost": 1.0, "cooldown": 1.0,
-	"flurry_hits": 0.0, "heavy_hits": 0.0, "heavy_power": 0.0,
+	"flurry_hits": 0.0, "flurry_power": 1.0, "storm_power": 1.0, "heavy_hits": 0.0, "heavy_power": 0.0,
 	"storm_rate": 0.0, "storm_cost": 0.0, "titan_power": 0.0,
 	"cry_power": 0.0, "cry_time": 0.0, "breath_energy": 0.0,
 	"fortune_time": 0.0, "fortune_power": 0.0, "quick_time": 0.0,
-	"kill_energy": 0.0, "crit_mana": 0.0, "double_boss_gold": 0.0,
+	"kill_energy": 0.0, "kill_mana": 0.0, "crit_mana": 0.0,
 }
 
 
@@ -89,30 +108,75 @@ func stat(key: String) -> float:
 
 func recompute() -> void:
 	var now := BASE.duplicate()
-	for id: String in nodes:
-		var bought := int(nodes[id])
-		for effect: Dictionary in Content.tree_node(id).get("effects", []):
-			var key := String(effect["stat"])
-			if not effect.has("value"):
-				continue  # It unlocks a skill; see knows().
-			if String(effect.get("op", "add")) == "mult":
-				now[key] = float(now.get(key, 1.0)) * pow(float(effect["value"]), bought)
-			else:
-				now[key] = float(now.get(key, 0.0)) + float(effect["value"]) * bought
+	var sums := tree_sums()
+	for key: String in sums:
+		now[key] = float(now.get(key, 0.0)) + (sums[key] as Vector2).x
 	for slot_id: String in gear:
 		var item: Dictionary = gear[slot_id]
 		var key := String(item.get("bonus", ""))
 		if not key.is_empty():
 			now[key] = float(now.get(key, 0.0)) + float(item["amount"])
+	for key: String in sums:
+		now[key] *= (sums[key] as Vector2).y
+	for id: String in guardians:
+		_bless(now, Content.spirit(id), int(guardians[id]))
+	for id: String in elders:
+		_bless(now, Content.spirit(id), int(elders[id]))
 	now["damage"] *= pow(Content.number("damage_per_level", 1.03), level - 1)
 	now["damage"] *= pow(Content.number("damage_per_crown", 1.5), crowns)
-	now["crit_chance"] = minf(now["crit_chance"], 1.0)
+	now["crit_chance"] = clampf(now["crit_chance"], 0.0, 1.0)
+	now["tap_cost"] = maxf(now["tap_cost"], 0.25)
+	now["skill_cost"] = maxf(now["skill_cost"], 0.2)
 	now["cooldown"] = maxf(now["cooldown"], 0.3)
 	now["gear_cost"] = maxf(now["gear_cost"], 0.2)
 	_stats = now
 	energy = minf(energy, stat("energy_max"))
 	mana = minf(mana, stat("mana_max"))
 	EventBus.stats_changed.emit()
+
+
+func _bless(now: Dictionary, spirit: Dictionary, many: int) -> void:
+	if spirit.is_empty():
+		return
+	var key := String(spirit["stat"])
+	var value := float(spirit["value"])
+	match String(spirit["op"]):
+		"own":
+			now[key] *= 1.0 + value * many
+		"mult":
+			now[key] *= pow(value, many)
+		_:
+			now[key] += value * many
+
+
+var _tree_is: int = 0
+var _tree_sums: Dictionary = {}
+var _taught: Dictionary = {}
+
+
+## What the whole tree comes to, stat -> (what it adds, what it multiplies by).
+## There are hundreds of nodes, so they are only gone through when one is new.
+func tree_sums() -> Dictionary:
+	var key := nodes.hash()
+	if key == _tree_is and not _tree_sums.is_empty():
+		return _tree_sums
+	_tree_is = key
+	_tree_sums = {"damage": Vector2(0.0, 1.0)}
+	_taught.clear()
+	for id: String in nodes:
+		var bought := int(nodes[id])
+		for effect: Dictionary in Content.tree_node(id).get("effects", []):
+			var stat_ := String(effect["stat"])
+			if not effect.has("value"):
+				_taught[stat_] = true
+				continue
+			var sum: Vector2 = _tree_sums.get(stat_, Vector2(0.0, 1.0))
+			if String(effect.get("op", "add")) == "mult":
+				sum.y *= pow(float(effect["value"]), bought)
+			else:
+				sum.x += float(effect["value"]) * bought
+			_tree_sums[stat_] = sum
+	return _tree_sums
 
 
 ## What the things he wears add up to, before any multiplier.
@@ -377,7 +441,7 @@ func skill_points() -> int:
 	var spent := 0
 	for id: String in nodes:
 		spent += int(nodes[id])
-	return level - 1 - spent
+	return level - 1 + int(stat("points")) - spent
 
 
 func has_node_bought(id: String) -> bool:
@@ -431,11 +495,8 @@ func forget_tree() -> void:
 func knows(id: String) -> bool:
 	if bool(Content.skill(id).get("known", false)):
 		return true
-	for node_id: String in nodes:
-		for effect: Dictionary in Content.tree_node(node_id).get("effects", []):
-			if String(effect.get("op", "")) == "skill" and effect["stat"] == id:
-				return true
-	return false
+	tree_sums()
+	return _taught.has(id)
 
 
 func known_skills() -> Array[String]:
@@ -452,6 +513,11 @@ func has_autopilot() -> bool:
 
 func skill_number(id: String, key: String) -> float:
 	return float(Content.skill(id).get(key, 0.0))
+
+
+## What it takes of "energy" or "mana" now.
+func skill_cost(id: String, fuel: String) -> float:
+	return roundf(skill_number(id, fuel) * stat("skill_cost"))
 
 
 # ------------------------------------------------------------------- bazaar
@@ -477,6 +543,119 @@ func buy_good(id: String) -> bool:
 		EventBus.stats_changed.emit()
 		return true
 	return false
+
+
+# --------------------------------------------------- ascending, transcending
+
+## Embers for having come so far, to ascend with now or at `depth` stages.
+func embers_for(depth: int = -1) -> float:
+	var far := deepest if depth < 0 else depth
+	if far < STAGES:
+		return 0.0
+	return floorf(Content.number("ember_first", 10.0)
+		* pow(Content.number("ember_growth", 4.0), (far - STAGES) / float(STAGES)) * stat("embers"))
+
+
+func can_ascend() -> bool:
+	return deepest >= STAGES
+
+
+func ascend() -> float:
+	if not can_ascend():
+		return 0.0
+	var won := embers_for()
+	embers += won
+	embers_ever += won
+	bump("ascensions")
+	crowns = 0
+	deepest = 0
+	auto_advance = true
+	enter_world(1)
+	EventBus.ascended.emit(won)
+	return won
+
+
+## Suns he would have if he let go of everything now, those he had included.
+func suns_for(all_embers: float) -> int:
+	return floori(Content.number("sun_share", 5.0)
+		* log(1.0 + all_embers / Content.number("sun_first", 100.0)) / log(10.0))
+
+
+## What it would bring. The Embers of ascending now are counted in.
+func suns_due() -> int:
+	return maxi(suns_for(embers_ever + embers_for()) - int(counter_of("suns")), 0)
+
+
+func can_transcend() -> bool:
+	return deepest >= int(Content.number("transcend_from", 400.0)) and suns_due() > 0
+
+
+func transcend() -> int:
+	if not can_transcend():
+		return 0
+	var won := suns_due()
+	embers_ever += embers_for()
+	suns += won
+	bump("suns", won)
+	bump("transcensions")
+	embers = 0.0
+	guardians.clear()
+	crowns = 0
+	deepest = 0
+	auto_advance = true
+	enter_world(1)
+	EventBus.transcended.emit(won)
+	return won
+
+
+func spirit_level(id: String) -> int:
+	return int(guardians.get(id, elders.get(id, 0)))
+
+
+func is_elder(id: String) -> bool:
+	return Content.elders.has(Content.spirit(id))
+
+
+## What the next level of a guardian or an elder takes.
+func spirit_cost(id: String, at_level: int = -1) -> float:
+	var one := Content.spirit(id)
+	var l := spirit_level(id) if at_level < 0 else at_level
+	if one.is_empty() or one.has("most") and l >= int(one["most"]):
+		return INF
+	var cost := float(one["base"]) * pow(float(one["grow"]), l) * pow(l + 1.0, float(one["climb"]))
+	return maxf(floorf(cost * (1.0 if is_elder(id) else stat("guardian_cost"))), 1.0)
+
+
+## `count` levels together, or with 0 as many as he can pay: {"count", "cost"}.
+func spirit_many(id: String, count: int) -> Dictionary:
+	var purse := float(suns) if is_elder(id) else embers
+	var total := 0.0
+	var done := 0
+	var from := spirit_level(id)
+	while done < (count if count > 0 else 2000):
+		var next := spirit_cost(id, from + done)
+		if is_inf(next) or count == 0 and total + next > purse:
+			break
+		total += next
+		done += 1
+	return {"count": done, "cost": total}
+
+
+func raise_spirit(id: String, count: int = 1) -> bool:
+	var deal := spirit_many(id, count)
+	var many := int(deal["count"])
+	var cost := float(deal["cost"])
+	if many <= 0 or cost > (float(suns) if is_elder(id) else embers):
+		return false
+	if is_elder(id):
+		suns -= int(cost)
+		elders[id] = spirit_level(id) + many
+	else:
+		embers -= cost
+		guardians[id] = spirit_level(id) + many
+	bump("spirits_raised", many)
+	recompute()
+	return true
 
 
 # ------------------------------------------------------------------- worlds
@@ -532,6 +711,12 @@ func reset_all() -> void:
 	potions.clear()
 	chest_party = 0
 	last_skill = ""
+	deepest = 0
+	embers = 0.0
+	embers_ever = 0.0
+	guardians.clear()
+	suns = 0
+	elders.clear()
 	enter_world(1)
 
 
@@ -545,7 +730,8 @@ func to_dict() -> Dictionary:
 		"best_stage": best_stage, "kills": kills, "gold": gold, "gear": gear,
 		"gear_count": gear_count, "offers": offers, "cooldowns": cooldowns,
 		"potions": potions, "chest_party": chest_party, "energy": energy, "mana": mana,
-		"income": [rate.x, rate.y],
+		"income": [rate.x, rate.y], "deepest": deepest, "embers": embers,
+		"embers_ever": embers_ever, "guardians": guardians, "suns": suns, "elders": elders,
 	}
 
 
@@ -558,6 +744,17 @@ func from_dict(data: Dictionary) -> void:
 		if not Content.tree_node(id).is_empty():
 			nodes[id] = int(data["nodes"][id])
 	crowns = maxi(0, int(data.get("crowns", 0)))
+	embers = maxf(0.0, float(data.get("embers", 0.0)))
+	embers_ever = maxf(embers, float(data.get("embers_ever", 0.0)))
+	suns = maxi(0, int(data.get("suns", 0)))
+	guardians.clear()
+	elders.clear()
+	for id: String in _dict(data, "guardians"):
+		if not Content.spirit(id).is_empty():
+			guardians[id] = maxi(int(data["guardians"][id]), 0)
+	for id: String in _dict(data, "elders"):
+		if not Content.spirit(id).is_empty():
+			elders[id] = maxi(int(data["elders"][id]), 0)
 	counters = _dict(data, "counters").duplicate()
 	play_time = maxf(0.0, float(data.get("play_time", 0.0)))
 	auto_skills = _dict(data, "auto_skills").duplicate()
@@ -567,6 +764,8 @@ func from_dict(data: Dictionary) -> void:
 	best_stage = clampi(int(data.get("best_stage", 1)), 1, STAGES)
 	stage = clampi(int(data.get("stage", 1)), 1, best_stage)
 	kills = maxi(0, int(data.get("kills", 0)))
+	# A save from before there was such a thing is as deep as its worlds.
+	deepest = maxi(int(data.get("deepest", 0)), crowns * STAGES)
 	gold = maxf(0.0, float(data.get("gold", 0.0)))
 	gear.clear()
 	for slot_id: String in _dict(data, "gear"):

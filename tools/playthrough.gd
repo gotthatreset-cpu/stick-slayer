@@ -69,6 +69,13 @@ func _ready() -> void:
 					if one["kind"] != "passive" and not Hero.active.has(one["id"]):
 						if battle.why_not(String(one["id"])).is_empty():
 							battle.use_skill(String(one["id"]))
+		if _o.has("ascend"):
+			_think()
+			if Hero.crowns >= Hero.world:
+				print("  world %2d  %9s  level %d" % [Hero.world, Num.format_duration(_clock), Hero.level])
+				Hero.enter_world(Hero.world + 1)
+				Hero.auto_advance = true
+			continue
 		var block := int((Hero.best_stage - 1) / 10)
 		if block > int(_row()["block"]):
 			_begin_row()
@@ -81,8 +88,60 @@ func _ready() -> void:
 			Hero.enter_world(Hero.world + 1)
 			Hero.auto_advance = true
 			_begin_row()
+	if _o.has("ascend"):
+		get_tree().quit(0)
+		return
 	_report()
 	get_tree().quit(0 if Hero.crowns >= int(_opt("worlds", "1")) else 1)
+
+
+var _deep: int = 0
+var _deep_at: float = 0.0
+var _run_at: float = 0.0
+var _hundred: String = "-"
+
+
+## Goes back when it has got him nowhere for a while: ascend=MINUTES.
+func _think() -> void:
+	if Hero.deepest > _deep:
+		if _deep < 100 and Hero.deepest >= 100:
+			_hundred = Num.format_duration(_clock - _run_at)
+		_deep = Hero.deepest
+		_deep_at = _clock
+	if _clock - _deep_at < float(_o["ascend"]) * 60.0 or not Hero.can_ascend():
+		return
+	var up := Hero.can_transcend() and Hero.suns_due() >= maxi(int(_opt("suns", "4")), int(counter("suns") * 0.25))
+	var won := Hero.embers_for()
+	var first := Hero.counter_of("ascensions")
+	var said := "%9s  %s %2d: depth %4d after %8s (first hundred %8s)  level %3d  +%s Embers" % [
+		Num.format_duration(_clock), "TRANSCEND" if up else "ascend", first + 1, Hero.deepest,
+		Num.format_duration(_clock - _run_at), _hundred, Hero.level, Num.format(won)]
+	if up:
+		said += "  +%d Suns" % Hero.transcend()
+	else:
+		Hero.ascend()
+	print(said)
+	for id: String in ["road", "flame", "moon", "tide", "weaver", "mountain", "road", "flame", "tide", "moon"] \
+			+ ["road", "flame", "tide", "road", "flame", "tide", "weaver", "weaver"]:
+		Hero.raise_spirit(id)
+	# The cheap helpers with a tenth of it each, the bear and the magpie with the rest.
+	for one: Dictionary in Content.guardians:
+		while Hero.spirit_cost(one["id"]) <= Hero.embers * 0.10:
+			if not Hero.raise_spirit(one["id"]):
+				break
+	var going := true
+	while going:
+		going = false
+		for id: String in ["bear", "magpie", "mouse", "ram"]:
+			going = Hero.raise_spirit(id) or going
+	_deep = 0
+	_deep_at = _clock
+	_run_at = _clock
+	_hundred = "-"
+
+
+func counter(key: String) -> float:
+	return Hero.counter_of(key)
 
 
 func _opt(key: String, fallback: String) -> String:

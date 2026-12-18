@@ -12,11 +12,14 @@ const TIPS: Array[Dictionary] = [
 	{"id": "escaped", "keep": 14.0},
 	{"id": "boss", "keep": 7.0},
 	{"id": "tap", "keep": 10.0},
+	{"id": "tired", "keep": 9.0},
 	{"id": "gear", "keep": 40.0},
 	{"id": "skill", "keep": 25.0},
 	{"id": "level", "keep": 30.0},
 	{"id": "point", "keep": 30.0},
 	{"id": "autopilot", "keep": 16.0},
+	{"id": "cost", "keep": 12.0},
+	{"id": "ascend", "keep": 20.0},
 ]
 const PAUSE := 1.6  ## Between one and the next.
 const LEAST := 2.0  ## Long enough to be read, even if it is done at once.
@@ -40,6 +43,7 @@ var _look: ChunkyBox
 var _clicks_then: float = 0.0
 var _escaped: bool = false
 var _skill_used: bool = false
+var _tired: bool = false
 
 
 func _init(new_hud: Hud) -> void:
@@ -56,15 +60,22 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	EventBus.boss_escaped.connect(_on_escaped)
 	EventBus.skill_used.connect(_on_used)
+	EventBus.skill_refused.connect(_on_refused)
 
 
 func _exit_tree() -> void:
 	EventBus.boss_escaped.disconnect(_on_escaped)
 	EventBus.skill_used.disconnect(_on_used)
+	EventBus.skill_refused.disconnect(_on_refused)
 
 
 func _on_escaped(_stage: int) -> void:
 	_escaped = true
+
+
+## A tap he had no breath for has no skill's name on it.
+func _on_refused(id: String, why: String) -> void:
+	_tired = _tired or id.is_empty() and why == "energy"
 
 
 func _on_used(_id: String) -> void:
@@ -102,6 +113,12 @@ func _wanted(id: String) -> bool:
 			return _escaped and Hero.stage < Hero.best_stage
 		"autopilot":
 			return Hero.has_autopilot() and Hero.auto_skills.is_empty()
+		"tired":
+			return _tired and Hero.energy < 12.0
+		"cost":
+			return Hero.counter_of("skills") >= 6.0 and Hero.known_skills().size() >= 2
+		"ascend":
+			return Hero.can_ascend() and Hero.counter_of("ascensions") <= 0.0 and _escaped
 	return false
 
 
@@ -124,6 +141,12 @@ func _done(id: String) -> bool:
 			return Hero.stage >= Hero.best_stage
 		"autopilot":
 			return not Hero.auto_skills.is_empty()
+		"tired":
+			return Hero.energy > 20.0
+		"cost":
+			return hud.skills.is_asked()
+		"ascend":
+			return Hero.counter_of("seen_ascension") > 0.0
 	return true
 
 
@@ -140,6 +163,13 @@ func _words(id: String) -> String:
 			return "A new level, and a skill point. Spend it in the tree."
 		"skill":
 			return "This one is ready. %s it." % press
+		"tired":
+			return "Every tap takes energy, and he is out of it. His own swings bring it back."
+		"cost":
+			return "Keep a finger on a skill to see what it would cost." if Platform.touch \
+				else "Point at a skill to see what it would cost."
+		"ascend":
+			return "Stuck? He can ascend now, and start again with friends. It is in Worlds."
 		"boss":
 			return "A boss! Beat it before the time is up."
 		"escaped":
@@ -162,6 +192,12 @@ func _spot(id: String) -> Rect2:
 	match id:
 		"tap":
 			return hud.monster_spot()
+		"tired":
+			return hud.skills.energy_spot()
+		"cost":
+			return hud.skills.spot_of(Hero.known_skills()[0])
+		"ascend":
+			return hud.dock_spot("worlds")
 		"gear", "level", "point":
 			var group := "tip_tree" if id == "point" else "tip_" + id
 			for node: Node in get_tree().get_nodes_in_group(group):
@@ -194,6 +230,10 @@ func _process(delta: float) -> void:
 		_age += delta
 		if _age > LEAST and (_done(_showing) or _age > _keep()) or hud.is_covered():
 			dismiss(not hud.is_covered())
+			return
+		# The card of a skill somebody is asking about is in the same place.
+		if hud.skills.is_asked():
+			visible = false
 			return
 		# What it points at may move, or go.
 		var now := _spot(_showing)

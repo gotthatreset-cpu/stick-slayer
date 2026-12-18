@@ -7,12 +7,17 @@ extends Control
 ## dragging costs nothing. What pulses is a layer whose brightness changes.
 
 signal picked(id: String)
+## It looks somewhere else, or from nearer or further.
+signal moved
 
 ## How long one step of tree.json is on the drawing, before zooming.
 const STEP := 100.0
 const SMALL := 35.0
 const BIG := 47.0
 const NEAREST := 1.25
+## Further away than this a tap on a star only goes there: it is too small to
+## have been meant.
+const TOO_FAR := 0.22
 ## A finger may wander this far and still have meant to tap.
 const WANDER := 10.0
 
@@ -90,7 +95,7 @@ func choose(id: String, through: Array[String]) -> void:
 # ------------------------------------------------------------------- moving
 
 func furthest() -> float:
-	return minf(size.x, size.y) / (STEP * 14.2)
+	return minf(size.x, size.y) / (STEP * Content.tree_reach * 2.06)
 
 
 func fly_to(where: Vector2, to_zoom: float = -1.0) -> void:
@@ -101,6 +106,15 @@ func fly_to(where: Vector2, to_zoom: float = -1.0) -> void:
 	_flight = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_flight.tween_method(_look, _look_at, where, 0.45)
 	_flight.tween_method(_zoom_to, zoom, goal, 0.45)
+
+
+## There, at once; nearer if it was further off than `least`.
+func look_from(where: Vector2, least: float = -1.0) -> void:
+	if _flight != null:
+		_flight.kill()
+	_glide = Vector2.ZERO
+	zoom = maxf(zoom, least)
+	_look(where)
 
 
 func _look(where: Vector2) -> void:
@@ -127,14 +141,14 @@ func _place() -> void:
 	if size.x < 8.0:
 		return
 	zoom = maxf(zoom, furthest())
-	var reach := 6.6 * STEP
-	_look_at = _look_at.clamp(Vector2(-reach, -reach), Vector2(reach, reach))
+	_look_at = _look_at.limit_length(Content.tree_reach * STEP)
 	for one: Node2D in [_links, _halos, _route, _nodes]:
 		one.position = size * 0.5 - _look_at * zoom
 		one.scale = Vector2(zoom, zoom)
 	# The stars are further off, and move less.
-	_sky.position = size * 0.5 - _look_at * zoom * 0.35
-	_sky.scale = Vector2.ONE * lerpf(1.0, zoom, 0.4)
+	_sky.position = size * 0.5 - _look_at * zoom * 0.10
+	_sky.scale = Vector2.ONE * lerpf(1.0, zoom, 0.3)
+	moved.emit()
 
 
 func _process(delta: float) -> void:
@@ -189,7 +203,11 @@ func _gui_input(event: InputEvent) -> void:
 					_dragging = false
 					if _moved < WANDER:
 						_glide = Vector2.ZERO
-						picked.emit(_under(event.position))
+						var where: Vector2 = _look_at + (event.position - size * 0.5) / zoom
+						if zoom < TOO_FAR:
+							fly_to(where, 0.5)
+						else:
+							picked.emit(_under(event.position))
 		accept_event()
 	elif event is InputEventMouseMotion and _dragging:
 		_moved += event.relative.length()
@@ -206,6 +224,10 @@ func _apart() -> float:
 func _between() -> Vector2:
 	var all := _fingers.values()
 	return ((all[0] as Vector2) + (all[1] as Vector2)) * 0.5
+
+
+func looking_at() -> Rect2:
+	return Rect2(_look_at - size * 0.5 / zoom, size / zoom)
 
 
 ## Who is under a finger. Generous: the nearest within reach, and reach is
@@ -234,12 +256,8 @@ func _draw() -> void:
 func _draw_sky() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
-	for arm: Dictionary in _arms():
-		var a := float(arm["turn"])
-		_sky.draw_texture_rect(_glow, Rect2(Vector2.from_angle(a) * 260.0 - Vector2(330, 330),
-			Vector2(660, 660)), false, Color(arm["colour"], 0.13))
-	for _i in 420:
-		var at := Vector2(rng.randf_range(-900, 900), rng.randf_range(-1000, 1000))
+	for _i in 760:
+		var at := Vector2(rng.randf_range(-1250, 1250), rng.randf_range(-1300, 1300))
 		var r := rng.randf_range(1.0, 2.8)
 		_sky.draw_rect(Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0),
 			Color(1.0, 0.97, 0.9).lerp(Color(0.7, 0.8, 1.0), rng.randf()) * Color(1, 1, 1, rng.randf_range(0.3, 0.95)))
@@ -261,6 +279,23 @@ static func _arms() -> Array[Dictionary]:
 
 func _draw_links() -> void:
 	var font := UiTheme.heavy
+	# A mist of its colour behind each constellation, and its name under it.
+	for arm: Dictionary in _arms():
+		var r := 1500.0
+		_links.draw_texture_rect(_glow, Rect2(Vector2.from_angle(float(arm["turn"])) * 900.0
+			- Vector2(r, r), Vector2(r, r) * 2.0), false, Color(arm["colour"], 0.20))
+	for group: Dictionary in Content.tree_groups:
+		var at := Vector2(float(group["x"]), float(group["y"])) * STEP
+		var colour := Color(String(group["colour"]))
+		var legend := bool(group.get("legend", false))
+		var r := 560.0
+		_links.draw_texture_rect(_glow, Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0), false,
+			Color(colour, 0.34))
+		var words := String(group["name"])
+		var letters := 84 if legend else 58
+		var wide := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, letters).x
+		_links.draw_string(font, at + Vector2(-wide * 0.5, 190.0 if legend else 400.0), words,
+			HORIZONTAL_ALIGNMENT_LEFT, -1.0, letters, Color(colour.lightened(0.35), 0.80))
 	for arm: Dictionary in _arms():
 		# Outside the straight side of the hexagon, and along it.
 		var a := float(arm["turn"])
@@ -268,10 +303,10 @@ func _draw_links() -> void:
 		var lean := a + PI * 0.5
 		if absf(wrapf(lean, -PI, PI)) > PI * 0.5:
 			lean += PI
-		_links.draw_set_transform(Vector2.from_angle(a) * 590.0, lean)
-		var wide := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 46).x
-		_links.draw_string(font, Vector2(-wide * 0.5, 16.0), words, HORIZONTAL_ALIGNMENT_LEFT, -1.0,
-			46, Color(arm["colour"], 0.75))
+		_links.draw_set_transform(Vector2.from_angle(a) * 1270.0, lean)
+		var wide := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 120).x
+		_links.draw_string(font, Vector2(-wide * 0.5, 42.0), words, HORIZONTAL_ALIGNMENT_LEFT, -1.0,
+			120, Color(arm["colour"], 0.80))
 	_links.draw_set_transform(Vector2.ZERO)
 	for data: Dictionary in Content.tree:
 		var id := String(data["id"])

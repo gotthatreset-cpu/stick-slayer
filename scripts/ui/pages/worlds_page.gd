@@ -1,8 +1,15 @@
 class_name WorldsPage
 extends DockPage
 ## The worlds he may go to, the newest first, with the one after it behind a
-## lock. Going to one costs him gold and gear, so it is asked twice.
+## lock. Going to one costs him gold and gear, so it is asked twice. Under two
+## more tabs of its own: ascending and transcending, which are RebirthPage's.
 
+const VIEWS: Array[String] = ["Worlds", "Ascension", "Transcension"]
+const TABS_TALL := 50.0
+
+var view: int = 0
+var _views: Array[Control] = []
+var _tabs: Array[DockButton] = []
 var _column: VBoxContainer
 var _intro: Control
 var _cards: Dictionary = {}  # world -> Card
@@ -10,7 +17,27 @@ var _most: int = 0
 
 
 func build() -> void:
-	_column = list()
+	for i in VIEWS.size():
+		var tab := DockButton.new()
+		tab.mouse_filter = Control.MOUSE_FILTER_STOP
+		tab.draw.connect(_draw_tab.bind(tab, i))
+		tab.pushed.connect(_on_tab.bind(i).unbind(1))
+		add_child(tab)
+		_tabs.append(tab)
+	_column = list(TABS_TALL)
+	_views.append(_column.get_parent() as Control)
+	for higher: bool in [false, true]:
+		var one := RebirthPage.new()
+		one.higher = higher
+		one.host = host
+		add_child(one)
+		one.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		one.offset_top = TABS_TALL
+		one.build()
+		_views.append(one)
+	resized.connect(_lay_tabs)
+	_lay_tabs()
+	look_at_view(0)
 	_intro = Control.new()
 	_intro.custom_minimum_size = Vector2(0.0, 62.0)
 	_intro.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -20,8 +47,69 @@ func build() -> void:
 	foot(_column)
 
 
+func _lay_tabs() -> void:
+	var across := (size.x + 6.0) / VIEWS.size()
+	for i in _tabs.size():
+		_tabs[i].position = Vector2(across * i, 0.0)
+		_tabs[i].size = Vector2(across - 6.0, TABS_TALL - 8.0)
+
+
+func look_at_view(which: int) -> void:
+	view = which
+	for i in _views.size():
+		_views[i].visible = i == which
+	for tab: DockButton in _tabs:
+		tab.queue_redraw()
+
+
+func _on_tab(which: int) -> void:
+	AudioManager.click()
+	if which == 1:
+		Hero.counters["seen_ascension"] = maxf(Hero.counter_of("seen_ascension"), float(Hero.can_ascend()))
+	elif which == 2:
+		Hero.counters["seen_transcension"] = maxf(
+			Hero.counter_of("seen_transcension"), float(Hero.can_transcend()))
+	look_at_view(which)
+	refresh()
+
+
+## Whether one of the two has opened and he has not been to see it.
+static func news(which: int) -> bool:
+	if which == 1:
+		return Hero.can_ascend() and Hero.counter_of("seen_ascension") <= 0.0
+	return which == 2 and Hero.can_transcend() and Hero.counter_of("seen_transcension") <= 0.0
+
+
+func _draw_tab(tab: DockButton, which: int) -> void:
+	var on := view == which
+	tab.draw_style_box(PageArt.flat(UiTheme.BUTTON if on else Color(UiTheme.BACKDROP, 0.85), 12.0,
+		UiTheme.BORDER_BRIGHT if on else UiTheme.BORDER, 2), Rect2(Vector2.ZERO, tab.size))
+	var icon: String = ["tab_worlds", "ember", "sun"][which]
+	var wide := PageArt.width(VIEWS[which], 15)
+	var has := tab.size.x > wide + 40.0
+	var from := (tab.size.x - minf(wide, tab.size.x - 10.0) - (26.0 if has else 0.0)) * 0.5
+	if has:
+		TreeIcons.paint(tab, icon, Rect2(from - 2.0, tab.size.y * 0.5 - 13.0, 26.0, 26.0))
+		from += 26.0
+	PageArt.line(tab, VIEWS[which], Rect2(from, 0.0, tab.size.x - from - 4.0, tab.size.y), 15,
+		Color.WHITE if on else UiTheme.TEXT_DIM)
+	if news(which):
+		tab.draw_circle(Vector2(tab.size.x - 9.0, 9.0), 6.0, UiTheme.ACCENT, true, -1.0, true)
+
+
 func refresh() -> void:
+	for tab: DockButton in _tabs:
+		tab.queue_redraw()
+	if view > 0:
+		(_views[view] as RebirthPage).refresh()
+		return
 	if _most != Hero.crowns + 2:
+		if _most > Hero.crowns + 2:
+			# He has ascended: all the way back.
+			for world: int in _cards.keys():
+				(_cards[world] as Card).queue_free()
+			_cards.clear()
+			_most = 0
 		# Another world is open: one more card, on top.
 		for world in range(_most + 1 if _most <= Hero.crowns + 2 else 1, Hero.crowns + 3):
 			if _cards.has(world):
@@ -46,12 +134,12 @@ func _draw_intro() -> void:
 	_intro.draw_style_box(PageArt.flat(Color(UiTheme.BACKDROP, 0.7), 14.0), Rect2(Vector2.ZERO, _intro.size))
 	TreeIcons.paint(_intro, "crown", Rect2(10.0, 8.0, 46.0, 46.0))
 	var words := "Beat the boss of stage 100 to finish a world. Each one finished is a Crown, " \
-		+ "and a Crown doubles his damage for good."
+		+ "and a Crown doubles his damage until he ascends."
 	var from := 66.0
 	if Hero.crowns > 0:
 		var wide := PageArt.line(_intro, str(Hero.crowns), Rect2(62.0, 6.0, 60.0, 50.0), 30, UiTheme.ACCENT)
 		from = 76.0 + wide
-		words = "%s the damage, for good. The next one is at the end of world %d." % [
+		words = "%s the damage, until he ascends. The next one is at the end of world %d." % [
 			StatWords.times(StatWords.from_crowns()).trim_suffix("0").trim_suffix(".0"), Hero.crowns + 1]
 	PageArt.lines(_intro, words, Rect2(from, 6.0, _intro.size.x - from - 10.0, 50.0), 14, UiTheme.TEXT_DIM,
 		HORIZONTAL_ALIGNMENT_LEFT, false, true)

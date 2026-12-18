@@ -102,7 +102,11 @@ func apply_all() -> void:
 	changed.emit()
 
 
+## The window, on a machine that has windows. A phone gives the game all of its
+## screen, and asked for a size of its own it would draw in a corner of that.
 func apply_display() -> void:
+	if Platform.is_handheld():
+		return
 	var window := _window()
 	if window == null:
 		return  # headless

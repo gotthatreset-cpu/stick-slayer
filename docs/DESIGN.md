@@ -15,11 +15,24 @@ looks like a known character.
   against a 30 s clock. Lose, and he is put back a stage with auto-advance off.
 - Monsters drop **gold** (gear: 8 slots, three offers at a time, levels, every
   10th level a jump) and **experience** (levels: one skill point each).
-- The **tree** (127 nodes, `tools/design/make_tree.py`) has the numbers and the
-  skills. **Skills** cost energy (from swinging) or mana (from waiting).
+- The **tree** (774 nodes, `tools/design/make_tree.py`) has the numbers and the
+  skills: six arms of a hexagon, then three belts of constellations, then six
+  legends. Inner nodes add, outer ones multiply. `Hero.tree_sums()` adds it all
+  up once for each change.
+- **Energy** pays for taps (one each; his own swings bring it back) and for
+  Blade Storm. **Mana** (from waiting) pays for the other eight skills. Hover
+  over a skill, or keep a finger on it, and the bar shows what it would take; a
+  finger works a skill when it goes UP, so it can slide off.
+- The **rush**: every monster that falls to one blow while he is being tapped
+  along adds to `Battle.rush`, 0 to 1, up to 2.7 times his pace, with his heels on
+  fire. A tap between two monsters waits and lands on the next.
 - **Autopilot** (a node) uses chosen skills and can buy gear.
 - Finishing a world opens the next. Gold and gear stay behind; level, tree,
   Stardust and looks go along, and each finished world is a Crown: more damage.
+- After the first world he can **ascend**: back to world 1 without Crowns, with
+  **Embers** for `Hero.deepest`, for twelve guardians. After four worlds in one
+  go he can **transcend**: Embers and guardians go too, for **Suns**, for six
+  elders. `data/spirits.json`, `RebirthPage`. Level and tree are never taken.
 - **Stardust** (bosses the first time, deeds) buys brews in the Bazaar, and looks.
 - Away, he goes on at half pace, for up to eight hours.
 
@@ -27,7 +40,7 @@ looks like a known character.
 
 | | |
 |---|---|
-| `Content` | data/*.json: monsters, gear, skills, tree, bazaar, balance |
+| `Content` | data/*.json: monsters, gear, skills, tree, bazaar, spirits, balance |
 | `Hero` | everything he has and is: `stat(key)`, gold, gear, tree, worlds. Saved |
 | `Battle` (`scripts/battle/`) | the fight, in numbers: `step`, `click`, `use_skill`, `go_to_stage`, `set_auto_advance`, `monsters`, `boss_clock`, `target()`. Group "battle" |
 | `EventBus` | every signal, with what each means |

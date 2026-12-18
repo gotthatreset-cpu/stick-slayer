@@ -10,6 +10,8 @@ uniform float tilt = 0.0;    // how far the surface leans
 uniform float wave = 0.02;   // how rough it is
 uniform float flash = 0.0;   // red, when there is not enough
 uniform float clock = 0.0;
+uniform float asked = 0.0;   // the part somebody is thinking of spending
+uniform float lit = 0.0;     // and how brightly it shows just now
 
 float surface(float at, float x) {
 	return 1.0 - 2.0 * at + tilt * x
@@ -43,6 +45,17 @@ void fragment() {
 		vec2 at = vec2(sin(f * 2.4 + clock * 0.9) * 0.10 + (f - 1.5) * 0.30, 0.85 - 1.7 * t);
 		float d = length(p - at) - (0.035 + 0.012 * f);
 		c = mix(c, light.rgb * 1.15 + 0.12, 0.65 * step(top + 0.05, at.y) * (1.0 - smoothstep(0.0, px * 1.5, d)));
+	}
+	if (asked > 0.0) {
+		// From the surface down to where it would be afterwards; red up to what
+		// it would take if there is not so much.
+		float enough = step(asked, level + 0.0005);
+		float rest = surface(clamp(mix(asked, level - asked, enough), 0.0, 1.0), p.x);
+		float band = smoothstep(rest + px, rest - px, p.y);
+		band *= mix(1.0, smoothstep(top - px, top + px, p.y), enough);
+		band = mix(1.0 - smoothstep(rest + px, rest - px, p.y), band, enough);
+		c = mix(c, mix(vec3(1.0, 0.16, 0.12), vec3(1.0, 0.97, 0.9), enough), band * (0.25 + 0.5 * lit));
+		c = mix(c, vec3(1.0), (1.0 - smoothstep(px, px * 3.0, abs(p.y - rest))) * 0.9);
 	}
 	c = mix(c, vec3(1.0, 0.18, 0.14), flash * 0.6);
 	// The glass: dark at the edge, with a window in it.

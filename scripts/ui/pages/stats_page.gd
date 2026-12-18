@@ -50,6 +50,8 @@ func _blows() -> Array:
 		_stat("Critical chance", "crit_chance"),
 		_stat("Critical damage", "crit_damage"),
 		_stat("Against bosses", "boss_damage"),
+		_stat("First blow on a monster", "first_blow"),
+		_stat("Chance of a double blow", "double_hit"),
 	]
 
 
@@ -59,9 +61,12 @@ func _power() -> Array:
 		_stat("Energy a second", "energy_regen"),
 		_stat("Energy from a swing", "energy_hit"),
 		_stat("Energy from a monster", "kill_energy"),
+		_stat("Energy for a tap", "tap_cost"),
 		_stat("Mana", "mana_max"),
 		_stat("Mana a second", "mana_regen"),
+		_stat("Mana from a monster", "kill_mana"),
 		_stat("Mana from a critical hit", "crit_mana"),
+		_stat("Price of skills", "skill_cost"),
 		_stat("Skills ready sooner by", "cooldown", StatWords.percent(1.0 - Hero.stat("cooldown"))),
 		_stat("Time for a boss", "boss_time",
 			"%s s" % StatWords.number(Content.number("boss_seconds", 30.0) + Hero.stat("boss_time"))),
@@ -76,6 +81,7 @@ func _riches() -> Array:
 		_stat("Gold in a chest", "treasure_gold"),
 		_stat("Gold from big monsters", "elite_gold"),
 		_stat("Gear costs", "gear_cost"),
+		_stat("Gold from bosses", "boss_gold"),
 	]
 
 
@@ -86,7 +92,10 @@ func _road() -> Array:
 			"furthest in this world: %d" % Hero.best_stage),
 		_row("Level", str(Hero.level), "next in %s experience" % Num.format(Hero.xp_needed() - Hero.xp)),
 		_row("Crowns", str(Hero.crowns), "%s damage" % StatWords.times(StatWords.from_crowns())),
+		_row("Embers", Num.format(Hero.embers), "ascended %s times" % Num.format(Hero.counter_of("ascensions"))),
+		_row("Suns", str(Hero.suns), "transcended %s times" % Num.format(Hero.counter_of("transcensions"))),
 		_stat("Running speed", "run_speed"),
+		_stat("Top speed of a rush", "rush_speed", StatWords.times(2.7 + Hero.stat("rush_speed"))),
 		_row("Gold a minute", Num.format(made.x), "over the last two minutes"),
 		_row("Experience a minute", Num.format(made.y), "he earns half of both while you are away"),
 	]

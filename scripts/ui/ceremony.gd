@@ -115,6 +115,7 @@ func _listens() -> Array[Array]:
 		[EventBus.level_up, _on_level_up], [EventBus.skill_unlocked, _on_skill_unlocked],
 		[EventBus.deed_done, _on_deed_done], [EventBus.stardust_gained, _on_stardust],
 		[EventBus.world_completed, _on_world_completed], [EventBus.world_entered, _on_world_entered],
+		[EventBus.ascended, _on_ascended], [EventBus.transcended, _on_transcended],
 		[Settings.changed, _on_settings_changed],
 	]
 
@@ -257,7 +258,27 @@ func _on_world_completed(world: int, first_time: bool) -> void:
 	_plates.clear()
 	_banner = null
 	var one := _moment(Sort.WORLD, "World %d is yours" % world,
-		"A crown for good, and more damage with it." if first_time else "Again. They never learn.", GOLD)
+		"He can ascend from here. It is on the Worlds page." if Hero.counter_of("ascensions") <= 0.0
+			else "A crown, and more damage with it." if first_time else "Again. They never learn.", GOLD)
+	one.icon = CROWN
+	_celebrate(one)
+
+
+func _on_ascended(embers: float) -> void:
+	var one := _moment(Sort.WORLD, "Ascended!", "%s Embers for the guardians." % Num.format(embers),
+		Color("#ff9d4a"), TreeIcons.of("ember"))
+	_banners.clear()
+	_celebrate(one)
+
+
+func _on_transcended(suns: int) -> void:
+	var one := _moment(Sort.WORLD, "Transcended!", "%d Sun%s for the elders." % [suns, "" if suns == 1 else "s"],
+		GOLD, TreeIcons.of("sun"))
+	_banners.clear()
+	_celebrate(one)
+
+
+func _celebrate(one: Moment) -> void:
 	_banners.append(one)
 	_next_rocket = 0.5
 	_rockets.clear()
@@ -555,10 +576,10 @@ func _paint_world(one: Moment) -> void:
 	var t := maxf(one.age - 0.7, 0.0)
 	var put_on := 1.0 + 1.6 * exp(-t * 7.0)
 	var crown := 190.0 * _by
-	_picture(CROWN, middle - Vector2(0.0, 22.0 * _by + 60.0 * _by * exp(-t * 6.0) + sin(one.age * 2.0) * 4.0 * _by),
+	_picture(one.icon, middle - Vector2(0.0, 22.0 * _by + 60.0 * _by * exp(-t * 6.0) + sin(one.age * 2.0) * 4.0 * _by),
 		crown * minf(put_on, 2.2), clampf((one.age - 0.7) / 0.15, 0.0, 1.0) * seen, sin(one.age * 1.6) * 0.04)
 	var said := clampf((one.age - 1.25) / 0.2, 0.0, 1.0) * seen
-	_words(one.big, middle + Vector2(0.0, 112.0 * _by), 46.0 * _by, GOLD, said,
+	_words(one.big, middle + Vector2(0.0, 112.0 * _by), 46.0 * _by, one.colour, said,
 		1.0 + 0.8 * exp(-maxf(one.age - 1.25, 0.0) * 12.0), _room.size.x - 40.0 * _by)
 	_words(one.small, middle + Vector2(0.0, 156.0 * _by), 19.0 * _by, PAPER,
 		clampf((one.age - 1.9) / 0.4, 0.0, 1.0) * seen, 1.0, _room.size.x - 40.0 * _by)

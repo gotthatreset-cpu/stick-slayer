@@ -104,6 +104,8 @@ func _ready() -> void:
 	EventBus.boss_escaped.connect(_on_boss_escaped)
 	EventBus.stage_cleared.connect(_on_stage_cleared)
 	EventBus.world_completed.connect(_on_world_completed)
+	EventBus.ascended.connect(func(_e: float) -> void: _on_world_completed(1, true))
+	EventBus.transcended.connect(func(_s: int) -> void: _on_world_completed(1, true))
 	EventBus.level_up.connect(_on_level_up)
 	EventBus.stardust_gained.connect(_on_stardust)
 	EventBus.gear_bought.connect(_on_gear_bought)

@@ -332,3 +332,16 @@ third of a second with its coins, Blade Storm + War Cry + Fortune going:
 | 1280x720, storm | 0.71 ms | 1.22 ms | 334 | 53 | 53 |
 
 The coins, gems and chips cast shadows, which is most of the extra draw calls.
+
+## The boss's hoard, and the road on fire
+
+`FxLoot.hoard` is the heap behind a boss: as many coins as he has lost health,
+each with a place of its own to lie (`FxSolids.lie_at`), all hopping at every
+blow (`hop`). It is the player's when he falls (`burst`) and is gone if he gets
+away. It is worth nothing; the gold comes from `Battle` as ever.
+
+`FightFx._burn_the_road` lays small flames where his feet have been while
+`Battle.rush` is above nothing much.
+
+The camera does not move for a monster that falls, however many do: it steps
+back for a boss and for a rush, slowly, and shakes from side to side only.

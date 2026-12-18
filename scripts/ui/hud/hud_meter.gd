@@ -19,6 +19,8 @@ var _wait: float = 0.0
 var _words: String = ""
 var _aside: String = ""
 var _flash: float = 0.0
+var _asked: float = 0.0
+var _clock: float = 0.0
 
 
 static func make(new_colour: Color, new_icon: String = "", new_letters: int = 13) -> HudMeter:
@@ -61,6 +63,17 @@ func tell(share: float, words: String, aside: String = "", jump: bool = false) -
 	queue_redraw()
 
 
+## Show which part of it would go: `share` of the whole, 0 for nothing. More
+## than there is shows red.
+func ask(share: float) -> void:
+	if is_equal_approx(share, _asked):
+		return
+	_asked = share
+	if share > 0.0:
+		set_process(true)
+	queue_redraw()
+
+
 func flash() -> void:
 	_flash = 1.0
 	set_process(true)
@@ -69,11 +82,12 @@ func flash() -> void:
 
 func _process(delta: float) -> void:
 	_wait -= delta
+	_clock += delta
 	if _wait <= 0.0 and _trail > _share:
 		_trail = maxf(_trail - maxf((_trail - _share) * 6.0, 0.15) * delta, _share)
 	_flash = maxf(_flash - delta * 2.2, 0.0)
 	queue_redraw()
-	if _trail <= _share and _flash <= 0.0:
+	if _trail <= _share and _flash <= 0.0 and _asked <= 0.0:
 		set_process(false)
 
 
@@ -93,6 +107,13 @@ func _draw() -> void:
 		if wide > size.y:
 			HudDraw.block(self, Rect2(size.y * 0.3, size.y * 0.14, wide - size.y * 0.6, size.y * 0.20),
 				Color(1.0, 1.0, 1.0, 0.36))
+	if _asked > 0.0:
+		var lit := 0.5 + 0.5 * sin(_clock * 9.0)
+		var enough := _share >= _asked - 0.0005
+		var from_ := maxf(_share - _asked, 0.0) if enough else 0.0
+		var to := _share if enough else _asked
+		HudDraw.block(self, Rect2(size.x * from_, 0.0, maxf(size.x * (to - from_), 3.0), size.y),
+			Color("#fff8e6", 0.45 + 0.45 * lit) if enough else Color("#ff3b2e", 0.45 + 0.4 * lit), round_by)
 	if _flash > 0.0:
 		HudDraw.block(self, all, Color(1.0, 1.0, 1.0, _flash * 0.7), round_by)
 	var from := size.y * 0.45

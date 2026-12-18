@@ -8,6 +8,8 @@ var id: int = 0
 var kind: String = ""
 ## Metres along the road.
 var at: float = 0.0
+## The stage it belongs to: some of the next one's are in sight already.
+var stage: int = 1
 var hp: float = 1.0
 var max_hp: float = 1.0
 var boss: bool = false

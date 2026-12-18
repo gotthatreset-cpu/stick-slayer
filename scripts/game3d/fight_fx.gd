@@ -14,7 +14,7 @@ extends Node3D
 ## drawn by one loop. The skills' own shows are FxSkills'.
 
 const LIGHT := FxBatch.LIGHT
-const BITS := 230
+const BITS := 330
 
 enum Lies { FACING, STREAK, GROUND }
 
@@ -26,7 +26,7 @@ const BLOWS: Dictionary = {
 
 var world: GameWorld
 var flat: CanvasLayer
-var space := FxSpace.new(430)
+var space := FxSpace.new(560)
 var chips := FxSolids.new(FxSolids.chip(), 90, false)
 var front := FxBatch.new(330)
 var above := FxBatch.new(170)
@@ -64,6 +64,8 @@ var _held: float = 0.0
 var _heavy_before: int = 0
 var _last_burst: float = 0.0
 var _side: int = 0
+
+var _early: int = 6
 
 var _live: int = 0
 var _at := PackedVector3Array()
@@ -108,7 +110,7 @@ func _ready() -> void:
 	over.layer = 2
 	add_child(over)
 	over.add_child(above)
-	for one: Node in [space, chips, loot.coins, loot.gems]:
+	for one: Node in [space, chips, loot.coins, loot.gems, loot.hoard]:
 		add_child(one)
 	for one: Array in _listens():
 		(one[0] as Signal).connect(one[1])
@@ -169,7 +171,7 @@ func _process(delta: float) -> void:
 	time += delta
 	var camera := world.camera
 	view = get_viewport().get_visible_rect().size
-	unit = 1.0 if Layout.upright(view) else 1.42
+	unit = 0.92 if Layout.upright(view) else 1.22
 	space.right = camera.global_basis.x
 	space.up = camera.global_basis.y
 	space.toward = camera.global_basis.z
@@ -186,6 +188,7 @@ func _process(delta: float) -> void:
 	front.begin()
 	above.begin()
 	skills.paint(moves)
+	_burn_the_road(delta)
 	_move_bits(moves)
 	chips.step(moves)
 	loot.step(moves)
@@ -193,12 +196,58 @@ func _process(delta: float) -> void:
 	numbers.scale = unit
 	var room := Layout.fight(view)
 	numbers.paint(delta, front, camera, room)
+	if _early > 0:
+		# One speck of each, at once: whatever is drawn for the first time makes
+		# the picture stand still, and that is not to be at the first blow.
+		_early -= 1
+		var near := Color(1.0, 1.0, 1.0, 0.01)
+		space.facing(FxSheet.DOT, him, 0.01, 0.01, 0.0, near)
+		front.sprite(FxSheet.DOT, view * 0.5, 1.0, 1.0, 0.0, near)
+		above.sprite(FxSheet.DOT, view * 0.5, 1.0, 1.0, 0.0, near)
+		if _early == 5:
+			for one: FxSolids in [chips, loot.coins, loot.gems, loot.hoard]:
+				one.add(him + Vector3(0.0, 0.2, 0.0), Vector3.ZERO, 0.002, 0.1)
 	space.finish()
 	front.finish()
 	above.finish()
 	_paint_grade(delta)
 	_heavy_before = Hero.heavy_hits
 	spent += Time.get_ticks_usec() - began
+
+
+## What a rush leaves behind him: small flames where his feet have been, that
+## stand on the road a moment and go out, over a scorched glow.
+func _burn_the_road(delta: float) -> void:
+	var hot := world.battle.rush
+	_fire = lerpf(_fire, hot, 1.0 - exp(-delta * 6.0))
+	var gone := him - _burnt
+	if gone.length() > 8.0 or _fire < 0.12:
+		_burnt = him
+		return
+	var every := 0.30 / maxf(full, 0.5)
+	var steps := mini(floori(gone.length() / every), 8)
+	for k in steps:
+		_burnt += gone.normalized() * every
+		_side_of_fire = -_side_of_fire
+		var foot := _burnt + Vector3(0.0, 0.0, 0.13 * _side_of_fire + randf_range(-0.07, 0.07))
+		var tall := lerpf(0.34, 0.85, _fire) * randf_range(0.75, 1.2)
+		var life := lerpf(0.28, 0.62, _fire) * randf_range(0.8, 1.15)
+		bit(Lies.GROUND, FxSheet.GLOW, foot + Vector3(0.0, 0.03, 0.0), Vector3.ZERO, life * 1.25,
+			Vector2(0.9, 0.7) * lerpf(0.7, 1.25, _fire), 1.0, 0.0, Color(1.0, 0.34, 0.05, 0.75))
+		bit(Lies.FACING, FxSheet.FLAME, foot + space.up * tall * 0.42, space.up * 0.5, life,
+			Vector2(tall, tall * 0.35), 1.15, randf_range(-0.25, 0.25), Color(1.0, 0.42, 0.06, 0.95))
+		bit(Lies.FACING, FxSheet.FLAME, foot + space.up * tall * 0.30 + space.toward * 0.03, space.up * 0.4,
+			life * 0.8, Vector2(tall * 0.55, tall * 0.15), 1.15, randf_range(-0.2, 0.2),
+			Color(1.0, 0.86, 0.30, 1.0))
+		if randf() < 0.25 * _fire:
+			bit(Lies.FACING, FxSheet.DOT, foot + space.up * tall * 0.6,
+				space.up * randf_range(1.2, 2.6) + space.right * randf_range(-0.6, 0.6), 0.6,
+				Vector2(0.09, 0.03), 1.0, 0.0, Color(1.0, 0.72, 0.22, 1.0))
+
+
+var _fire: float = 0.0
+var _burnt := Vector3.ZERO
+var _side_of_fire: float = 1.0
 
 
 ## A bit. `wide` is metres at birth and at the end; `tall` how many times as tall.
@@ -329,6 +378,8 @@ func _on_hit(monster: Monster, amount: float, kind: String, crit: bool) -> void:
 	if Hero.heavy_hits < _heavy_before and kind != "titan":
 		kind = "heavy"
 	_heavy_before = Hero.heavy_hits
+	if monster.boss:
+		loot.shake_out(monster, kind == "titan" or crit)
 	var at := contact(monster)
 	if Settings.show_damage_numbers:
 		numbers.blow(world.spot(monster.at, 0.0, tall_of(monster) + 0.6),
@@ -376,8 +427,6 @@ func _on_hit(monster: Monster, amount: float, kind: String, crit: bool) -> void:
 		bit(Lies.FACING, FxSheet.RING, near, Vector3.ZERO, 0.26, Vector2(0.5, 2.3), 1.0, 0.0,
 			Color(1.0, 0.78, 0.15, 0.9))
 		_hold(0.035)
-		if monster.boss:
-			shake(0.22)
 	if kind == "heavy":
 		bit(Lies.GROUND, FxSheet.SHOCK, world.spot(monster.at - 0.3, 0.0, 0.05), Vector3.ZERO, 0.38,
 			Vector2(0.8, 3.4), 1.0, 0.0, Color(0.95, 0.32, 0.22, 0.75))
@@ -415,7 +464,6 @@ func _on_died(monster: Monster, gold: float, _xp: float) -> void:
 
 
 func _boss_bursts(monster: Monster, middle: Vector3) -> void:
-	shake(0.75)
 	flash(Color(1.0, 0.95, 0.8, 0.30), 0.5)
 	_hold(0.10)
 	var foot := world.spot(monster.at, 0.0, 0.06)
@@ -443,6 +491,7 @@ func _on_boss_started(monster: Monster) -> void:
 
 
 func _on_boss_escaped(_stage: int) -> void:
+	loot.lose_hoard()
 	puffs(him + ahead * 1.6 + Vector3(0.0, 0.5, 0.0), 8, Color(0.92, 0.92, 0.97, 0.9), 1.3, 3.0)
 
 
@@ -470,6 +519,7 @@ func shift(by: float) -> void:
 	var back := Vector3(-by, 0.0, 0.0)
 	for i in _at.size():
 		_at[i] += back
+	_burnt += back
 	chips.shift(by)
 	loot.shift(by)
 	skills.shift(by)

@@ -25,10 +25,14 @@ func _ready() -> void:
 	_check_gear()
 	_check_skills()
 	_check_autopilot()
+	_check_energy()
+	_check_rush()
 	_check_worlds()
+	_check_rebirth()
 	_check_bazaar()
 	_check_saving()
 	_check_numbers()
+	_check_settings()
 	_check_signals()
 	SaveManager.wipe()
 	print("--- %d checks, %d failed ---" % [_checks, _failed])
@@ -105,10 +109,16 @@ func _check_tree() -> void:
 			if effect["op"] == "skill":
 				taught[effect["stat"]] = true
 	_ok(lonely.is_empty(), "links go both ways")
+	_ok(Content.tree.size() > 700, "it is a very large tree (%d)" % Content.tree.size())
+	var drawn: Array[String] = []
+	for node: Dictionary in Content.tree:
+		if not TreeIcons.has(String(node["icon"])):
+			drawn.append(String(node["icon"]))
+	_ok(drawn.is_empty(), "with a picture for each (%s)" % [drawn])
 	for skill: Dictionary in Content.skills:
 		_ok(skill.get("known", false) or taught.has(skill["id"]), "%s can be learnt" % skill["name"])
 	_ok(not Hero.can_buy_node("blade_1a"), "nothing to spend at level 1")
-	Hero.level = 400
+	Hero.level = 3000
 	var bought := 0
 	var going := true
 	while going:
@@ -231,7 +241,7 @@ func _check_skills() -> void:
 	Hero.cooldowns.clear()
 	Hero.energy = 0.0
 	Hero.mana = 0.0
-	_ok(_battle.why_not("flurry") == "energy" and _battle.why_not("warcry") == "mana", "each wants its own fuel")
+	_ok(_battle.why_not("storm") == "energy" and _battle.why_not("flurry") == "mana", "each wants its own fuel")
 	_fresh(3)
 	Hero.nodes["fist_3b"] = 1
 	Hero.recompute()
@@ -259,6 +269,120 @@ func _check_autopilot() -> void:
 	Hero.auto_skills["flurry"] = true
 	_run(30.0)
 	_ok(not Hero.gear.is_empty() and Hero.counter_of("skills") > 0, "then it buys and uses skills")
+
+
+func _check_energy() -> void:
+	print("\n-- energy --")
+	_fresh(5)
+	Hero.gear["weapon"] = {"slot": "weapon", "name": "x", "rank": 0, "look": 0, "level": 0, "damage": 0.001, "cost": 1.0}
+	_run(6.0)
+	_ok(_battle.in_reach() != null, "a boss stands before him")
+	Hero.energy = 50.0
+	_battle.click()
+	_ok(is_equal_approx(Hero.energy, 49.0), "a tap takes energy (%s)" % Hero.energy)
+	Hero.energy = 0.2
+	var hp := _battle.in_reach().hp
+	_battle.click()
+	_ok(_battle.in_reach().hp == hp and is_equal_approx(Hero.energy, 0.2), "with none left it does nothing")
+	var paid := {"energy": 0, "mana": 0}
+	for skill: Dictionary in Content.skills:
+		for fuel: String in paid:
+			paid[fuel] += int(float(skill.get(fuel, 0.0)) > 0.0)
+	_ok(paid["energy"] == 1 and float(Content.skill("storm").get("energy", 0.0)) > 0.0,
+		"only Blade Storm is paid for with energy")
+	_ok(paid["mana"] == 8, "and the other eight with mana")
+	for node: Dictionary in Content.tree:
+		if node["name"] == "Thrift":
+			Hero.nodes[node["id"]] = 1
+	Hero.recompute()
+	_ok(Hero.skill_cost("warcry", "mana") < Hero.skill_number("warcry", "mana"), "Thrift makes skills cheaper")
+
+
+func _check_rush() -> void:
+	print("\n-- the rush --")
+	_fresh(2)
+	Hero.auto_advance = false
+	Hero.gear["weapon"] = {"slot": "weapon", "name": "x", "rank": 0, "look": 0, "level": 0, "damage": 1e6, "cost": 1.0}
+	Hero.recompute()
+	_run(10.0)
+	_ok(_battle.rush == 0.0, "without tapping he goes his own pace")
+	var before := Hero.counter_of("kills")
+	for _i in 300:
+		if _i % 6 == 0:
+			_battle.click()
+		_battle.step(1.0 / 30.0)
+	_ok(_battle.rush > 0.9, "one blow each and tapping, he storms along")
+	_ok(Hero.counter_of("kills") - before > 15.0, "(%d monsters in ten seconds)" % (Hero.counter_of("kills") - before))
+	_run(3.0)
+	_ok(_battle.rush == 0.0, "and calms down when the tapping stops")
+	_fresh(4)
+	Hero.gear["weapon"] = {"slot": "weapon", "name": "x", "rank": 0, "look": 0, "level": 0, "damage": 1e6, "cost": 1.0}
+	Hero.recompute()
+	var good := true
+	for _i in 900:
+		_battle.step(1.0 / 30.0)
+		var last := -INF
+		for one: Monster in _battle.monsters:
+			good = good and one.at > last and one.stage >= Hero.stage and one.stage <= Hero.stage + 1 \
+				and one.boss == Hero.is_boss_stage(one.stage)
+			last = one.at
+	_ok(good and Hero.best_stage > 5, "those of the next stage stand in line behind this one's (%d)" % Hero.best_stage)
+
+
+func _check_rebirth() -> void:
+	print("\n-- ascending --")
+	var odd: Array[String] = []
+	for one: Dictionary in Content.guardians + Content.elders:
+		if not Hero.BASE.has(one["stat"]) or not TreeIcons.has(String(one["icon"])) \
+				or not String(one["words"]).contains("%s") or StatWords.spirit(String(one["id"]), 3).is_empty():
+			odd.append(String(one["id"]))
+	_ok(odd.is_empty() and Content.guardians.size() == 12 and Content.elders.size() == 6,
+		"twelve guardians and six elders, each good for something (%s)" % [odd])
+	_fresh(60)
+	_ok(not Hero.can_ascend() and Hero.ascend() == 0.0, "not before a world is finished")
+	Hero.deepest = 250
+	Hero.crowns = 2
+	Hero.level = 50
+	Hero.stardust = 7
+	Hero.gold = 1e9
+	Hero.nodes["blade_1a"] = 1
+	_ok(Hero.embers_for(300) > Hero.embers_for(200) * 2.0, "further on there are far more Embers")
+	var won := Hero.ascend()
+	_ok(won > 0.0 and Hero.embers == won, "ascending gives Embers (%d)" % won)
+	_ok(Hero.world == 1 and Hero.stage == 1 and Hero.crowns == 0 and Hero.gold == 0.0 and Hero.gear.is_empty(),
+		"and costs crowns, gold and gear")
+	_ok(Hero.level == 50 and Hero.has_node_bought("blade_1a") and Hero.stardust == 7, "but not level, tree or Stardust")
+	_ok(not Hero.can_ascend(), "nor can it be done twice in a row")
+	var power := Hero.attack_damage()
+	_ok(Hero.raise_spirit("bear") and Hero.attack_damage() > power * 1.2, "the bear makes him stronger")
+	Hero.embers = 1e5
+	var deal := Hero.spirit_many("bear", 0)
+	_ok(int(deal["count"]) > 10 and Hero.raise_spirit("bear", int(deal["count"])) and Hero.embers >= 0.0,
+		"as many as he can pay for is never more")
+	Hero.embers = 1e12
+	Hero.raise_spirit("ant", 0)
+	_ok(Hero.spirit_level("ant") == 4 and is_inf(Hero.spirit_cost("ant")), "some have an end")
+	print("\n-- transcending --")
+	_ok(not Hero.can_transcend(), "not before he has gone far")
+	Hero.deepest = 450
+	Hero.embers_ever = 5000.0
+	var due := Hero.suns_due()
+	_ok(due > 0 and Hero.transcend() == due and Hero.suns == due, "it gives Suns (%d)" % due)
+	_ok(Hero.embers == 0.0 and Hero.guardians.is_empty() and Hero.level == 50, "for Embers and guardians, not for his level")
+	_ok(Hero.suns_due() == 0, "and the same Embers never count twice")
+	var points := Hero.skill_points()
+	Hero.suns = 10
+	_ok(Hero.raise_spirit("weaver") and Hero.skill_points() > points, "the weaver gives points for the tree")
+	Hero.embers = 33.0
+	Hero.raise_spirit("magpie")
+	var kept := JSON.stringify(Hero.to_dict())
+	Hero.reset_all()
+	_ok(Hero.suns == 0 and Hero.elders.is_empty(), "a new game has none of it")
+	Hero.from_dict(JSON.parse_string(kept))
+	_ok(Hero.suns == 9 and Hero.spirit_level("weaver") == 1 and Hero.spirit_level("magpie") == 1 and Hero.embers == 32.0,
+		"a saved one keeps it")
+	Hero.from_dict({"crowns": 3, "world": 2, "level": 80})
+	_ok(Hero.deepest == 300 and Hero.can_ascend(), "a save from before there was ascending can do it at once")
 
 
 func _check_worlds() -> void:
@@ -344,6 +468,24 @@ func _check_numbers() -> void:
 	Hero.crowns = 30
 	Hero.enter_world(31)
 	_ok(is_finite(_battle.stage_hp(100) * 1e6), "world 31 still fits in a number (%s)" % Num.format(_battle.stage_hp(100)))
+
+
+## A phone's window is the phone's. "Put every setting back" once made an iPhone
+## 1600 by 900, a wide strip at the top of a black screen.
+func _check_settings() -> void:
+	print("\n-- settings --")
+	var window := get_window()
+	var was := window.size
+	var pretended := Platform.force_touch
+	Platform.force_touch = true
+	window.size = Vector2i(590, 1280)
+	Settings.apply_all()  # What the button does, but for writing it down.
+	_ok(window.size == Vector2i(590, 1280), "on a phone no setting touches the window (%s)" % window.size)
+	Platform.force_touch = false
+	Settings.apply_all()
+	_ok(window.size == Settings.current_resolution(), "on a PC they do (%s)" % window.size)
+	Platform.force_touch = pretended
+	window.size = was
 
 
 ## Every signal somebody waits for has to be sent by somebody.

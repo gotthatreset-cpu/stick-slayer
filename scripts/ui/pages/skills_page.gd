@@ -159,7 +159,7 @@ class Row:
 		# What it takes, and how long until the next.
 		var x := 80.0 + wide + 12.0
 		for one: Array in [["energy", "energy"], ["mana", "mana"]]:
-			var much := Hero.skill_number(id, one[1])
+			var much := Hero.skill_cost(id, one[1])
 			if much > 0.0:
 				x += _chip(String(one[0]), StatWords.number(much), x) + 8.0
 		_chip("cool", "%s s" % StatWords.number(_wait()), x)

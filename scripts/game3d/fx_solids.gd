@@ -14,7 +14,12 @@ var ended: Array[Vector4] = []
 var landed: int = 0
 ## Those that shrink away at the end. Coins do not: they fly on, flat.
 var shrinks: bool = true
+## They come to rest on one another, each at its own height and place, and stay
+## until they are told to go: lie_at(), hop() and burst().
+var heaps: bool = false
 
+var _floor := PackedFloat32Array()
+var _home := PackedVector3Array()
 var _live: int = 0
 var _at := PackedVector3Array()
 var _way := PackedVector3Array()
@@ -31,7 +36,7 @@ var _buffer := PackedFloat32Array()
 
 func _init(shape: Mesh, how_many: int, shadows: bool) -> void:
 	most = how_many
-	for list: Variant in [_at, _way, _axis, _turn, _spin, _size, _age, _life, _colour, _hops]:
+	for list: Variant in [_at, _way, _axis, _turn, _spin, _size, _age, _life, _colour, _hops, _floor, _home]:
 		list.resize(most)
 	_buffer.resize(most * FLOATS)
 	multimesh = MultiMesh.new()
@@ -73,6 +78,32 @@ func add(at: Vector3, way: Vector3, size: float, life: float, colour := Color.WH
 	_life[i] = life
 	_colour[i] = colour.srgb_to_linear()
 	_hops[i] = 0
+	_floor[i] = 0.0
+
+
+## The one just added is to end up here, this high above the road.
+func lie_at(place: Vector3, high: float) -> void:
+	_home[_live - 1] = place
+	_floor[_live - 1] = high
+
+
+## All those that lie still jump, each a little differently.
+func hop(up: float) -> void:
+	for i in _live:
+		if _hops[i] > 0 and _way[i].y < 0.5 and _age[i] < _life[i] - 2.0:
+			_way[i].y = up * randf_range(0.45, 1.0)
+			_spin[i] = randf_range(4.0, 12.0) * (1.0 if i % 2 == 0 else -1.0)
+
+
+## Up and apart, and gone after so many seconds.
+func burst(soonest: float, latest: float) -> void:
+	for i in _live:
+		var a := randf() * TAU
+		_way[i] = Vector3(cos(a) * randf_range(0.4, 2.2), randf_range(4.5, 8.5), sin(a) * randf_range(0.4, 2.2))
+		_spin[i] = randf_range(8.0, 18.0)
+		_age[i] = 0.0
+		_life[i] = randf_range(soonest, latest)
+		_floor[i] = 0.0
 
 
 func step(delta: float) -> void:
@@ -94,11 +125,13 @@ func step(delta: float) -> void:
 			_life[i] = _life[_live]
 			_colour[i] = _colour[_live]
 			_hops[i] = _hops[_live]
+			_floor[i] = _floor[_live]
+			_home[i] = _home[_live]
 			continue
 		var way := _way[i]
 		way.y -= GRAVITY * delta
 		var at := _at[i] + way * delta
-		var rest := _size[i] * 0.42
+		var rest := _size[i] * (0.20 if heaps else 0.42) + _floor[i]
 		if at.y < rest and way.y < 0.0:
 			at.y = rest
 			if _hops[i] == 0:
@@ -106,6 +139,12 @@ func step(delta: float) -> void:
 			_hops[i] += 1
 			way = Vector3(way.x * 0.55, -way.y * 0.46 if way.y < -1.0 else 0.0, way.z * 0.55)
 			_spin[i] *= 0.5
+			if heaps and _life[i] > 100.0:
+				way.x = (_home[i].x - at.x) * 4.0
+				way.z = (_home[i].z - at.z) * 4.0
+				if way.y == 0.0:
+					way = Vector3.ZERO
+					_spin[i] = 0.0
 		_at[i] = at
 		_way[i] = way
 		_turn[i] += _spin[i] * delta
@@ -228,3 +267,4 @@ func shift(by: float) -> void:
 	var back := Vector3(-by, 0.0, 0.0)
 	for i in _at.size():
 		_at[i] += back
+		_home[i] += back

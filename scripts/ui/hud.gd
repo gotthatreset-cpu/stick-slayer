@@ -198,8 +198,8 @@ func dock_spot(which: String) -> Rect2:
 	var view := get_viewport().get_visible_rect().size
 	var dock := Layout.dock(view)
 	# Upright the dock is always out; wide, its handle will do if it is not.
-	var page := "tree" if which == "tree" else "gear"
-	if page == "tree" or (host != null and host.showing != "gear"):
+	var page := which if which in ["tree", "worlds"] else "gear"
+	if page != "gear" or (host != null and host.showing != "gear"):
 		# Another page: at its tab, if the dock has such a thing.
 		var tabs: Variant = host.get("_tabs") if host != null else null
 		var tab: Control = (tabs as Dictionary).get(page) if tabs is Dictionary else null

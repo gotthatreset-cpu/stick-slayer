@@ -9,6 +9,7 @@ const PATHS := {
 	"tree": "res://data/tree.json",
 	"bazaar": "res://data/bazaar.json",
 	"balance": "res://data/balance.json",
+	"spirits": "res://data/spirits.json",
 }
 
 var monsters: Dictionary = {}
@@ -19,13 +20,20 @@ var bonuses: Array[Dictionary] = []
 ## In the order of the bar.
 var skills: Array[Dictionary] = []
 var tree: Array[Dictionary] = []
+## The constellations: name, colour, middle. And how far out it goes.
+var tree_groups: Array[Dictionary] = []
+var tree_reach: float = 7.0
 var bazaar: Array[Dictionary] = []
+## Who takes Embers, and who takes Suns. See data/spirits.json.
+var guardians: Array[Dictionary] = []
+var elders: Array[Dictionary] = []
 ## Every number that decides how long the game takes. See data/balance.json.
 var balance: Dictionary = {}
 
 var _skill: Dictionary = {}
 var _node: Dictionary = {}
 var _slot: Dictionary = {}
+var _spirit: Dictionary = {}
 var _errors: Array[String] = []
 
 
@@ -41,11 +49,19 @@ func _ready() -> void:
 	skills.assign(_read("skills").get("skills", []))
 	for one: Dictionary in skills:
 		_skill[String(one["id"])] = one
-	tree.assign(_read("tree").get("nodes", []))
+	var sky := _read("tree")
+	tree.assign(sky.get("nodes", []))
+	tree_groups.assign(sky.get("groups", []))
+	tree_reach = float(sky.get("reach", 7.0))
 	for one: Dictionary in tree:
 		_node[String(one["id"])] = one
 	bazaar.assign(_read("bazaar").get("goods", []))
 	balance = _read("balance")
+	found = _read("spirits")
+	guardians.assign(found.get("guardians", []))
+	elders.assign(found.get("elders", []))
+	for one: Dictionary in guardians + elders:
+		_spirit[String(one["id"])] = one
 
 
 func _read(what: String) -> Dictionary:
@@ -75,6 +91,11 @@ func skill(id: String) -> Dictionary:
 
 func tree_node(id: String) -> Dictionary:
 	return _node.get(id, {})
+
+
+## A guardian or an elder.
+func spirit(id: String) -> Dictionary:
+	return _spirit.get(id, {})
 
 
 func slot(id: String) -> Dictionary:

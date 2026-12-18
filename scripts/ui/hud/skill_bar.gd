@@ -21,6 +21,9 @@ var _energy_bar: HudMeter
 var _mana_bar: HudMeter
 var _energy_orb: HudOrb
 var _mana_orb: HudOrb
+## The skill somebody is asking about, and how far its card is there, 0 to 1.
+var _asked: String = ""
+var _card: float = 0.0
 ## "-15", on its way up. [text, colour, where, how far gone]
 var _spent: Array[Array] = []
 var _over: Control
@@ -145,6 +148,16 @@ func spot_of(id: String) -> Rect2:
 	return spot.grow_side(SIDE_TOP, 26.0) if wide else spot  # With its key.
 
 
+## Where the energy is, on the screen.
+func energy_spot() -> Rect2:
+	var from: Control = _energy_orb if wide else _energy_bar
+	return Rect2(position + from.position, from.size)
+
+
+func is_asked() -> bool:
+	return _card > 0.5
+
+
 func use(id: String) -> void:
 	if Hero.ui_blocking:
 		return
@@ -165,7 +178,7 @@ func _on_used(id: String) -> void:
 		slot.used()
 	for one: Array in [["energy", _energy_orb, _energy_bar, ENERGY_LIGHT],
 			["mana", _mana_orb, _mana_bar, MANA_LIGHT]]:
-		var cost := Hero.skill_number(id, String(one[0]))
+		var cost := Hero.skill_cost(id, String(one[0]))
 		if cost <= 0.0:
 			continue
 		var from: Control = one[1] if wide else one[2]
@@ -205,6 +218,7 @@ func _process(delta: float) -> void:
 		_energy_bar.tell(Hero.energy / maxf(most, 1.0), energy, "", _first)
 		_mana_bar.tell(Hero.mana / maxf(full, 1.0), mana, "", _first)
 	_first = false
+	_ask(delta)
 	if _spent.is_empty():
 		return
 	for k in range(_spent.size() - 1, -1, -1):
@@ -214,7 +228,84 @@ func _process(delta: float) -> void:
 	_over.queue_redraw()
 
 
+## Under a mouse, or a finger that has not let go yet: what would be gone from
+## the bars, and a card that says what it does.
+func _ask(delta: float) -> void:
+	var now := ""
+	for slot: SkillSlot in _slots:
+		if slot.asking():
+			now = slot.id
+	var energy := Hero.skill_cost(now, "energy") / maxf(Hero.stat("energy_max"), 1.0) if now else 0.0
+	var mana := Hero.skill_cost(now, "mana") / maxf(Hero.stat("mana_max"), 1.0) if now else 0.0
+	_energy_bar.ask(energy)
+	_mana_bar.ask(mana)
+	_energy_orb.ask(energy)
+	_mana_orb.ask(mana)
+	if not now.is_empty():
+		_asked = now
+	elif _card <= 0.0:
+		return
+	_card = move_toward(_card, 0.0 if now.is_empty() else 1.0, delta * 9.0)
+	_over.queue_redraw()
+
+
+func _draw_card() -> void:
+	var slot := slot_of(_asked)
+	if slot == null or _card <= 0.0:
+		return
+	var skill := Content.skill(_asked)
+	var colour := Color(String(skill["colour"]))
+	var across := minf(size.x - 12.0, 340.0)
+	var words := StatWords.skill(_asked)
+	var last := ""
+	var why := battle.why_not(_asked)
+	if why == "energy" or why == "mana":
+		last = "Not enough %s" % why
+	elif Hero.has_autopilot():
+		last = ("Hold on" if Platform.is_handheld() else "Right-click") + (
+			": he stops using it by himself" if Hero.auto_skills.get(_asked, false)
+			else ": he uses it by himself")
+	var lines := PageArt.tall(words, across - 28.0, 15)
+	var tall := 46.0 + lines + (24.0 if not last.is_empty() else 8.0)
+	var middle := slot.position.x + slot.size.x * 0.5
+	var foot := slot.position.y - (2.0 if wide else 26.0)
+	var box := Rect2(clampf(middle - across * 0.5, 6.0, size.x - across - 6.0),
+		foot - tall - 6.0 + 8.0 * (1.0 - _card), across, tall)
+	_over.draw_set_transform(Vector2.ZERO)
+	_over.modulate.a = 1.0
+	var fade := Color(1.0, 1.0, 1.0, _card)
+	_over.draw_style_box(PageArt.flat(Color("#150d2e", _card), 16.0), box.grow(3.0))
+	_over.draw_style_box(PageArt.flat(Color(UiTheme.PANEL_RAISED, _card), 14.0,
+		Color(colour, _card), 2), box)
+	var x := box.position.x + 14.0
+	x += PageArt.line(_over, String(skill["name"]), Rect2(x, box.position.y + 7.0, across * 0.46, 26.0),
+		19, UiTheme.TEXT * fade) + 12.0
+	for fuel: String in ["energy", "mana"]:
+		var cost := Hero.skill_cost(_asked, fuel)
+		if cost <= 0.0:
+			continue
+		UiIcons.paint(_over, fuel, Rect2(x, box.position.y + 9.0, 21.0, 21.0), fade)
+		x += 23.0
+		x += PageArt.line(_over, "%d %s" % [cost, fuel], Rect2(x, box.position.y + 8.0, 100.0, 24.0), 16,
+			(ENERGY_LIGHT if fuel == "energy" else MANA_LIGHT) * fade) + 10.0
+	var wait := "%s s" % StatWords.number(Battle.cooldown_of(_asked))
+	var broad := PageArt.width(wait, 15)
+	if box.end.x - 14.0 - broad - 22.0 > x:
+		TreeIcons.paint(_over, "cool", Rect2(box.end.x - 36.0 - broad, box.position.y + 10.0, 20.0, 20.0), fade)
+		PageArt.line(_over, wait, Rect2(box.end.x - 14.0 - broad, box.position.y + 8.0, broad + 2.0, 24.0), 15,
+			UiTheme.TEXT * fade)
+	PageArt.lines(_over, words, Rect2(box.position.x + 14.0, box.position.y + 37.0, across - 28.0, lines + 2.0),
+		15, UiTheme.TEXT_DIM * fade)
+	if not last.is_empty():
+		var at := Rect2(box.position.x + 14.0, box.end.y - 25.0, across - 28.0, 18.0)
+		PageArt.line(_over, last, at, 14, (UiTheme.BAD if why in ["energy", "mana"] else UiTheme.ACCENT_GLOW) * fade,
+			HORIZONTAL_ALIGNMENT_LEFT, false)
+		if slot.ordering() > 0.0:
+			_over.draw_rect(Rect2(at.position.x, at.end.y + 1.0, at.size.x * slot.ordering(), 3.0), UiTheme.ACCENT)
+
+
 func _draw_spent() -> void:
+	_draw_card()
 	for one: Array in _spent:
 		var gone := float(one[3]) / 0.9
 		var at: Vector2 = one[2]

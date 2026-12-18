@@ -274,7 +274,7 @@ func _award_offline_progress() -> void:
 		return
 	last_save_unix = int(Time.get_unix_time_from_system())  # Never the same hours twice.
 	var counted := mini(away, OFFLINE_CAP_SECONDS)
-	var earned := Hero.income() * counted * OFFLINE_EFFICIENCY
+	var earned := Hero.income() * counted * (OFFLINE_EFFICIENCY + Hero.stat("offline"))
 	if earned.x <= 0.0 and earned.y <= 0.0:
 		return
 	Hero.gain_gold(floorf(earned.x), "offline")

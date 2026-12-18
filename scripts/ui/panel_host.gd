@@ -258,6 +258,7 @@ func _on_deed_done(_id: String, _called: String, _words: String) -> void:
 
 
 func _on_world_entered(_world: int) -> void:
+	_seen_world = mini(_seen_world, Hero.crowns + 1)
 	_mark()
 
 
@@ -279,7 +280,8 @@ func _refresh_tabs() -> void:
 	for id: String in Hero.known_skills():
 		unseen += 0 if _seen_skills.has(id) else 1
 	(_tabs["skills"] as Tab).say(str(unseen) if unseen > 0 else "", true)
-	(_tabs["worlds"] as Tab).say("!" if Hero.crowns + 1 > _seen_world else "", false)
+	(_tabs["worlds"] as Tab).say("!" if Hero.crowns + 1 > _seen_world
+		or WorldsPage.news(1) or WorldsPage.news(2) else "", false)
 	(_tabs["deeds"] as Tab).say(str(mini(_new_deeds, 99)) if _new_deeds > 0 else "", false)
 
 
