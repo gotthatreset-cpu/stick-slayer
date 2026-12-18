@@ -88,8 +88,8 @@ jobs:
           set -euo pipefail
           "$GODOT_BIN" --headless --path . res://scenes/test/validate.tscn >/tmp/v.log 2>/tmp/v.err || true
           tail -4 /tmp/v.log
-          grep -q "ALL GOOD" /tmp/v.log || { echo "::error::validate did not pass"; exit 1; }
-          # ALL GOOD does not mean every script loaded. A parse error skips
+          grep -q "checks, 0 failed" /tmp/v.log || { echo "::error::validate did not pass"; grep FAIL /tmp/v.log | head -20; exit 1; }
+          # 0 failed does not mean every script loaded. A parse error skips
           # the checks that needed it and only shows up on stderr.
           if grep -qE "SCRIPT ERROR|Parse Error" /tmp/v.err; then
             echo "::error::validate printed a script error to stderr"

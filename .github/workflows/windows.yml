@@ -71,19 +71,20 @@ jobs:
       - name: Run the test suites
         run: |
           set -euo pipefail
-          for suite in validate playtest; do
+          # compile loads every script and scene; validate checks the rules.
+          for suite in compile validate; do
             echo "--- $suite ---"
             "$GODOT_BIN" --headless --path . "res://scenes/test/$suite.tscn" \
               >"/tmp/$suite.log" 2>"/tmp/$suite.err" || true
-            grep -E "checks, .* failed" "/tmp/$suite.log" || true
-            grep -q "ALL GOOD" "/tmp/$suite.log" || {
+            grep -E "checks, .* failed|scripts ok" "/tmp/$suite.log" || true
+            grep -qE "checks, 0 failed|scripts ok, 0 bad" "/tmp/$suite.log" || {
               echo "::error::$suite did not pass"
-              grep -E "FAILED" "/tmp/$suite.log" | head -20
+              grep -E "FAIL|BAD" "/tmp/$suite.log" | head -20
               sed -n '1,60p' "/tmp/$suite.err"
               exit 1
             }
 
-            # A suite can print ALL GOOD while a script failed to PARSE: the
+            # A suite can say 0 failed while a script failed to PARSE: the
             # checks that would have used it are simply skipped, and the only
             # evidence is on stderr. That has happened repeatedly in this
             # project, and once it hid a check that passed on a null value
