@@ -40,10 +40,11 @@ const TRAILS: Array[Color] = [
 	Color("#ffe9b8"), Color("#e8e2d4"), Color("#bfe0ff"), Color("#7fe3ff"), Color("#ff9a5a"),
 	Color("#a9a4ff"), Color("#ff6a2c"), Color("#ffd23e")]
 
-## Marks in a corner's UV, for the shader: x is how much of the dye it takes (his
-## own skin), y how much it heats up with Heavy Hands.
-const SKIN := Vector2(1.0, 0.0)
-const HANDS := Vector2(1.0, 1.0)
+## His head, and whatever is on it, this much larger than life.
+const HEADY := 1.14
+
+## Marks in a corner's UV, for the shader: x is how much of the dye it takes (the
+## cloth of his own clothes), y how much it heats up with Heavy Hands.
 const PLAIN := Vector2(0.0, 0.0)
 const HOT := Vector2(0.0, 1.0)
 
@@ -60,6 +61,8 @@ var now := HeroMoves.blank()
 var reach: float = 1.0
 var trail_colour := Color.WHITE
 var ring_colour := Color(0, 0, 0, 0)
+## Slot -> look, to dress him in something he does not have. For the title.
+var pretend: Dictionary = {}
 
 var _wearing: String = "nothing yet"
 var _rainbow: bool = false
@@ -111,7 +114,8 @@ func dress() -> void:
 	var looks := {}
 	for one: Dictionary in Content.slots:
 		var slot := String(one["id"])
-		looks[slot] = clampi(int(Hero.gear[slot].get("look", 0)), 0, 7) if Hero.gear.has(slot) else -1
+		looks[slot] = int(pretend[slot]) if pretend.has(slot) \
+			else clampi(int(Hero.gear[slot].get("look", 0)), 0, 7) if Hero.gear.has(slot) else -1
 	var hat := Cosmetics.hat_picture()
 	var cloth := Cosmetics.cape_colours()
 	var arms := Cosmetics.arm_colours()
@@ -129,14 +133,22 @@ func dress() -> void:
 	ring_colour = Color(0, 0, 0, 0)
 
 	var made := _Sewing.new()
+	# Himself: his own clothes where they show, less of him where he is covered.
+	var own := HERE + "body.glb"
+	var armoured := int(looks["chest"]) >= 0 and not costume
+	var covered := hat >= 0 and hat != HALO_HAT or hat < 0 and int(looks["helmet"]) >= 0
+	var gloved := bool(arms["gloved"]) or int(looks["gloves"]) >= 0
+	made.own(_piece(own, "hips"), HIPS)
+	made.own(_piece(own, "chest_under" if armoured else "chest"), CHEST)
+	made.own(_piece(own, "head_under" if covered else "head"), HEAD)
 	for pair: Array in [
-		["hips", HIPS, -1], ["chest", CHEST, -1], ["head", HEAD, -1],
-		["upper_arm", R_UPPER, L_UPPER], ["forearm", R_FORE, L_FORE], ["hand", R_HAND, L_HAND],
-		["thigh", R_THIGH, L_THIGH], ["shin", R_SHIN, L_SHIN], ["foot", R_FOOT, L_FOOT]]:
-		var mark := HANDS if pair[0] == "hand" else SKIN
-		made.add(_piece(HERE + "body.glb", pair[0]), pair[1], mark)
-		if int(pair[2]) >= 0:
-			made.add(_piece(HERE + "body.glb", pair[0], true), pair[2], mark)
+		["upper_arm_under" if armoured else "upper_arm", R_UPPER, L_UPPER],
+		["forearm", R_FORE, L_FORE], ["" if gloved else "hand", R_HAND, L_HAND],
+		["thigh", R_THIGH, L_THIGH], ["shin", R_SHIN, L_SHIN],
+		["foot_under" if int(looks["boots"]) >= 0 else "foot", R_FOOT, L_FOOT]]:
+		if not String(pair[0]).is_empty():
+			made.own(_piece(own, pair[0]), pair[1])
+			made.own(_piece(own, pair[0], true), pair[2])
 
 	if weapon >= 0:
 		made.add(_piece(GEAR + "weapon_%d.glb" % weapon, "weapon"), WEAPON, HOT)
@@ -176,6 +188,8 @@ func dress() -> void:
 	shape.mesh = made.finish()
 
 
+## The one hat that leaves his hair alone.
+const HALO_HAT := 7
 const RINGS: Array[Color] = [
 	Color("#e8c67c"), Color("#ffb07a"), Color("#f4f8ff"), Color("#ffe07a"), Color("#ff5a74"),
 	Color("#b9c4ff"), Color("#ff9a30"), Color("#fff2a8")]
@@ -249,6 +263,16 @@ class _Sewing:
 	) -> void:
 		add(HeroBody._piece(path, called), right, mark, dye, lining)
 		add(HeroBody._piece(path, called, true), left, mark, dye, lining)
+
+	## A piece of himself. Its greys are cloth and take the dye; skin, hair and
+	## leather keep their colours. His hands heat up.
+	func own(piece: Array, bone: int) -> void:
+		var first := points.size()
+		add(piece, bone, HOT if bone == R_HAND or bone == L_HAND else PLAIN)
+		for i in range(first, points.size()):
+			var c := colours[i]
+			if absf(c.r - c.g) < 0.004 and absf(c.g - c.b) < 0.004:
+				marks[i].x = 1.0
 
 	func add(
 		piece: Array, bone: int, mark: Vector2,
@@ -361,7 +385,8 @@ func stand(pose: PackedFloat32Array, delta: float, wind: Vector3) -> void:
 	# His head follows half of what his back does.
 	var head := _turned(pose[HeroMoves.YAW] * 0.5 + pose[HeroMoves.LOOK],
 		pose[HeroMoves.LEAN] * 0.45 + pose[HeroMoves.NOD], 0.0)
-	_bone(HEAD, all, head, middle + (chest.y * 0.5 + head.y * 0.5) * NECK)
+	_bone(HEAD, all, head.scaled(Vector3.ONE * HEADY),
+		middle + (chest.y * 0.5 + head.y * 0.5) * (NECK + 0.012))
 
 	var fists := pose[HeroMoves.FISTS]
 	var weapon := weapon_at(pose)

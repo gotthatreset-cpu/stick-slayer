@@ -890,14 +890,21 @@ def hat_halo():
 
 
 def look_outfit():
-    """White, like the three after it: the game gives them their colours."""
-    ball((0, 0, 0.82), 0.17, PLAIN)
-    rod((0, 0, 0.30), (0, 0, 0.60), 0.10, PLAIN, 0.14, 10)
-    for s in (-1, 1):
-        rod((s * 0.10, 0, 0.58), (s * 0.32, 0, 0.36), 0.07, PLAIN, 0.06)
-        ball((s * 0.32, 0, 0.36), 0.065, PLAIN)
-        rod((s * 0.05, 0, 0.32), (s * 0.15, 0, 0.04), 0.08, PLAIN, 0.065)
-        ball((s * 0.15, 0, 0.06), 0.075, PLAIN)
+    """His tunic, white: the game dyes it."""
+    from gear_shapes import lathe, put
+    white, grey, dark = "ffffff", "b9b9b9", "7c7c7c"
+    parts = [lathe([(-0.40, 0.20, 0.350), (-0.30, 0.19, 0.335), (0.0, 0.14, 0.215), (0.20, 0.16, 0.262),
+                    (0.36, 0.15, 0.272), (0.43, 0.09, 0.150)], white, 12),
+             lathe([(-0.455, 0.205, 0.356), (-0.385, 0.205, 0.354)], grey, 12),
+             lathe([(0.395, 0.135, 0.185), (0.475, 0.110, 0.150)], grey, 10),
+             lathe([(-0.035, 0.155, 0.236), (0.045, 0.155, 0.236)], dark, 12)]
+    for s_ in (-1, 1):
+        parts.append(put(lathe([(-0.30, 0.135, 0.135), (-0.05, 0.120, 0.120), (0.06, 0.07, 0.07)], white, 9),
+                         (0, s_ * 0.245, 0.315), (s_ * 0.78, 0, 0)))
+        parts.append(put(lathe([(-0.325, 0.143, 0.143), (-0.265, 0.143, 0.143)], grey, 9),
+                         (0, s_ * 0.245, 0.315), (s_ * 0.78, 0, 0)))
+    for part in parts:      # it was made to look along +x; the camera stands at -y
+        put(part, (0, 0, 0.47), (0, 0, -math.pi / 2 + 0.22))
 
 
 def look_cape():

@@ -45,6 +45,10 @@ class Title:
 			hero.name = "Hero"
 			hero.setup(self)
 			add_child(hero)
+			if not Hero.gear.has("weapon"):
+				# He has nothing yet, but this is the title: lend him a sword.
+				hero.body.pretend = {"weapon": 2}
+				hero.body.dress()
 		camera = Camera3D.new()
 		camera.fov = FOV
 		camera.near = 2.0

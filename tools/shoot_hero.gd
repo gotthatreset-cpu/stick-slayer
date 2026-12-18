@@ -4,7 +4,7 @@ extends Node
 ##
 ##   godot --path . res://scenes/test/shoot_hero.tscn -- OUT.png WHAT [look=N]
 ##
-## WHAT: gear, swings, run, gestures, skills, beat (a real fight, frame by frame),
+## WHAT: gear, face (close up, all round), swings, run, gestures, skills, beat (a real fight, frame by frame),
 ## time (how long his frame takes). Never --headless; APPDATA in a folder of your own.
 
 const CELL := Vector2i(250, 300)
@@ -38,6 +38,8 @@ func _ready() -> void:
 			await _gestures(look)
 		"mirror":
 			await _mirrors()
+		"face":
+			await _faces()
 		_:
 			await _fight(args[1], look, o)
 	_save(args[0], int(o.get("columns", "8")))
@@ -131,6 +133,21 @@ func _gear(front: bool) -> void:
 			HeroMoves.guard(0.0, pose)
 			for _i in 40:
 				body.stand(pose, 0.016, Vector3(-3.0, 0.0, 0.0))
+			await _snap()
+			body.queue_free()
+
+
+func _faces() -> void:
+	var pose := HeroMoves.blank()
+	for look: int in [-1, 1]:
+		for yaw: float in [180.0, 215.0, 250.0, 300.0, 0.0, 37.0]:
+			wear(look)
+			var body := _body()
+			_look(yaw, 1.25, 10.0 if yaw > 100.0 else 38.0)
+			_camera.position.y += 0.62
+			HeroMoves.guard(0.0, pose)
+			for _i in 30:
+				body.stand(pose, 0.016, Vector3(-2.0, 0.0, 0.0))
 			await _snap()
 			body.queue_free()
 

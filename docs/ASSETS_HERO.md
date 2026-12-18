@@ -13,7 +13,7 @@ hangs from (shapes in `gear_shapes.py`, sizes in step with `HeroBody`):
 
 | file | meshes (one per bone) |
 |---|---|
-| `assets/models/hero/body.glb` | hips, chest, head, upper_arm, forearm, hand, thigh, shin, foot (white: the shader dyes him) |
+| `assets/models/hero/body.glb` | hips, chest, head, upper_arm, forearm, hand, thigh, shin, foot; and `_under` versions of chest, head, upper_arm and foot for when armour, a helmet or boots cover them |
 | `hero/hat_0..7.glb`, `hero/cape.glb` | the Stardust hats (`picture` in cosmetics.json), a white cape the game dyes |
 | `gear/weapon_N`, `helmet_N`, `gloves_N`, `boots_N`, `cape_N` | one mesh each (`boots_0` also has `left_foot`: odd socks) |
 | `gear/chest_N` | chest, upper_arm (the shoulders come with it) |
@@ -29,6 +29,20 @@ blue and gold, 5 ice, 6 dragon, 7 stars. From 5 on something glows. He is seen
 from above and behind his right shoulder, so crowns, shoulders, backs, capes
 and weapons carry the most.
 
+## Who he is
+
+A small adventurer: copper hair that will not lie down with a short tail at his
+neck (it shows under every helmet), big eyes, freckled cheeks, a purple tunic
+with a scarf, belt and pouch, brown trousers, worn shoes. His head is drawn 1.14
+times as large as it is modelled (`HeroBody.HEADY`), hats and all.
+
+In `body.glb` **plain greys and white are cloth** and take the outfit's dye;
+everything else keeps its colour. So nothing of him that is not cloth may be a
+plain grey, not even the white of his eyes. A paid outfit replaces the armour on
+his chest and legs, so that its colour is seen.
+
+The app icon (`make_app_icon.py`) is built from these same pieces.
+
 ## In the game
 
 - `HeroBody` sews body + gear + cape into ONE skinned mesh when he changes
@@ -36,7 +50,7 @@ and weapons carry the most.
   (`HeroMoves`, 31 numbers) is turned into bone transforms by hand (two-bone IK
   for limbs, a verlet chain for the cape). Two draws: him and his outline
   (`hero_outline.gdshader`, an inverted hull; TANGENT holds the welded normal).
-- `hero.gdshader`: house light, plus UV.x = dyed skin (Cosmetics outfit),
+- `hero.gdshader`: house light, plus UV.x = dyed cloth (Cosmetics outfit),
   UV.y = heats up with Heavy Hands, `halo` for skills, a sky rim light, and the
   same OUTPUT_IS_SRGB block as house.gdshader.
 - `HeroInk`: trail, flames, whirlwind, sparks, puffs and rings in one
@@ -47,7 +61,7 @@ and weapons carry the most.
 ## Pictures of him
 
 `godot --path . res://scenes/test/shoot_hero.tscn -- out.png WHAT` with WHAT one of
-`gear` (all eight sets from the road camera; `front=yes` from the front),
+`gear` (all eight sets from the road camera; `front=yes` from the front), `face`,
 `swings`, `run`, `gestures`, `mirror`, `beat` (a real fight, `taps=11` for
 tapping), a skill id or several joined by `+`, `escape`, `level`, `time`.
 

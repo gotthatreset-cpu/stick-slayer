@@ -160,3 +160,9 @@ textures/canvas_textures/default_texture_filter=2
 ; export from. iOS needs ETC2/ASTC textures regardless, so turning it on is
 ; correct and not a workaround.
 textures/vram_compression/import_etc2_astc=true
+
+; On Windows the saved shaders cost more than they save: read back from the
+; cache they took 7 s of frozen frames a launch, the worst of them when the
+; first boss came (AMD, OpenGL); built afresh, under 1 s, all at the start.
+; Measured with scenes/test/first_seen.tscn, launched twice. Phones keep theirs.
+shader_compiler/shader_cache/enabled.windows=false

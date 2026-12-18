@@ -48,59 +48,202 @@ BOTH = (-1, 1)
 
 
 # --------------------------------------------------------------------- him
-# White, and coloured by the game. A little darker underneath, which no light
-# from above would tell you.
+# An adventurer on his first day out: copper hair that will not lie down and a
+# short tail of it at his neck, a face, a belted tunic, trousers, worn shoes.
+#
+# GREY AND WHITE ARE CLOTH, which the game dyes in the colour of his outfit:
+# every colour here that is not meant to be dyed must not be a plain grey, not
+# even the white of his eyes. hero_body.gd looks for exactly that.
+#
+# The pieces called _under are what he has on beneath armour, slim enough to
+# stay inside it; head_under has only the hair that shows under a helmet.
 
-PALE, DIM = "ffffff", "e4def0"
+PALE, DIM = "ffffff", "cccccc"
+SKIN, BLUSH, HAIR, HAIR_LOW = "f6bd94", "ee9478", "e2672c", "b8481f"
+EYE, IRIS, BROW = "fff8ec", "2c2140", "8e3517"
+TROUSERS, TROUSERS_LOW = "8a6a4a", "6d5238"
+SHOE, SOLE, STRAP = "7a4a2a", "3d2818", "9a5f30"
 
 
-def body_hips():
-    ball((0, 0, 0.0), 0.118, PALE, (1.0, 1.18, 0.95))
+def lock(points, wide, colour=HAIR, flat=0.50):
+    """A lock of hair: a flat tapering ribbon with a ridge, lying along `points`
+    (in heads from the middle of his), fattest a third of the way down."""
+    path = [Vector(h(*p)) for p in points]
+    last = len(path) - 1
+    made, faces = [], []
+    for k, at in enumerate(path):
+        way = (path[min(k + 1, last)] - path[max(k - 1, 0)]).normalized()
+        out = (at - way * at.dot(way)).normalized()
+        side = way.cross(out)
+        w = wide * R * (0.80, 1.0, 0.72, 0.40, 0.0)[k if last == 4 else round(k * 4 / last)]
+        if k == last:
+            made.append(at)
+            break
+        made += [at + side * w, at + out * w * flat, at - side * w, at - out * w * flat * 0.5]
+    for k in range(last - 1):
+        for j in range(4):
+            n = (j + 1) % 4
+            faces.append((4 * k + j, 4 * k + n, 4 * k + 4 + n, 4 * k + 4 + j))
+    tip, ring = len(made) - 1, 4 * (last - 1)
+    for j in range(4):
+        faces.append((ring + j, ring + (j + 1) % 4, tip))
+    faces.append((3, 2, 1, 0))
+    return sheet_of(made, faces, colour)
 
 
-def body_chest():
-    lathe([(-0.02, 0.092, 0.108), (T * 0.35, 0.100, 0.122), (T * 0.72, 0.120, 0.168),
-           (T * 0.93, 0.112, 0.175), (T * 1.06, 0.070, 0.090)], PALE, 10)
-    rod((0, 0, T * 0.95), (0.012, 0, T + NECK - R * 0.6), BONE_R, PALE, BONE_R * 0.95, 8)
+def face():
+    ball((0, 0, 0), R, SKIN, (0.98, 0.98, 1.0), detail=3)
+    ball(h(0.30, -0.42), 0.70 * R, SKIN, (1.0, 0.98, 0.74), detail=2)      # cheeks and chin
+    for s in BOTH:
+        ball(h(-0.06, -0.12, s * 1.00), 0.24 * R, SKIN, (0.75, 0.55, 1.1), detail=1)
+        ball(h(0.850, -0.15, s * 0.40), 0.240 * R, EYE, (0.40, 0.80, 1.16), detail=2)
+        ball(h(0.935, -0.16, s * 0.36), 0.180 * R, IRIS, (0.40, 0.78, 1.12), detail=2)
+        ball(h(1.005, -0.07, s * 0.32), 0.062 * R, EYE, (0.6, 1, 1), detail=1)
+        ball(h(0.800, -0.46, s * 0.56), 0.130 * R, BLUSH, (0.40, 1.0, 0.62), detail=1)
+        rod(h(0.935, 0.235, s * 0.20), h(0.865, 0.315, s * 0.44), 0.056 * R, BROW, 0.056 * R, 5)
+        rod(h(0.865, 0.315, s * 0.44), h(0.770, 0.270, s * 0.66), 0.056 * R, BROW, 0.036 * R, 5)
+    ball(h(1.00, -0.30), 0.100 * R, SKIN, (0.9, 0.9, 0.8), detail=1)
+    smile = [h(0.955 - y * y * 0.9, -0.600 + y * y * 1.9, y) for y in (-0.24, -0.13, 0.0, 0.13, 0.24)]
+    for p, q in zip(smile, smile[1:]):
+        rod(p, q, 0.026 * R, "b4574a", sides=4)
+
+
+def tail_of_hair():
+    """Low at his neck, so that it shows whatever is on his head."""
+    ball(h(-1.00, -0.40), 0.20 * R, DIM, (0.8, 1.0, 1.0), detail=1)
+    ball(h(-1.22, -0.50), 0.27 * R, HAIR, (1.0, 0.95, 1.05), detail=1)
+    rod(h(-1.24, -0.52), h(-1.62, -0.98), 0.25 * R, HAIR, 0.15 * R, 6)
+    rod(h(-1.62, -0.98), h(-1.70, -1.36), 0.15 * R, HAIR_LOW, 0.010, 6)
+
+
+def over(side, up, back, kick, wide, colour=HAIR):
+    """A lock from the crown: it runs over his skull to the back and kicks out."""
+    lock(((0.42, 0.98, side * 0.45), (-0.10, 1.16, side * 0.75), (-0.62, 0.98 * up, side * 0.95),
+          (-1.02 * back, 0.62 * up, side * 1.05), (-1.36 * back, 0.62 * up + kick, side * 1.16)), wide, colour)
 
 
 def body_head():
-    ball((0, 0, 0), R, PALE, detail=3)
+    face()
+    dome(HAIR_LOW, 0.18, 1.05, 1.08, 12, 4)
+    ball(h(-0.24, -0.06), 0.92 * R, HAIR_LOW, (0.94, 1.05, 1.0), detail=2)
+    for side, up, back, kick, wide in ((0.0, 1.06, 1.0, 0.20, 0.40), (0.42, 1.02, 1.0, 0.10, 0.36),
+                                       (-0.42, 1.02, 1.02, 0.14, 0.36)):
+        over(side, up, back, kick, wide)
+    for s in BOTH:      # down the sides and round to his neck
+        lock(((0.36, 0.86, s * 0.62), (-0.10, 0.74, s * 0.98), (-0.48, 0.44, s * 1.08),
+              (-0.84, 0.08, s * 0.98), (-1.20, -0.02, s * 0.98)), 0.36)
+        lock(((0.28, 0.66, s * 0.82), (-0.04, 0.40, s * 1.10), (-0.34, 0.06, s * 1.12),
+              (-0.66, -0.28, s * 0.96), (-0.94, -0.46, s * 0.92)), 0.32)
+        lock(((0.40, 0.72, s * 0.78), (0.52, 0.42, s * 0.98), (0.52, 0.12, s * 1.02),
+              (0.46, -0.16, s * 1.00), (0.40, -0.40, s * 0.96)), 0.19)
+    for side, long in ((0.0, 1.0), (0.46, 0.90), (-0.46, 0.94)):     # a second layer behind
+        lock(((-0.50, 0.86, side * 0.8), (-0.86, 0.50, side * 1.1), (-1.02, 0.14, side * 1.25),
+              (-1.04, -0.22 * long, side * 1.3), (-1.18, -0.52 * long, side * 1.35)), 0.36, "cf5524")
+    # The fringe, all blown to his left, and one lock that never joined in.
+    lock(((0.10, 1.06, -0.50), (0.56, 1.00, -0.44), (0.94, 0.72, -0.26), (1.08, 0.46, 0.02), (1.10, 0.28, 0.28)), 0.32)
+    lock(((0.06, 1.10, -0.10), (0.52, 1.08, 0.02), (0.90, 0.80, 0.26), (0.98, 0.50, 0.54), (0.90, 0.26, 0.78)), 0.33)
+    lock(((0.14, 0.98, -0.70), (0.58, 0.84, -0.66), (0.86, 0.56, -0.58), (0.96, 0.34, -0.42), (1.00, 0.22, -0.22)), 0.25)
+    lock(((-0.06, 1.02, 0.10), (0.06, 1.30, 0.14), (0.02, 1.48, 0.20), (-0.14, 1.60, 0.28), (-0.36, 1.62, 0.36)), 0.20)
+    tail_of_hair()
+
+
+def body_head_under():
+    face()
+    ball(h(-0.22, -0.10), 0.92 * R, HAIR_LOW, (0.92, 1.04, 0.98), detail=2)
+    for s in BOTH:
+        lock(((0.36, 0.26, s * 0.90), (0.46, 0.08, s * 1.00), (0.48, -0.10, s * 1.02), (0.44, -0.28, s * 0.99),
+              (0.38, -0.46, s * 0.94)), 0.17)
+        lock(((-0.30, -0.02, s * 0.98), (-0.56, -0.22, s * 0.92), (-0.76, -0.44, s * 0.80),
+              (-0.92, -0.62, s * 0.74), (-1.14, -0.70, s * 0.76)), 0.27)
+    lock(((0.74, 0.40, -0.40), (0.90, 0.30, -0.28), (1.00, 0.20, -0.10), (1.04, 0.13, 0.06), (1.04, 0.07, 0.20)), 0.17)
+    tail_of_hair()
+
+
+def body_hips():
+    ball((0, 0, 0.0), 0.128, TROUSERS, (1.0, 1.16, 0.95))
+
+
+def his_neck():
+    rod((0, 0, T * 0.95), (0.012, 0, T + NECK - R * 0.6), BONE_R, SKIN, BONE_R * 0.95, 8)
+
+
+def body_chest():
+    his_neck()
+    lathe([(-T * 0.40, 0.212, 0.236), (-T * 0.34, 0.206, 0.230), (T * 0.10, 0.142, 0.168),
+           (T * 0.45, 0.158, 0.196, 0.008), (T * 0.78, 0.168, 0.220, 0.006), (T * 0.96, 0.140, 0.204),
+           (T * 1.05, 0.086, 0.120)], PALE, 12)
+    lathe([(-T * 0.46, 0.214, 0.238), (-T * 0.36, 0.216, 0.240)], DIM, 12)                  # the hem
+    lathe([(T * 0.98, 0.146, 0.170), (T * 1.10, 0.138, 0.150), (T * 1.17, 0.100, 0.108)], DIM, 10)  # a scarf
+    ball((0.130, -0.050, T * 0.99), 0.056, DIM, detail=1)
+    rod((0.138, -0.060, T * 0.98), (0.188, -0.100, T * 0.70), 0.046, DIM, 0.062, 5)
+    lathe([(T * 0.06, 0.158, 0.184), (T * 0.20, 0.158, 0.184)], STRAP, 12)                 # a belt
+    block((0.160, 0, T * 0.13), (0.040, 0.090, 0.090), GOLD)
+    block((-0.060, 0.196, T * 0.06), (0.110, 0.070, 0.110), STRAP)                         # and a pouch
+    block((-0.060, 0.214, T * 0.115), (0.116, 0.052, 0.040), SHOE)
+    for x, way in ((0.176, 1), (-0.168, -1)):                                              # its strap
+        rod((x * 0.96, -0.150, T * 0.94), (x * 0.90, 0.120, T * 0.22), 0.026, STRAP, sides=5)
+
+
+def body_chest_under():
+    his_neck()
+    lathe([(-0.02, 0.092, 0.108), (T * 0.35, 0.100, 0.122), (T * 0.72, 0.120, 0.168),
+           (T * 0.93, 0.112, 0.175), (T * 1.06, 0.070, 0.090)], PALE, 10)
 
 
 def body_upper_arm():
+    ball((0, 0, 0), BONE_R * 1.10, SKIN)
+    rod((0, 0, 0), (0, 0, -UPPER_ARM), BONE_R, SKIN, BONE_R * 0.95, 8)
+    lathe([(-0.205, 0.122, 0.122), (-0.175, 0.126, 0.126), (-0.04, 0.112, 0.112), (0.045, 0.098, 0.098),
+           (0.095, 0.050, 0.050)], PALE, 9)
+    lathe([(-0.216, 0.130, 0.130), (-0.180, 0.132, 0.132)], DIM, 9)
+
+
+def body_upper_arm_under():
     ball((0, 0, 0), BONE_R * 1.22, PALE)
     rod((0, 0, 0), (0, 0, -UPPER_ARM), BONE_R, PALE, BONE_R * 0.95, 8)
 
 
 def body_forearm():
-    ball((0, 0, 0), JOINT_R * 0.97, PALE)
-    rod((0, 0, 0), (0, 0, -FOREARM), BONE_R * 0.95, PALE, BONE_R, 8)
+    ball((0, 0, 0), JOINT_R * 0.97, SKIN)
+    rod((0, 0, 0), (0, 0, -FOREARM), BONE_R * 0.95, SKIN, BONE_R, 8)
+    lathe([(-FOREARM * 0.88, 0.092, 0.092), (-FOREARM * 0.44, 0.098, 0.098)], STRAP, 8)    # a bracer
+    for z in (0.50, 0.80):
+        lathe([(-FOREARM * z - 0.014, 0.100, 0.100), (-FOREARM * z + 0.014, 0.100, 0.100)], SHOE, 8)
 
 
 def body_hand():
-    ball((0, 0, 0), F, PALE, (1.0, 0.94, 1.0))
+    ball((0, 0, 0), F, SKIN, (1.0, 0.94, 1.0))
+    ball((0.070, 0.070, 0.010), 0.046, SKIN, (1.0, 0.8, 1.25), detail=1)                   # a thumb
 
 
 def body_thigh():
-    ball((0, 0, 0), BONE_R * 1.15, PALE)
-    rod((0, 0, 0), (0, 0, -THIGH), BONE_R * 1.06, PALE, BONE_R, 8)
+    ball((0, 0, 0), 0.104, TROUSERS)
+    rod((0, 0, 0), (0, 0, -THIGH), 0.104, TROUSERS, 0.098, 8)
 
 
 def body_shin():
-    ball((0, 0, 0), JOINT_R, PALE)
-    rod((0, 0, 0), (0, 0, -SHIN), BONE_R, PALE, BONE_R * 0.95, 8)
+    ball((0, 0, 0), 0.098, TROUSERS)
+    rod((0, 0, 0), (0, 0, -SHIN * 0.72), 0.096, TROUSERS, 0.090, 8)
+    rod((0, 0, -SHIN * 0.60), (0, 0, -SHIN), 0.074, TROUSERS_LOW, 0.074, 8)
 
 
 def body_foot():
-    ball((-0.005, 0, -0.015), 0.084, PALE)
-    ball((TOE * 1.05, 0, -0.022), 0.082, PALE, (1.25, 1.05, 0.95))
-    rod((0, 0, -0.012), (TOE, 0, -0.022), 0.084, DIM, 0.080, 8)
+    """His own shoes."""
+    shoe(SHOE, SOLE, 0.15, 1.02, STRAP)
+    lathe([(0.030, 0.112, 0.112), (0.066, 0.114, 0.114)], STRAP, 9)
+    block((0.020, -0.112, 0.048), (0.05, 0.03, 0.05), GOLD)
 
 
-BODY = {"hips": body_hips, "chest": body_chest, "head": body_head, "upper_arm": body_upper_arm,
-        "forearm": body_forearm, "hand": body_hand, "thigh": body_thigh, "shin": body_shin,
-        "foot": body_foot}
+def body_foot_under():
+    ball((-0.005, 0, -0.015), 0.084, SKIN)
+    ball((TOE * 1.05, 0, -0.022), 0.082, SKIN, (1.25, 1.05, 0.95))
+    rod((0, 0, -0.012), (TOE, 0, -0.022), 0.084, SKIN, 0.080, 8)
+
+
+BODY = {"hips": body_hips, "chest": body_chest, "chest_under": body_chest_under, "head": body_head,
+        "head_under": body_head_under, "upper_arm": body_upper_arm,
+        "upper_arm_under": body_upper_arm_under, "forearm": body_forearm, "hand": body_hand,
+        "thigh": body_thigh, "shin": body_shin, "foot": body_foot, "foot_under": body_foot_under}
 
 
 # ------------------------------------------------------------------ weapons

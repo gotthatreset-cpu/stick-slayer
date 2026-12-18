@@ -170,7 +170,9 @@ func _free() -> Figure:
 ## How far up it has gone by itself: fast, then hardly.
 static func _risen(one: Figure) -> float:
 	var t := one.born / one.life
-	if one.kind == "gold" or one.kind == "dust":
+	if one.kind == "gold":  # Less than a blow rises, so that it never catches one up.
+		return 22.0 * (1.0 - (1.0 - t) * (1.0 - t))
+	if one.kind == "dust":
 		return 64.0 * (1.0 - (1.0 - t) * (1.0 - t))
 	return 74.0 * (1.0 - pow(1.0 - minf(t, 1.0), 2.4))
 
@@ -216,7 +218,8 @@ func _paint_one(one: Figure, batch: FxBatch, camera: Camera3D, room: Rect2) -> v
 	# camera is under it and to the left, and nothing may hide him.
 	at.x += (_risen(one) + one.push) * 0.42 * scale
 	if one.kind == "gold":
-		at += Vector2(-26.0, -6.0) * scale
+		# Under the blow that earned it and beside it, never over it.
+		at += Vector2(74.0, 40.0) * scale
 	elif one.kind == "dust":
 		at += Vector2(-86.0, -34.0) * scale
 	if one.lane >= 0:

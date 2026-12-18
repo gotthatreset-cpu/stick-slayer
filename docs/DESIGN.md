@@ -1,7 +1,7 @@
 # Stick Slayer - how it is put together
 
-An incremental game in the manner of the side-scrolling clicker RPGs: a stick
-man runs along a road by himself, meets monsters, hits them; you tap to hit
+An incremental game in the manner of the side-scrolling clicker RPGs: a small
+adventurer runs along a road by himself, meets monsters, hits them; you tap to hit
 harder. Godot 4.7.2, GDScript, phone (upright) and PC (wide). The fight is 3D,
 seen from above at an angle; everything else is flat on top of it.
 

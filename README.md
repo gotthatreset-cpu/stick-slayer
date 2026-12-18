@@ -1,6 +1,6 @@
 # Stick Slayer
 
-A stick man runs down a road full of monsters and hits them. You tap to hit
+A small adventurer runs down a road full of monsters and hits them. You tap to hit
 harder, spend the gold on gear and the levels on a tree of skills, and come back
 stronger for the boss that got away.
 
