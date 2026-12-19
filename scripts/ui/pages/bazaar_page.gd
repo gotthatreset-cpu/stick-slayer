@@ -139,7 +139,7 @@ class Good:
 		var working := float(Hero.potions.get(id, 0.0)) > 0.0 or (id == "chests" and Hero.chest_party > 0)
 		var room := face(UiTheme.PANEL_RAISED if ready else UiTheme.PANEL.lightened(0.03),
 			UiTheme.GOOD if working else UiTheme.PANEL_RAISED.lerp(accent, 0.8 if ready else 0.3),
-			Color("#1d1440"))
+			Color("#201819"))
 		var down := room.position.y
 		PageArt.plate(self, TreeIcons.of(ICONS.get(id, "gold_potion")), Rect2(10.0, 13.0 + down, 60.0, 60.0), accent)
 		var across := size.x - 80.0 - 110.0

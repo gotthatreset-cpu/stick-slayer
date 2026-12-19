@@ -10,7 +10,7 @@ from mathutils import Vector  # type: ignore
 
 from monster_shapes import (
     GOLD, INK, STEEL, TOOTH, WHITE, Face, Paint, box, cap, crown, crystal, curve, fluff, hoop,
-    leaf, lit, lump, make, metal, moved, only, piece, rng, rock, rod, rot, slab, snake, spike, turned)
+    leaf, lit, lump, make, metal, moved, only, piece, rng, rock, rod, rot, skull, slab, snake, spike, turned)
 
 BARK = ("4e3524", "6b4a30", "8a6340", "a67c52")
 LEAVES = ("3f7a2c", "57993a", "74b848", "95d45c")
@@ -89,7 +89,7 @@ def elite_crown():
 # -------------------------------------------------------------------- meadow
 
 def slime():
-    """A pudding that set crooked, with a seedling on it and one tooth."""
+    """What is left of a grave when the rain has been at it."""
     skin = ("3f9a34", "5cbd45", "82d95a", "b4f083")
     lean = lambda z: (0.10 * math.sin(z * 2.6), 0.07 * z)
     turned(((0.0, 0.50), (0.06, 0.55), (0.17, 0.49), (0.34, 0.47), (0.52, 0.43), (0.66, 0.33),
@@ -102,11 +102,15 @@ def slime():
     for x, y, z, r in ((0.40, -0.14, 0.44, 0.06), (0.33, -0.28, 0.15, 0.05), (-0.36, 0.0, 0.50, 0.05),
                        (0.36, 0.12, 0.62, 0.045), (0.10, 0.30, 0.66, 0.06)):
         lump((x, y, z), r, lit("d6ffa6", 0.3), 0, 1)
-    with piece("sprout", (0.09, 0.05, 0.76), move="swing", axis="roll", amp=13, speed=1.3):
-        snake([(0.09, 0.05, 0.74), (0.08, 0.05, 0.88), (0.10, 0.04, 0.98)], [0.035, 0.022],
-              ("5d8a2c", "7aa83a"), 5)
-        leaf((0.10, 0.04, 0.96), (0.44, -0.08, 1.07), 0.23, ("4c9a2a", "8fdc4a"), curl=0.07)
-        leaf((0.10, 0.04, 0.96), (-0.24, -0.02, 1.13), 0.20, ("3f8a26", "7fcf42"), curl=0.07)
+    # Somebody it has not finished with.
+    with piece("sprout", (0.09, 0.05, 0.70), move="swing", axis="roll", amp=7, speed=0.8):
+        bone = ("8f8674", "c4b89e", "e6dcc4")
+        snake([(0.06, 0.06, 0.62), (0.16, 0.04, 0.90), (0.24, 0.0, 1.06)], [0.045, 0.036, 0.04], bone, 6, 2)
+        for k in range(4):
+            snake([(0.24, 0.0, 1.06), (0.20 + k * 0.06, -0.06, 1.16), (0.16 + k * 0.09, -0.14, 1.20 - 0.02 * k)],
+                  [0.022, 0.018, 0.012], bone, 4, 1)
+        rod((-0.20, 0.16, 0.60), (-0.30, 0.20, 0.92), 0.035, bone)
+        lump((-0.31, 0.20, 0.94), 0.06, bone, 0.1, 0)
     return {"fall": "flat"}
 
 
@@ -296,8 +300,7 @@ def shroomer():
                (0.47, 0.0, 1.04)]
         turned(((0.56, 0.50), (0.60, 0.56), (0.68, 0.52), (0.80, 0.39), (0.94, 0.27)), cap_red,
                sides=12, lean=lambda z: (max(z - 0.75, 0) * 0.25, 0.03), rough=0.05, wavy=0.05)
-        snake(tip[2:], [0.26, 0.17, 0.10, 0.05], cap_red, 8, 2)
-        lump((0.49, -0.01, 0.99), 0.075, spot, 0.03, 1)
+        turned(((0.93, 0.27), (1.02, 0.15), (1.06, 0.02)), cap_red, (0.05, 0.04, 0), 10, rough=0.06)
         dome = Face((0, 0.02, 0.56), (0.55, 0.55, 0.44), spot, 22)
         for u, v, r in ((-0.22, 0.02, 0.095), (0.12, 0.10, 0.12), (0.46, 0.0, 0.10), (0.80, 0.08, 0.11),
                         (-0.62, 0.06, 0.09), (1.25, 0.04, 0.10), (1.75, 0.06, 0.11)):
@@ -716,31 +719,18 @@ def dust_drake():
 # ------------------------------------------------------------------ snowline
 
 def snow_puff():
-    """A snowball somebody's grandmother has taken pity on."""
-    ice = ("9ccdf0", "c8e6fa")
-    fluff((0, 0, 0.46), (0.44, 0.42, 0.42), SNOW, 38, 0.24, 0.26, 0.2, bare=lambda w: w.y < -0.55 and w.z < 0.7)
-    face = Face((0, 0, 0.46), (0.44, 0.43, 0.42), SNOW[:2], 10)
-    face.oval(0, 0.0, 0.31, 0.24, ("8fc4ea", "a9d6f5"), 0.02, 12)
-    for s in (-1, 1):
-        face.eye(s * 0.15, 0.05, 0.125, s, "2b5fb8", ("6ea8d9", "8fc4ea"), 16, 0.26)
-        lump((s * 0.20, -0.16, 0.06), (0.14, 0.20, 0.08), ice, 0.05, 1)
-    face.smirk(0, -0.09, 0.12, 0.01, 0.0, 0.02, glad=-0.8)
-    with only("calm", "blink"):
-        for x in (-0.07, 0.07):
-            face.tooth(x, -0.11, 0.035, 0.09, 0.02, 0, ICE)
-    face.cry(0, -0.12, 0.085, 0.065)
-    # The scarf, and the hat.
-    knit, trim = ("b8283c", "dc4152", "f2707a"), ("fff3e0", "ffffff")
-    hoop((0, 0, 0.17), 0.40, 0.085, Paint(knit, by="any"), rot(-4), 14, flat=0.9)
-    with piece("scarf", (0.34, -0.22, 0.20), move="swing", axis="turn", amp=16, speed=1.6):
-        for k in range(4):
-            box((0.40 + k * 0.10, -0.24 + k * 0.05, 0.18 - k * 0.015), (0.115, 0.05, 0.17), Paint(knit[1] if k % 2 else trim[0]), rot(8, 0, 26))
-    with piece("hat", (0.03, 0.03, 0.80), move="swing", axis="roll", amp=6, speed=1.2):
-        turned(((0.74, 0.31), (0.80, 0.335), (0.86, 0.31)), Paint(trim, by="any"), (0.02, 0.03, 0), 12, rough=0.05)
-        turned(((0.84, 0.29), (0.96, 0.27), (1.08, 0.17), (1.14, 0.05)), knit, (0.02, 0.03, 0), 12, rough=0.03, picks=(0, 2, 1),
-               lean=lambda z: ((z - 0.84) * 0.3, 0))
-        fluff((0.12, 0.03, 1.20), 0.09, trim, 10, 0.4, 0.4, 0, detail=1)
-    return {"fall": "side"}
+    """The last one who went up there. The ice kept only what it wanted."""
+    ice = ("6fb0d0", "9cd0e8", "d0ecf8")
+    skull((0, 0, 0.56), 0.42, "8af6ff")
+    for k, (x, y, tall, lean) in enumerate(((0, 0.16, 0.62, 0.02), (-0.24, 0.10, 0.44, -0.20), (0.25, 0.12, 0.50, 0.22),
+                                            (-0.14, 0.34, 0.40, -0.10), (0.16, 0.36, 0.36, 0.12))):
+        crystal((x, y, 0.86 - abs(x) * 0.5), (x + lean, y + 0.10, 0.90 + tall * 0.8), 0.085, ice, 5, 0.6)
+    for k in range(7):
+        a = k * math.tau / 7 + 0.3
+        crystal((math.cos(a) * 0.18, math.sin(a) * 0.18 + 0.04, 0.10), (math.cos(a) * 0.50, math.sin(a) * 0.46 + 0.04, 0.05 + 0.10 * (k % 2)),
+                0.085, ice, 5, 0.5)
+    lump((0, 0.04, 0.10), (0.34, 0.32, 0.12), SNOW, 0.10, 1)
+    return {"fall": "side", "top": (0.0, 0.10, 1.0)}
 
 
 def ice_imp():

@@ -55,7 +55,7 @@ const SOUNDS: Dictionary = {
 	"thunder": [0.35, 0.10, 4000, 1, 2], "wind_gust": [0.40, 0.10, 4000, 1, 1],
 }
 ## Those that go on until they are told to stop. AudioManager has a player each.
-const LOOPS: Array[String] = ["wind_light", "wind_heavy", "birds", "rain", "storm_loop"]
+const LOOPS: Array[String] = ["wind_light", "wind_heavy", "night_loop", "rain", "storm_loop"]
 
 ## Names the previous game's screens still ask by.
 const ALSO: Dictionary = {

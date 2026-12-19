@@ -19,7 +19,35 @@ from mathutils.geometry import delaunay_2d_cdt  # type: ignore
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import make_boulder as boulder  # noqa: E402
-from make_app_icon import flat_colour, light  # noqa: E402
+
+
+def linear(colour):
+    rgb = [int(colour[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    return tuple(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb) + (1.0,)
+
+
+def flat_colour(name, colour, rough=0.8, glow=0.0):
+    made = bpy.data.materials.new(name)
+    made.use_nodes = True
+    node = made.node_tree.nodes["Principled BSDF"]
+    node.inputs["Base Color"].default_value = linear(colour)
+    node.inputs["Roughness"].default_value = rough
+    if glow:
+        node.inputs["Emission Color"].default_value = linear(colour)
+        node.inputs["Emission Strength"].default_value = glow
+    return made
+
+
+def light(name, kind, energy, colour, way, size):
+    data = bpy.data.lights.new(name, type=kind)
+    data.energy, data.color = energy, colour
+    if kind == "SUN":
+        data.angle = size
+    obj = bpy.data.objects.new(name, data)
+    obj.rotation_mode = "QUATERNION"
+    obj.rotation_quaternion = (-Vector(way)).to_track_quat("-Z", "Y")
+    bpy.context.collection.objects.link(obj)
+
 
 # Each letter: how wide it is, its outline, and the holes in it. One unit tall.
 LETTERS = {
@@ -141,7 +169,7 @@ def turf(left, right, top, rng):
     mesh = bpy.data.meshes.new("turf")
     mesh.from_pydata(verts, [], faces)
     mesh.update()
-    for tone in shades("turf", "7cc04a", (0.80, 1.0, 1.18)):
+    for tone in shades("turf", "4a4a38", (0.80, 1.0, 1.18)):
         mesh.materials.append(tone)
     for face in mesh.polygons:
         face.material_index = rng.randrange(3)
@@ -195,10 +223,10 @@ def sword(base, tip, wide, rng):
     base, tip = Vector((base[0], 0.0, base[1])), Vector((tip[0], 0.0, tip[1]))
     along = (tip - base).normalized()
     side = Vector((-along.z, 0, along.x))
-    steel = shades("steel", "e8eef8", (0.80, 1.0, 1.10))
-    edge = flat_colour("edge", "f8fbff", 0.3)
-    guard = shades("guard", "f0b93a", (0.9, 1.0, 1.1))
-    grip = flat_colour("grip", "6b3fa0", 0.7)
+    steel = shades("steel", "a8acb4", (0.80, 1.0, 1.10))
+    edge = flat_colour("edge", "e0d8c8", 0.3)
+    guard = shades("guard", "8a6a34", (0.9, 1.0, 1.1))
+    grip = flat_colour("grip", "3c1a1c", 0.7)
     long = (tip - base).length
     verts, faces, paint = [], [], []
     point = base + along * (long - wide * 1.8)
@@ -253,17 +281,17 @@ def main() -> int:
     out, width = args[0], int(args[1]) if len(args) > 1 else 1200
     boulder.clear_scene()
     rng = random.Random(4)
-    word("STICK", 2.9, 1.30, 0.84, 0.10, shades("him", "b07cff", (0.88, 1.0, 1.12)),
-         flat_colour("him side", "5a2ea8"), rng)
-    word("SLAYER", 2.9, 0.0, 1.12, 0.09, shades("gold", "ffc648", (0.90, 1.0, 1.10)),
-         flat_colour("gold side", "b06a1c"), rng)
+    word("STICK", 2.9, 1.30, 0.84, 0.10, shades("him", "cfc3a8", (0.88, 1.0, 1.12)),
+         flat_colour("him side", "4c4236"), rng)
+    word("SLAYER", 2.9, 0.0, 1.12, 0.09, shades("gold", "a01c20", (0.90, 1.0, 1.10)),
+         flat_colour("gold side", "3c080c"), rng)
     half = wide("SLAYER", 1.12, 0.09) / 2
     # Through the big word from lower left to upper right, behind the letters.
     sword((2.9 - half - 0.55, 0.36), (2.9 + half + 0.75, 1.05), 0.21, rng)
     bpy.data.objects["blade"].location.y = 0.16
 
-    light("key", "SUN", 3.6, (1.0, 0.94, 0.86), (-0.75, -0.9, 0.95), 0.05)
-    light("fill", "SUN", 1.0, (0.74, 0.66, 1.0), (0.7, -1.0, 0.1), 0.6)
+    light("key", "SUN", 3.6, (1.0, 0.86, 0.72), (-0.75, -0.9, 0.95), 0.05)
+    light("fill", "SUN", 1.0, (1.0, 0.42, 0.34), (0.7, -1.0, 0.1), 0.6)
     world = bpy.data.worlds.new("dusk")
     world.use_nodes = True
     world.node_tree.nodes["Background"].inputs[0].default_value = (0.60, 0.50, 0.66, 1.0)

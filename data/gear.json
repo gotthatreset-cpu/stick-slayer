@@ -2,14 +2,14 @@
 	"_comment": ["Eight slots. names go up with the rank of the piece; look is the index, for the pictures.",
 		"amount is the range a bonus is rolled from; it ADDS to Hero.stat(id)."],
 	"slots": [
-		{"id": "weapon", "name": "Weapon", "names": ["Stick", "Bent Sword", "Iron Sword", "Long Blade", "War Axe", "Moon Sabre", "Dragon Fang", "Star Cleaver"], "bonuses": ["damage", "crit_damage", "boss_damage"]},
-		{"id": "helmet", "name": "Helmet", "names": ["Cooking Pot", "Leather Cap", "Iron Helm", "Horned Helm", "Knight's Visor", "Frost Crown", "Dragon Skull", "Halo Helm"], "bonuses": ["mana_max", "xp", "crit_chance"]},
-		{"id": "chest", "name": "Chest", "names": ["Old Shirt", "Leather Vest", "Chain Mail", "Iron Plate", "Knight's Plate", "Frost Plate", "Dragon Scale", "Star Plate"], "bonuses": ["energy_max", "damage", "boss_damage"]},
-		{"id": "gloves", "name": "Gloves", "names": ["Mittens", "Work Gloves", "Iron Fists", "Spiked Fists", "Gauntlets", "Frost Grips", "Dragon Claws", "Star Hands"], "bonuses": ["click", "haste", "crit_chance"]},
-		{"id": "legs", "name": "Legs", "names": ["Patched Trousers", "Leather Trousers", "Chain Skirt", "Iron Greaves", "Knight's Greaves", "Frost Greaves", "Dragon Legs", "Star Greaves"], "bonuses": ["energy_hit", "damage", "elite_gold"]},
-		{"id": "boots", "name": "Boots", "names": ["Odd Socks", "Sandals", "Leather Boots", "Iron Boots", "Winged Boots", "Frost Walkers", "Dragon Treads", "Star Striders"], "bonuses": ["run_speed", "haste", "treasure_chance"]},
-		{"id": "ring", "name": "Ring", "names": ["Curtain Ring", "Copper Ring", "Silver Ring", "Gold Ring", "Ruby Ring", "Moon Ring", "Dragon Eye", "Star Ring"], "bonuses": ["gold", "mana_regen", "treasure_gold"]},
-		{"id": "cape", "name": "Cape", "names": ["Bath Towel", "Wool Cloak", "Travel Cloak", "Red Cape", "Royal Cape", "Night Cape", "Dragon Wing", "Star Mantle"], "bonuses": ["gold", "boss_time", "xp"]}
+		{"id": "weapon", "name": "Weapon", "names": ["Charred Branch", "Notched Blade", "Grave Iron", "Long Blade", "Headsman's Axe", "Blood Moon Sabre", "Wyrm Fang", "Black Star Cleaver"], "bonuses": ["damage", "crit_damage", "boss_damage"]},
+		{"id": "helmet", "name": "Helmet", "names": ["Rusted Pot", "Leather Hood", "Gravedigger's Helm", "Horned Helm", "Black Visor", "Crown of Frost", "Wyrm Skull", "Broken Halo"], "bonuses": ["mana_max", "xp", "crit_chance"]},
+		{"id": "chest", "name": "Chest", "names": ["Burial Shirt", "Cured Hide", "Rusted Mail", "Black Plate", "Fallen Knight's Plate", "Rimebound Plate", "Wyrmscale", "Voidstar Plate"], "bonuses": ["energy_max", "damage", "boss_damage"]},
+		{"id": "gloves", "name": "Gloves", "names": ["Ragged Wraps", "Gravedigger's Gloves", "Iron Fists", "Spiked Fists", "Black Gauntlets", "Rime Grips", "Wyrm Claws", "Voidstar Hands"], "bonuses": ["click", "haste", "crit_chance"]},
+		{"id": "legs", "name": "Legs", "names": ["Torn Trousers", "Hide Trousers", "Rusted Mail Skirt", "Black Greaves", "Fallen Knight's Greaves", "Rime Greaves", "Wyrm Legs", "Voidstar Greaves"], "bonuses": ["energy_hit", "damage", "elite_gold"]},
+		{"id": "boots", "name": "Boots", "names": ["Foot Wraps", "Pilgrim's Sandals", "Dead Man's Boots", "Iron Boots", "Raven Boots", "Rime Walkers", "Wyrm Treads", "Voidstar Striders"], "bonuses": ["run_speed", "haste", "treasure_chance"]},
+		{"id": "ring", "name": "Ring", "names": ["Coffin Ring", "Tarnished Ring", "Silver Ring", "Stolen Ring", "Blood Ruby", "Black Moon Ring", "Wyrm's Eye", "Voidstar Ring"], "bonuses": ["gold", "mana_regen", "treasure_gold"]},
+		{"id": "cape", "name": "Cape", "names": ["Burial Shroud", "Beggar's Cloak", "Hunter's Cloak", "Blood Cape", "Tyrant's Cape", "Night Cape", "Wyrm Wing", "Voidstar Mantle"], "bonuses": ["gold", "boss_time", "xp"]}
 	],
 	"bonuses": [
 		{"id": "damage", "label": "damage", "amount": [0.10, 0.30], "step": 0.01, "show": "percent"},
@@ -23,7 +23,7 @@
 		{"id": "run_speed", "label": "running speed", "amount": [0.05, 0.20], "step": 0.01, "show": "percent"},
 		{"id": "treasure_chance", "label": "chest chance", "amount": [0.005, 0.015], "step": 0.005, "show": "percent"},
 		{"id": "treasure_gold", "label": "chest gold", "amount": [0.2, 0.8], "step": 0.05, "show": "percent"},
-		{"id": "elite_gold", "label": "big monster gold", "amount": [0.2, 0.8], "step": 0.05, "show": "percent"},
+		{"id": "elite_gold", "label": "dread monster gold", "amount": [0.2, 0.8], "step": 0.05, "show": "percent"},
 		{"id": "energy_max", "label": "energy", "amount": [5, 20], "step": 1, "show": "number"},
 		{"id": "energy_hit", "label": "energy per hit", "amount": [0.2, 0.6], "step": 0.1, "show": "number"},
 		{"id": "mana_max", "label": "mana", "amount": [5, 20], "step": 1, "show": "number"},

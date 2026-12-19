@@ -81,7 +81,7 @@ class AutoCard:
 
 	func _draw() -> void:
 		var accent := UiTheme.ACCENT if _has == 1 else UiTheme.BORDER_BRIGHT
-		draw_style_box(PageArt.block(UiTheme.PANEL_RAISED.lerp(accent, 0.12), accent, Color("#1d1440")),
+		draw_style_box(PageArt.block(UiTheme.PANEL_RAISED.lerp(accent, 0.12), accent, Color("#201819")),
 			Rect2(Vector2.ZERO, size))
 		PageArt.plate(self, PageArt.skill("autopilot"), Rect2(10.0, 12.0, 58.0, 58.0), accent)
 		var across := size.x - 78.0 - 124.0
@@ -148,7 +148,7 @@ class Row:
 		var known := Hero.knows(id)
 		var colour := Color(String(data["colour"]))
 		draw_style_box(PageArt.block(UiTheme.PANEL_RAISED if known else UiTheme.PANEL.lightened(0.03),
-			UiTheme.PANEL_RAISED.lerp(colour, 0.8 if known else 0.25), Color("#1d1440")),
+			UiTheme.PANEL_RAISED.lerp(colour, 0.8 if known else 0.25), Color("#201819")),
 			Rect2(Vector2.ZERO, size))
 		PageArt.plate(self, PageArt.skill(id), Rect2(10.0, 13.0, 60.0, 60.0), colour,
 			Color.WHITE if known else Color(0.55, 0.52, 0.66))

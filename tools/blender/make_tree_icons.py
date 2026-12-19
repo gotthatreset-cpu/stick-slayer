@@ -18,7 +18,9 @@ import bpy  # type: ignore  # provided by Blender, not pip
 from mathutils import Vector  # type: ignore
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import grim  # noqa: E402
 import make_icons as icons  # noqa: E402
+import make_props as props  # noqa: E402
 import make_scatter as base  # noqa: E402
 import make_ui_icons as ui  # noqa: E402
 from make_icons import (BLUE, GOLD, PURPLE, RED, SKIN, STEEL, TILE, WHITE,  # noqa: E402
@@ -954,11 +956,13 @@ def rush():
 
 
 def eyes(x, z, r=0.085, y=-0.42, iris=INK, white=WHITE):
+    """A black hole, and a coal in it."""
+    fire = {"9cf06a": "b8ff5a"}.get(white, "ff4a1e")
     for s in (-1, 1):
-        if white:
-            ball((s * x, y + 0.05, z), r * 1.45, white, (1, 0.5, 1.1))
-        ball((s * x, y, z), r, iris, (0.9, 0.5, 1.15))
-        ball((s * x + r * 0.35, y - 0.05, z + r * 0.45), r * 0.32, WHITE)
+        ball((s * x, y + 0.05, z), r * 1.55, "0c080c", (1.1, 0.5, 0.95))
+        lit(ball((s * x, y - 0.02, z), r * 0.62, fire, (1, 0.5, 0.8)), fire, 1.6)
+        slab([(s * (x + r * 1.7), z + r * 1.5), (s * (x - r * 1.7), z + r * 0.2), (s * (x - r * 1.5), z + r * 1.1), (s * (x + r * 1.2), z + r * 2.1)][::s],
+             "0c080c", 0.05, y - 0.06)
 
 
 def g_bear():
@@ -976,8 +980,8 @@ def g_owl():
     for s in (-1, 1):
         rod((s * 0.30, 0, 0.40), (s * 0.46, 0, 0.74), 0.13, "8a6fd0", 0.01)
         ball((s * 0.22, -0.34, 0.12), 0.25, "f3ead8", (1, 0.4, 1))
-        ball((s * 0.22, -0.43, 0.12), 0.15, GOLD, (1, 0.4, 1))
-        ball((s * 0.22, -0.49, 0.12), 0.085, INK, (1, 0.5, 1))
+        ball((s * 0.22, -0.43, 0.12), 0.17, "0c080c", (1, 0.4, 1))
+        lit(ball((s * 0.22, -0.50, 0.12), 0.075, "ffb03a", (1, 0.5, 1)), "ffb03a", 1.6)
     rod((0, -0.42, 0.02), (0, -0.62, -0.16), 0.10, ORANGE, 0.01)
     for k in range(3):
         ball((-0.18 + 0.18 * k, -0.36, -0.34), 0.09, "c9b8f0", (1, 0.5, 1))
@@ -988,8 +992,8 @@ def g_magpie():
     ball((-0.02, -0.20, -0.28), 0.36, WHITE, (1.05, 0.7, 0.8))
     rod((0.20, -0.36, 0.02), (0.66, -0.44, -0.08), 0.13, "e8a030", 0.01)
     for s in (-1, 1):
-        ball((s * 0.18 - 0.02, -0.38, 0.18), 0.10, WHITE, (1, 0.5, 1))
-        ball((s * 0.18, -0.43, 0.18), 0.06, INK)
+        ball((s * 0.18 - 0.02, -0.38, 0.18), 0.10, "0c080c", (1, 0.5, 1))
+        lit(ball((s * 0.18, -0.44, 0.18), 0.045, "ff4a1e"), "ff4a1e", 1.6)
     coin((0.46, -0.36), 0.22, -0.50)
     rod((-0.30, 0.1, 0.30), (-0.62, 0.1, 0.60), 0.12, "3e6fc0", 0.02)
 
@@ -1043,7 +1047,7 @@ def g_tortoise():
     for x in (-0.46, 0.20):
         block((x, -0.10, -0.44), (0.20, 0.24, 0.22), "9cc070")
     ball((0.56, -0.22, 0.10), 0.22, "b8d888", (1.1, 0.9, 0.95))
-    ball((0.64, -0.42, 0.16), 0.05, INK)
+    lit(ball((0.64, -0.42, 0.16), 0.055, "ff4a1e"), "ff4a1e", 1.6)
     rod((0.30, -0.12, -0.12), (0.52, -0.20, 0.04), 0.12, "b8d888")
 
 
@@ -1080,8 +1084,7 @@ def g_ant():
     for s in (0, 1):
         rod((0.42, -0.10 - s * 0.1, 0.26), (0.56 + s * 0.08, -0.14, 0.60), 0.032, "7a2418")
         ball((0.56 + s * 0.08, -0.14, 0.60), 0.055, "7a2418")
-    ball((0.44, -0.25, 0.10), 0.085, WHITE)
-    ball((0.47, -0.31, 0.10), 0.05, INK)
+    lit(ball((0.47, -0.31, 0.10), 0.06, "ffd03a"), "ffd03a", 1.6)
     block((-0.24, -0.05, 0.27), (0.48, 0.40, 0.30), LIME)
 
 
@@ -1091,7 +1094,7 @@ def g_whale():
     rod((0.36, 0, 0.0), (0.64, 0, 0.30), 0.17, "3f7fd0", 0.08)
     for s in (-1, 1):
         ball((0.66 + s * 0.12, 0, 0.42), 0.17, "3f7fd0", (1.1, 0.4, 0.6))
-    ball((-0.42, -0.36, -0.02), 0.06, INK)
+    lit(ball((-0.42, -0.38, -0.02), 0.06, "8af0ff"), "8af0ff", 1.6)
     for x, h in ((-0.16, 0.0), (-0.32, -0.04), (0.0, -0.04)):
         rod((-0.16, -0.05, 0.36), (x, -0.05, 0.62 + h), 0.045, CYAN)
         ball((x, -0.05, 0.66 + h), 0.08, CYAN)
@@ -1107,7 +1110,7 @@ def g_moth():
     ball((0, -0.10, -0.04), 0.14, "8a6040", (1, 0.9, 2.6))
     ball((0, -0.14, 0.34), 0.15, "f3ead8")
     for s in (-1, 1):
-        ball((s * 0.075, -0.27, 0.36), 0.05, INK)
+        lit(ball((s * 0.075, -0.27, 0.36), 0.05, "ff4a1e"), "ff4a1e", 1.6)
 
 
 def e_flame():
@@ -1199,6 +1202,7 @@ def main() -> int:
     for index, job in enumerate(ICONS):
         if only and job.__name__ not in only:
             continue
+        props.MOOD = (lambda c: grim.text(c, tint="4a4048", share=0.40, sat=0.62, dark=0.70)) if job.__name__[:2] == "g_" else None
         job()
         if index >= ICONS.index(ember):
             # These are modelled round nothing, and as large as was handy.

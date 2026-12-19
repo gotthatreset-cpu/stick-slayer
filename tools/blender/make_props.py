@@ -39,12 +39,16 @@ PROP_TILE, PROP_METRES = (512, 320), 3.84
 CREW_TILE, CREW_METRES = (512, 384), 4.0
 PARTS = []
 MATERIALS = {}
+# Set by a script that wants every colour but what shines sent through grim.py first.
+MOOD = None
 
 WOOD, ROPE, IRON = "6b4a2c", "c2a36b", "5b6470"
 
 
 def paint(obj, colour, roughness=0.85, glow=0.0):
     """`colour` is the sRGB hex it should come out as, near enough."""
+    if MOOD and not glow:
+        colour = MOOD(colour)
     key = (colour, roughness, glow)
     if key not in MATERIALS:
         material = base._material(colour, 0.5, roughness)

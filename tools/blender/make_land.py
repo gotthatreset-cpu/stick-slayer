@@ -37,6 +37,8 @@ from mathutils import Matrix, Vector, noise  # type: ignore
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import dark_things  # noqa: E402
+import grim  # noqa: E402
 import hillside_things as old  # noqa: E402
 import land_things as new  # noqa: E402
 import make_props as props  # noqa: E402
@@ -75,13 +77,25 @@ class Soup:
         return obj
 
 
+MOOD = grim.LANDS[""]
+
+
+class Done(tuple):
+    """A colour that has been through grim.py already."""
+
+
 def colour_faces(mesh, paint):
     for attribute in list(mesh.color_attributes):
         mesh.color_attributes.remove(attribute)
     col = mesh.color_attributes.new("Col", "BYTE_COLOR", "CORNER")
     for face, (colour, glow) in zip(mesh.polygons, paint):
         face.use_smooth = False
-        rgb = tuple(int(colour[i:i + 2], 16) / 255 for i in (0, 2, 4)) if isinstance(colour, str) else colour
+        if not isinstance(colour, Done):
+            colour = grim.rgb(colour)
+            if glow <= 0.0:
+                tint, share, sat, dark = MOOD
+                colour = grim.grim(colour, tint, share, sat, dark)
+        rgb = colour
         for i in face.loop_indices:
             col.data[i].color_srgb = (*rgb, 1.0 - min(glow / 2.2, 1.0))
     mesh.color_attributes.active_color = col
@@ -464,7 +478,7 @@ def model(name, make, most, sunk=-0.03):
 def find(what):
     if callable(what):
         return what
-    for where in (new, road, old):
+    for where in (dark_things, new, road, old):
         if hasattr(where, what):
             return getattr(where, what)
     raise KeyError(what)
@@ -516,7 +530,8 @@ def fill(tile, look):
 
 
 # What shines at night, and how high up: the game lays a glow over each.
-LAMPS = {"lantern_post": (0.26, 1.53, "ffd36a"), "snowy_lantern": (0.26, 1.53, "ffc95e"), "storm_lamp": (0.42, 1.52, "ffc04a"),
+LAMPS = {"red_lantern": (0.30, 1.53, "ff5a2a"), "candles": (0.0, 0.25, "ffa03a"), "obelisk": (0.0, 1.4, "ff3a1e"), "crypt": (0.0, 1.0, "ff3a1e"),
+         "lantern_post": (0.26, 1.53, "ffd36a"), "snowy_lantern": (0.26, 1.53, "ffc95e"), "storm_lamp": (0.42, 1.52, "ffc04a"),
          "ice_lantern": (0.0, 0.95, "8ff0ff"), "lamp_mast": (0.42, 1.75, "bff4ff"), "campfire": (0.0, 0.45, "ff9a3a"),
          "shrine": (0.0, 0.50, "ffd36a"), "stone_lantern": (0.0, 0.85, "ffe08a"), "woodcutters_hut": (0.3, 0.72, "ffcf6b"),
          "sun_ring": (0.0, 0.86, "ffe9a0"), "moon_sign": (0.0, 1.78, "7ff0e0"), "brazier": (0.0, 1.1, "ff9a3a")}
@@ -577,7 +592,9 @@ def main() -> int:
         return 2
     bpy.ops.wm.read_factory_settings(use_empty=True)
     noise.seed_set(7)
+    global MOOD
     objects, name = [], args[0]
+    MOOD = grim.LANDS.get(name, grim.LANDS[""])
     if name == "common":
         kinds = COMMON
     else:

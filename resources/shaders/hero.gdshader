@@ -28,9 +28,9 @@ void fragment() {
 	// Light from the sky along the top of him, so that he never sinks into the grass.
 	vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
 	float rim = edge * edge * smoothstep(-0.2, 0.7, dot(NORMAL, up));
-	EMISSION = paint * (1.0 - COLOR.a) * 0.9 + paint * rim * 0.35 + hot * warm * 0.55;
+	EMISSION = paint * (1.0 - COLOR.a) * 0.9 + (paint + vec3(0.14, 0.13, 0.16)) * rim * 0.95 + hot * warm * 0.55;
 	// The road leads away from us and mostly shows his shaded side: lift it.
-	EMISSION += paint * 0.22;
+	EMISSION += paint * 0.42;
 	EMISSION += halo.rgb * halo.a * (0.18 + 0.9 * edge * edge);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;

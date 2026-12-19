@@ -10,7 +10,7 @@ from mathutils import Vector  # type: ignore
 
 from monster_shapes import (
     GOLD, INK, STEEL, TOOTH, Face, Paint, box, cap, crown, crystal, curve, fluff, hoop, leaf,
-    lit, lump, metal, moved, only, piece, rng, rock, rod, rot, slab, snake, spike, turned)
+    lit, lump, metal, moved, only, piece, rng, rock, rod, rot, skull, slab, snake, spike, turned)
 
 ICE = ("4fa9d8", "7cc8ec", "a9e2f8", "dcf6ff")
 BOLT = ("ffc21a", "ffe14a", "fff6b0")
@@ -108,42 +108,39 @@ def frozen_eye():
 
 
 def penguin_knight():
-    """Sworn to defend the fridge."""
-    coat, belly, beak = ("25304a", "3b4b66", "536789"), ("e8eef6", "ffffff"), ("f39a1f", "ffbe3d")
-    turned(((0.06, 0.26), (0.18, 0.36), (0.38, 0.38), (0.58, 0.31), (0.74, 0.24)), coat, sides=10)
-    lump((0, -0.10, 0.38), (0.30, 0.31, 0.31), belly, 0.03, 2)
-    with piece("head", (0, 0, 0.74), move="swing", axis="roll", amp=6, speed=1.3):
-        lump((0, -0.02, 0.88), (0.28, 0.27, 0.25), coat, 0.03, 2)
-        face = Face((0, -0.02, 0.88), (0.28, 0.27, 0.25), coat[1:], 8)
-        face.oval(-0.10, -0.01, 0.10, 0.13, belly, 0.012)
-        face.oval(0.10, -0.01, 0.10, 0.13, belly, 0.012)
+    """He fell through the ice in full armour. He got up again in spring."""
+    cloth, iron = ("1e2a36", "2c3c4a", "3c5060"), ("3c4450", "56606e", "727e8e")
+    turned(((0.02, 0.36), (0.12, 0.33), (0.34, 0.26), (0.52, 0.22)), cloth, sides=9, rough=0.09)
+    for k in range(9):
+        a = k * math.tau / 9
+        leaf((math.cos(a) * 0.30, math.sin(a) * 0.30, 0.20), (math.cos(a) * 0.40, math.sin(a) * 0.40, -0.02), 0.18, cloth,
+             (math.cos(a), math.sin(a), 0.3))
+    turned(((0.46, 0.21), (0.60, 0.29), (0.78, 0.30), (0.88, 0.15)), Paint(iron, by="any"), sides=9, rough=0.03)
+    for z in (0.56, 0.66):
+        hoop((0, 0, z), 0.29, 0.022, ("20262e", "3c4450"), None, 10, around=4)
+    with piece("head", (0, 0, 0.88), move="swing", axis="roll", amp=6, speed=0.8):
+        skull((0, -0.02, 1.06), 0.24, "7af0ff", jaw=True)
+        with moved(turn=rot(-6), about=(0, 0, 1.1)):
+            turned(((1.12, 0.275), (1.18, 0.27), (1.30, 0.20), (1.37, 0.05)), Paint(iron, by="any"), (0, 0.03, 0), 10, rough=0.03)
+            hoop((0, 0.03, 1.13), 0.28, 0.028, ("20262e", "3c4450"), None, 11, around=4)
+            spike((0, 0.03, 1.36), (0, 0.06, 1.56), 0.05, iron, 5)
         for s in (-1, 1):
-            face.eye(s * 0.115, 0.015, 0.10, s, "2b6fd0", coat[1], 22, 0.22)
-        for faces, gape in ((("calm", "blink"), 0.0), (("hurt", "dead"), 0.09)):
-            with only(*faces):
-                spike(face.p(0, -0.05, -0.03), face.p(0, -0.08 + gape * 0.4, 0.19), 0.075, beak, 5)
-                spike(face.p(0, -0.09, -0.03), face.p(0, -0.11 - gape, 0.12), 0.05, beak[:1], 5)
-        # A colander, which is nearly a helmet.
-        steel = metal(STEEL)
-        with moved(turn=rot(-9), about=(0, 0, 1.0)):
-            turned(((0.96, 0.31), (1.0, 0.325), (1.12, 0.29), (1.22, 0.17), (1.25, 0.04)), steel, (0, 0.05, 0.05), 11, rough=0.02)
-        hoop((0, 0.05, 1.035), 0.325, 0.032, metal(), None, 12, around=4)
-        for k in range(4):
-            leaf((0, 0.02 + k * 0.02, 1.20), (0, 0.18 + k * 0.10, 1.50 - k * 0.09), 0.18, ("c22b3e", "ee4a58", "ff8088"), (0.6, 0.5, 0.5), 0.04)
-    with piece("arm_near", (0.34, 0, 0.60), move="swing", axis="nod", amp=14, speed=1.2):
-        leaf((0.30, 0.02, 0.64), (0.46, -0.22, 0.36), 0.22, coat, (1, 0, 0.5))
-        rod((0.45, -0.20, 0.42), (0.46, -0.32, 0.50), 0.035, ("6b4a2c", "8a6340"))
-        box((0.46, -0.30, 0.50), (0.20, 0.05, 0.05), metal(), rot(-35))
-        crystal((0.46, -0.30, 0.50), (0.48, -0.62, 1.02), 0.065, lit(ICE[1:], 0.3, "any"), 4, 0.6)
-    with piece("arm_far", (-0.34, 0, 0.60), move="swing", axis="nod", amp=6, speed=0.9):
-        leaf((-0.30, 0.02, 0.64), (-0.42, -0.22, 0.42), 0.22, coat, (-1, 0, 0.5))
-        # A shield with a fish on it.
-        slab(((-0.21, 0.22), (0.0, 0.28), (0.21, 0.22), (0.19, -0.06), (0.0, -0.28), (-0.19, -0.06)), ("3b6fc0", "5a92e0"), (-0.36, -0.38, 0.44), rot(-6, 0, -18), 0.07)
-        with moved((-0.36, -0.46, 0.45), rot(-6, 0, -18)):
-            slab(((-0.13, 0.0), (-0.04, 0.07), (0.06, 0.02), (0.13, 0.08), (0.12, -0.07), (0.06, -0.02), (-0.04, -0.06)), metal(), (0, 0, 0), None, 0.025, (0.0, 0.0))
+            snake([(s * 0.24, 0.02, 1.20), (s * 0.40, 0.02, 1.28), (s * 0.42, -0.02, 1.46)], [0.055, 0.045, 0.008], ("4a4238", "8a7c66"), 5, 2)
     for s, name in SIDES:
-        with piece("foot_" + name, (s * 0.15, 0, 0.08), parent="", move="step", amp=0.06, phase=0.25 + s * 0.25):
-            lump((s * 0.16, -0.12, 0.05), (0.12, 0.20, 0.05), beak, 0.04, 1)
+        lump((s * 0.32, 0, 0.80), (0.14, 0.15, 0.11), iron, 0.06, 1)
+        spike((s * 0.36, 0, 0.86), (s * 0.50, 0.02, 1.00), 0.05, iron, 4)
+    with piece("arm_near", (0.34, 0, 0.76), move="swing", axis="nod", amp=14, speed=0.9):
+        snake([(0.33, 0, 0.76), (0.44, -0.10, 0.58), (0.44, -0.30, 0.54)], [0.055, 0.045, 0.06], ("8f8674", "b8ad96"), 6, 2)
+        box((0.45, -0.32, 0.56), (0.24, 0.05, 0.05), Paint(iron), rot(-35))
+        rod((0.45, -0.26, 0.48), (0.45, -0.34, 0.60), 0.03, ("2a211c", "3a2d26"))
+        crystal((0.45, -0.33, 0.58), (0.47, -0.74, 1.22), 0.075, lit(("3aa8d0", "8af0ff"), 0.7, "any"), 4, 0.7)
+    with piece("arm_far", (-0.34, 0, 0.76), move="swing", axis="nod", amp=6, speed=0.7):
+        snake([(-0.33, 0, 0.76), (-0.42, -0.12, 0.60), (-0.38, -0.28, 0.52)], [0.055, 0.045, 0.05], ("8f8674", "b8ad96"), 6, 2)
+        slab(((-0.23, 0.26), (0.0, 0.32), (0.23, 0.26), (0.20, -0.08), (0.0, -0.36), (-0.20, -0.08)), ("2c3a48", "44586a"), (-0.38, -0.38, 0.50), rot(-6, 0, -18), 0.07)
+        with moved((-0.38, -0.47, 0.50), rot(-6, 0, -18)):
+            slab(((-0.03, 0.20), (0.03, 0.20), (0.03, -0.24), (-0.03, -0.24)), ("8a94a0",), (0, 0, 0), None, 0.02)
+            slab(((-0.14, 0.10), (0.14, 0.10), (0.14, 0.04), (-0.14, 0.04)), ("8a94a0",), (0, 0, 0), None, 0.02)
+    return {"fall": "back"}
 
 
 def glacier_worm():

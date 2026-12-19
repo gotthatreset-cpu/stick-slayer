@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ogg  # noqa: E402
 
 AUDIO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "audio")
-LOOPS = ("storm_loop", "wind_", "birds", "rain", "music_")
+LOOPS = ("storm_loop", "wind_", "night_loop", "rain", "music_")
 
 
 def db(x):

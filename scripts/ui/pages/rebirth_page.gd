@@ -134,14 +134,14 @@ class Head:
 
 	func _draw() -> void:
 		var accent := Color("#ffce4a") if page.higher else Color("#ff8a3c")
-		draw_style_box(PageArt.block(UiTheme.PANEL_RAISED.lerp(accent, 0.14), accent, Color("#1d1440")),
+		draw_style_box(PageArt.block(UiTheme.PANEL_RAISED.lerp(accent, 0.14), accent, Color("#201819")),
 			Rect2(Vector2.ZERO, size))
 		TreeIcons.paint(self, "sun" if page.higher else "ember", Rect2(10.0, 6.0, 64.0, 64.0))
 		var has := str(Hero.suns) if page.higher else Num.format(Hero.embers)
 		var wide := PageArt.line(self, has, Rect2(80.0, 8.0, 150.0, 34.0), 30, accent.lightened(0.3))
 		PageArt.line(self, "Suns" if page.higher else "Embers", Rect2(90.0 + wide, 12.0, 120.0, 28.0), 19, UiTheme.TEXT)
 		PageArt.lines(self, ("Let go of Embers and guardians too, and the elders help him for ever." if page.higher
-			else "Back to the first world, without crowns and gear, but with friends for what is to come."),
+			else "Back to the first world, without crowns and gear, but not alone any more."),
 			Rect2(80.0, 42.0, size.x - 92.0, 42.0), 14, UiTheme.TEXT_DIM)
 		draw_rect(Rect2(14.0, 92.0, size.x - 28.0, 2.0), Color(accent, 0.35))
 		var across := size.x - 168.0
@@ -236,7 +236,7 @@ class Card:
 		var level := Hero.spirit_level(id)
 		var colour := Color(String(data["colour"]))
 		draw_style_box(PageArt.block(UiTheme.PANEL_RAISED if level > 0 else UiTheme.PANEL.lightened(0.03),
-			UiTheme.PANEL_RAISED.lerp(colour, 0.85 if level > 0 else 0.30), Color("#1d1440")),
+			UiTheme.PANEL_RAISED.lerp(colour, 0.85 if level > 0 else 0.30), Color("#201819")),
 			Rect2(Vector2.ZERO, size))
 		if _glow > 0.0:
 			draw_style_box(PageArt.flat(Color(colour, 0.4 * _glow), 14.0), Rect2(Vector2.ZERO, size))

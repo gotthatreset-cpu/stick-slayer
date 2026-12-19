@@ -42,7 +42,7 @@ func _ready() -> void:
 	sun.rotation_degrees = SUN
 	sun.light_energy = 1.1
 	sun.shadow_opacity = 0.5
-	sun.light_color = Color("#fff1d6")
+	sun.light_color = Color("#ffd0a0")
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = 20.0
@@ -51,7 +51,7 @@ func _ready() -> void:
 	air.environment = Environment.new()
 	air.environment.background_mode = Environment.BG_COLOR
 	air.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	air.environment.ambient_light_color = Color("#b9cfe6")
+	air.environment.ambient_light_color = Color("#8088a0")
 	air.environment.ambient_light_energy = 0.6
 	_view.add_child(air)
 	_plinth()
@@ -103,10 +103,10 @@ func _dress() -> void:
 ## A round of the road, for him to stand on.
 func _plinth() -> void:
 	var stone := StandardMaterial3D.new()
-	stone.albedo_color = Color("#6a5896")
+	stone.albedo_color = Color("#5d4f51")
 	stone.roughness = 1.0
 	var grass := stone.duplicate() as StandardMaterial3D
-	grass.albedo_color = Color("#5c8f3a")
+	grass.albedo_color = Color("#3c4230")
 	for one: Array in [[0.98, 0.16, -0.14, stone], [0.90, 0.07, -0.035, grass]]:
 		var disc := CylinderMesh.new()
 		disc.top_radius = one[0]
@@ -213,8 +213,8 @@ func _sky() -> void:
 	paint.vertex_color_use_as_albedo = true
 	paint.vertex_color_is_srgb = true
 	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var top := Color("#4a6fc0")
-	var low := Color("#c9b6ee")
+	var top := Color("#181418")
+	var low := Color("#5a2420")
 	var made := ImmediateMesh.new()
 	made.surface_begin(Mesh.PRIMITIVE_TRIANGLES, paint)
 	for k in 36:

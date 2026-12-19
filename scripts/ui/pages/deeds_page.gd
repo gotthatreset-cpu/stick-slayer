@@ -94,7 +94,7 @@ class Row:
 		var share := Achievements.progress_of(id)
 		var accent: Color = COLOURS.get(data["category"], UiTheme.BORDER_BRIGHT)
 		draw_style_box(PageArt.block(UiTheme.PANEL.lightened(0.03) if done else UiTheme.PANEL_RAISED,
-			UiTheme.PANEL_RAISED.lerp(accent, 0.25 if done else 0.7), Color("#1d1440"), 14.0, 4.0),
+			UiTheme.PANEL_RAISED.lerp(accent, 0.25 if done else 0.7), Color("#201819"), 14.0, 4.0),
 			Rect2(Vector2.ZERO, size))
 		PageArt.plate(self, TreeIcons.of(String(data.get("icon", "tab_deeds"))), Rect2(9.0, 10.0, 52.0, 52.0),
 			accent, Color.WHITE if share > 0.0 or done else Color(0.6, 0.58, 0.7))

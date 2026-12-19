@@ -9,14 +9,14 @@ extends Node
 ##
 ## THE LOOK
 ##
-## The app icon's: a purple dusk, warm gold, grass green. Everything is made of
+## Black iron, dried blood, old bone and a little tarnished gold. Everything is made of
 ## ChunkyBox, a rounded block with a lit top edge and a darker lip under it, as
 ## solid as the low-poly world behind it. And three rules, which are what make
 ## it readable rather than merely colourful:
 ##
 ##   GOLD is Grit and the one thing to do next. One gold button to a screen,
 ##   or one for each thing that can be bought.
-##   PURPLE is every other button, and every panel.
+##   OXBLOOD is every other button; the panels are iron.
 ##   A CATEGORY has one colour - Strength's orange, Grip's blue - and it marks
 ##   the edges and the pictures, never the button.
 ##
@@ -25,29 +25,29 @@ extends Node
 ## colours below want to be named constants other files can use.
 
 # --- the palette ---
-const BACKDROP := Color("#1a1236")
-const PANEL := Color("#2f2459")
-const PANEL_RAISED := Color("#40327a")
+const BACKDROP := Color("#0f0b0e")
+const PANEL := Color("#1f181c")
+const PANEL_RAISED := Color("#2f2529")
 ## A button that is not the main one.
-const BUTTON := Color("#5d48a8")
-const BORDER := Color("#57469a")
-const BORDER_BRIGHT := Color("#8c78d6")
+const BUTTON := Color("#5c262c")
+const BORDER := Color("#4a393e")
+const BORDER_BRIGHT := Color("#8c6a58")
 
-const TEXT := Color("#fff6e8")
-const TEXT_DIM := Color("#c9bee6")
-const TEXT_FAINT := Color("#978abd")
+const TEXT := Color("#ece0c8")
+const TEXT_DIM := Color("#b3a692")
+const TEXT_FAINT := Color("#7f7367")
 ## Words on gold.
-const INK := Color("#3d2207")
+const INK := Color("#1c0f08")
 
 ## Gold: Grit, and what to press.
-const ACCENT := Color("#ffc23d")
-const ACCENT_DIM := Color("#b9761a")
-const ACCENT_GLOW := Color("#ffdc7c")
+const ACCENT := Color("#d9963a")
+const ACCENT_DIM := Color("#7c4f1a")
+const ACCENT_GLOW := Color("#f2c178")
 
-const GOOD := Color("#9be672")
-const BAD := Color("#ff8474")
-const COLD := Color("#8fd2ff")
-const STARDUST := Color("#cdabff")
+const GOOD := Color("#93b862")
+const BAD := Color("#e0574a")
+const COLD := Color("#8fb4c8")
+const STARDUST := Color("#bcb2a2")
 
 # --- sizes ---
 const FONT_SMALL := 14
@@ -268,8 +268,8 @@ func _style_dialogs(t: Theme) -> void:
 static func panel_look(across: float = 20.0, down: float = 18.0) -> ChunkyBox:
 	var box := ChunkyBox.make(PANEL, 22.0, 6.0)
 	box.rim = BORDER
-	box.lip = Color("#1b1238")
-	box.edge = Color("#150d2e")
+	box.lip = Color("#1c1516")
+	box.edge = Color("#171112")
 	return box.pad(across, down)
 
 
@@ -277,7 +277,7 @@ static func panel_look(across: float = 20.0, down: float = 18.0) -> ChunkyBox:
 static func row_look(accent: Color = BORDER_BRIGHT) -> ChunkyBox:
 	var box := ChunkyBox.make(PANEL_RAISED, 16.0, 4.0)
 	box.rim = PANEL_RAISED.lerp(accent, 0.55)
-	box.lip = Color("#231a45")
+	box.lip = Color("#221b1c")
 	return box.pad(14.0, 12.0)
 
 
@@ -303,8 +303,8 @@ static func button_looks(colour: Color, across: float = 16.0, down: float = 8.0)
 				box.sunk = 0.8
 			"disabled":
 				# Flat, and the colour of what it is on: there is nothing to press.
-				box = ChunkyBox.make(Color("#372b66"))
-				box.lip = Color("#2a2050")
+				box = ChunkyBox.make(Color("#3f3234"))
+				box.lip = Color("#322729")
 				box.rim = Color.TRANSPARENT
 		looks[state] = box.pad(across, down)
 	return looks

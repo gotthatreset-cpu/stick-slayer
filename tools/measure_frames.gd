@@ -54,9 +54,6 @@ func _ready() -> void:
 				game.get_node("HUD").free()
 			"air":
 				world.land.air.set_process(false)
-			"arena":
-				world.land._marked = -2
-				EventBus.stage_changed.connect(func(which: int) -> void: world.land._marked = which)
 	var battle := world.battle
 	print("land        average   99%%    worst ms   draws   objects   triangles")
 	for land in range(1, int(o.get("until", "8"))):

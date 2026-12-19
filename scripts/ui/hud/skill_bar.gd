@@ -274,7 +274,7 @@ func _draw_card() -> void:
 	_over.draw_set_transform(Vector2.ZERO)
 	_over.modulate.a = 1.0
 	var fade := Color(1.0, 1.0, 1.0, _card)
-	_over.draw_style_box(PageArt.flat(Color("#150d2e", _card), 16.0), box.grow(3.0))
+	_over.draw_style_box(PageArt.flat(Color("#171112", _card), 16.0), box.grow(3.0))
 	_over.draw_style_box(PageArt.flat(Color(UiTheme.PANEL_RAISED, _card), 14.0,
 		Color(colour, _card), 2), box)
 	var x := box.position.x + 14.0

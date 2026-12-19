@@ -367,7 +367,7 @@ func _draw_sheet() -> void:
 	var rect := Rect2(Vector2.ZERO, _sheet.size)
 	var upright := _upright()
 	# Solid: what is behind it is bright and never stands still.
-	var edge := Color("#150d2e")
+	var edge := Color("#171112")
 	if upright:
 		_sheet.draw_style_box(PageArt.flat(edge, 24.0), rect.grow_individual(2, 3, 2, 40))
 		_sheet.draw_style_box(PageArt.flat(UiTheme.BORDER_BRIGHT, 22.0), rect.grow_individual(0, 0, 0, 40))
@@ -388,7 +388,7 @@ func _draw_sheet() -> void:
 ## The bit of the sheet that sticks out, to pull it by.
 func _draw_handle() -> void:
 	var size := _handle.size
-	_handle.draw_style_box(PageArt.flat(Color("#150d2e"), 14.0),
+	_handle.draw_style_box(PageArt.flat(Color("#171112"), 14.0),
 		Rect2(-3.0, -3.0, size.x + 20.0, size.y + 6.0))
 	_handle.draw_style_box(PageArt.flat(UiTheme.BORDER_BRIGHT, 12.0),
 		Rect2(0.0, 0.0, size.x + 14.0, size.y))
@@ -517,7 +517,7 @@ class AskCard:
 	func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(UiTheme.BACKDROP, 0.82))
 		var card := _card()
-		var box := PageArt.block(UiTheme.PANEL_RAISED, UiTheme.ACCENT_DIM, Color("#150d2e"), 18.0, 6.0)
+		var box := PageArt.block(UiTheme.PANEL_RAISED, UiTheme.ACCENT_DIM, Color("#171112"), 18.0, 6.0)
 		draw_style_box(box, card)
 		PageArt.line(self, _title, Rect2(card.position.x + 16.0, card.position.y + 12.0,
 			card.size.x - 32.0, 34.0), 22, UiTheme.TEXT, HORIZONTAL_ALIGNMENT_CENTER)

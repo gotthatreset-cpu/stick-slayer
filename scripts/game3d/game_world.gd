@@ -28,6 +28,8 @@ var monsters: MonsterView
 var hero: HeroView
 var fx: FightFx
 var camera: Camera3D
+## He carries a light, and it is most of what there is to see by.
+var torch: OmniLight3D
 
 var _shake: float = 0.0
 var _laid: int = -1
@@ -37,6 +39,12 @@ var _unit: float = 0.01
 var frame := Rect2()
 ## Metres from the camera to him.
 var away: float = 30.0
+## How far behind him (below 0) and ahead of him the picture goes, in metres of
+## road: for what stands on it, and for what drifts far below. And how far from
+## the camera the furthest of the ground in it is.
+var seen := Vector2(-15.0, 30.0)
+var seen_below := Vector2(-25.0, 90.0)
+var deepest: float = 60.0
 
 
 func _ready() -> void:
@@ -67,6 +75,13 @@ func _ready() -> void:
 	camera.far = 160.0
 	add_child(camera)
 	camera.make_current()
+	torch = OmniLight3D.new()
+	torch.name = "Torch"
+	torch.light_color = Color("#ffb070")
+	torch.omni_range = 11.0
+	torch.omni_attenuation = 1.15
+	torch.shadow_enabled = false
+	add_child(torch)
 
 	EventBus.camera_shake_requested.connect(_on_shake)
 	EventBus.stage_changed.connect(_on_stage_changed)
@@ -138,6 +153,18 @@ func _on_stage_changed(_stage: int) -> void:
 
 func _process(delta: float) -> void:
 	_move_camera(delta)
+	_carry_torch()
+
+
+## Over his head and a little towards us, so that the faces we see are lit. It
+## flickers slowly, and burns red-hot while he storms along.
+func _carry_torch() -> void:
+	var flicker := 1.0
+	if not LandAir.calm():
+		flicker += 0.07 * sin(_clock * 9.1) * sin(_clock * 3.7) + 0.05 * sin(_clock * 17.3 + 1.0)
+	torch.position = spot(battle.at + 0.7, 0.0, 2.7) + camera.global_basis.z * 1.6
+	torch.light_energy = (2.6 + 1.2 * battle.rush) * flicker
+	torch.light_color = Color("#ffb070").lerp(Color("#ff6a2a"), battle.rush * 0.7)
 
 
 ## Where the picture counts from moves up behind him now and then: see
@@ -199,6 +226,7 @@ func _move_camera(delta: float) -> void:
 	var him := Vector3(battle.at - Road.origin, 0.0, Road.bend(battle.at) * 0.8)
 	camera.basis = Basis(right, up, -forward)
 	camera.position = him - forward * away + right * off.x - up * off.y
+	_look_how_far(view, upright)
 	if _shake > 0.0:
 		_shake = maxf(_shake - delta * 1.8, 0.0)
 		if not LandAir.calm():
@@ -208,6 +236,52 @@ func _move_camera(delta: float) -> void:
 	if battle.at - Road.origin > rebase_after and not Hero.is_boss_stage() and not battle.running:
 		_rebase()
 
+
+
+var _measured: Array = []
+
+
+## Whatever the window's shape, the land is laid as far as one can see and a bit
+## further, so that nothing is ever put down in plain sight.
+func _look_how_far(view: Vector2, upright: bool) -> void:
+	var dock := Layout.dock(view)
+	var open := Rect2(Vector2.ZERO, Vector2(view.x, dock.position.y) if upright
+		else Vector2(dock.position.x if dock.position.x > 0.0 else view.x, view.y))
+	var now := [open.size.round(), snappedf(_unit, 0.0002), frame]
+	if now == _measured:
+		return
+	_measured = now
+	if frame.size != Vector2.ZERO:
+		open = Rect2(Vector2.ZERO, view)  # the title has no dock
+	deepest = away
+	# Trees are tall and cliffs go down: each is in sight where the ground at its
+	# foot or its top is not.
+	seen = _stretch(open, [0.0, 6.0, -4.0], -14.0, 11.0) + Vector2(-4.0, 6.0)
+	seen_below = _stretch(open, [-11.0, -34.0], -62.0, 24.0) + Vector2(-8.0, 10.0)
+
+
+## The part of the road's length that can be seen through `open` at any of these
+## heights, of what lies between two distances to its side.
+func _stretch(open: Rect2, heights: Array, far_side: float, near_side: float) -> Vector2:
+	var found := Vector2(INF, -INF)
+	var him := battle.at - Road.origin
+	var strip := PackedVector2Array([Vector2(-1000.0, far_side), Vector2(1000.0, far_side),
+		Vector2(1000.0, near_side), Vector2(-1000.0, near_side)])
+	for height: float in heights:
+		var ground := PackedVector2Array()
+		for corner: Vector2 in [open.position, Vector2(open.end.x, open.position.y), open.end,
+				Vector2(open.position.x, open.end.y)]:
+			var from := camera.project_ray_origin(corner)
+			var way := camera.project_ray_normal(corner)
+			var hit := from + way * minf((height - from.y) / minf(way.y, -0.05), 400.0)
+			ground.append(Vector2(hit.x - him, hit.z))
+		for piece: PackedVector2Array in Geometry2D.intersect_polygons(ground, strip):
+			for spot_: Vector2 in piece:
+				found = Vector2(minf(found.x, spot_.x), maxf(found.y, spot_.x))
+				if height == 0.0:
+					deepest = maxf(deepest,
+						(Vector3(spot_.x + him, 0.0, spot_.y) - camera.position).dot(-camera.global_basis.z))
+	return found if found.x < found.y else Vector2(-15.0, 30.0)
 
 
 func _on_shake(trauma: float) -> void:

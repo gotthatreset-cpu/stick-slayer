@@ -9,10 +9,6 @@ extends Node3D
 ## 25 m a second costs no more than standing still. Nothing is built on the way.
 
 const CHUNK := 12.0
-## Metres of road that can be seen, behind and ahead of him, whatever the
-## window's shape up to 21:9. A tile is there if any of it is within these.
-const SEEN_BEHIND := 20.0
-const SEEN_AHEAD := 33.0
 ## An island ends, and a bridge leads to the next, every this many tiles.
 const BRIDGE_EVERY := 8
 const COMMON := "res://assets/models/lands/common.glb"
@@ -37,8 +33,6 @@ class Mark:
 	var turn: float = FACING
 	var size: float = 1.0
 	var number: String = ""
-	## Seconds since it came up out of the ground.
-	var age: float = 0.0
 
 
 var world: GameWorld
@@ -57,7 +51,11 @@ var _marks: Array[Mark] = []
 var _mark_beds: Dictionary[String, MultiMeshInstance3D] = {}
 var _common: Dictionary[String, Mesh] = {}
 var _numbers: Array[Label3D] = []
-var _marked: int = -1
+## The boss whose arena was put up last.
+var _arena_of: int = -1
+var _arena_at: float = 0.0
+## How many tiles the beds have room for.
+var _room: int = 0
 
 
 func setup(new_world: GameWorld) -> void:
@@ -110,7 +108,7 @@ func start_over() -> void:
 	_laid.clear()
 	_themed.clear()
 	_marks.clear()
-	_marked = -1
+	_arena_of = -1
 	for index: int in _shown:
 		_put_away(_shown[index])
 	_shown.clear()
@@ -131,10 +129,18 @@ func border_ahead() -> float:
 	for index: int in _laid:
 		last = maxi(last, index)
 	if last < 0:
-		last = floori((_at() + SEEN_AHEAD) / CHUNK)
+		last = floori((_at() + world.seen.y) / CHUNK)
 	if _laid.has(last) and _laid[last][1] == "out":
 		last += 1
 	return (last + 2) * CHUNK
+
+
+## The land after this one is fetched some stages before it is wanted: in a rush a
+## stage takes a few seconds, and a tile that is not there yet is a hole.
+func _fetch_ahead() -> void:
+	var next := Hero.land_of(mini(Hero.stage + 6, Hero.STAGES))
+	if next != Hero.land_of():
+		kit(next).ready()
 
 
 ## Another land was laid ahead. Nothing of it has been drawn yet.
@@ -170,11 +176,21 @@ func _tile_for(index: int) -> String:
 
 # ------------------------------------------------------------------- every frame
 
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
 	if world.battle == null:
 		return
-	var from := floori((_at() - SEEN_BEHIND) / CHUNK)
-	var to := floori((_at() + SEEN_AHEAD) / CHUNK)
+	var from := floori((_at() + world.seen.x) / CHUNK)
+	var to := floori((_at() + world.seen.y) / CHUNK)
+	# Room for everything on every tile there can be, or the plants of the last
+	# one would be left out until the first is behind him.
+	var tiles := ceili((world.seen.y - world.seen.x) / CHUNK) + 1
+	if tiles > _room:
+		_room = tiles + 1
+		for zone: int in _beds:
+			for bed: Bed in _beds[zone]:
+				bed.drawn.queue_free()
+		_beds.clear()
+		_stale = true
 	for index in range(from, to + 1):
 		if _laid.has(index):
 			continue
@@ -189,7 +205,7 @@ func _process(delta: float) -> void:
 			_stale = true
 	if _stale:
 		_lay_out()
-	_tend_marks(delta)
+	_tend_marks()
 
 
 ## Everything that is drawn, moved to where it is now.
@@ -254,7 +270,7 @@ func _make_beds(from: LandKit) -> Array[Bed]:
 	for kind: LandKit.Kind in from.kinds:
 		var bed := Bed.new()
 		bed.kind = kind
-		bed.drawn = _many(kind.mesh, kind.most * 4, kind.sway, kind.shadow)
+		bed.drawn = _many(kind.mesh, kind.most * _room, kind.sway, kind.shadow)
 		bed.rows.resize(bed.drawn.multimesh.instance_count * LandKit.STRIDE)
 		made.append(bed)
 	return made
@@ -324,14 +340,9 @@ const ARENA: Array = [
 	["war_stakes", 0.6, -3.4, -0.2, 1.0], ["bone_pile", 1.4, 2.6, 0.6, 0.8],
 	["war_stakes", 5.0, -3.0, 0.2, 0.9],
 ]
-## How long a mark takes to come up out of the ground.
-const RISE := 0.55
 
 
 func _ready_marks() -> void:
-	EventBus.stage_changed.connect(_on_stage_changed)
-	# The battle began before this was here to hear it.
-	_on_stage_changed.call_deferred(Hero.stage)
 	for what: String in ["skull_sign", "milestone", "boss_banner", "brazier", "war_stakes", "bone_pile",
 			"leaf_pile", "gourds", "lantern_pole", "ground_lantern", "candy_tree", "candy_bloom",
 			"ember_rock", "burnt_tree"]:
@@ -350,23 +361,35 @@ func _ready_marks() -> void:
 		_numbers.append(number)
 
 
-func _on_stage_changed(stage: int) -> void:
-	if not Hero.is_boss_stage() or stage == _marked:
+## As soon as a boss stands in line, which is long before he can be seen, his
+## arena stands round him. If he is sent away unseen, it goes with him.
+func _put_up_arena() -> void:
+	var boss: Monster = null
+	var waiting := false
+	for one: Monster in world.battle.monsters:
+		waiting = waiting or one.id == _arena_of
+		if one.boss and boss == null:
+			boss = one
+	if _arena_of >= 0 and not waiting and _arena_at > _at() + 12.0:
+		for i in range(_marks.size() - 1, -1, -1):
+			if _marks[i].at > _at() + 1.0:
+				_marks.remove_at(i)
+		_stale_marks = true
+	if not waiting:
+		_arena_of = -1
+	if boss == null or boss.id == _arena_of:
 		return
-	_marked = stage
-	var boss := world.battle.target()
-	var at := boss.at if boss != null else world.battle.at + 12.0
+	_arena_of = boss.id
+	_arena_at = boss.at
 	for one: Array in ARENA:
 		var mark := Mark.new()
 		mark.what = one[0]
-		mark.at = at + float(one[1])
+		mark.at = boss.at + float(one[1])
 		mark.side = float(one[2])
 		mark.turn = float(one[3])
 		mark.size = float(one[4])
-		# Those already in sight come up out of the ground, the rest are there.
-		mark.age = 0.0 if mark.at < world.battle.at + SEEN_AHEAD else RISE
 		if mark.what == "milestone":
-			mark.number = str(stage)
+			mark.number = str(boss.stage)
 		_marks.append(mark)
 	_stale_marks = true
 
@@ -390,7 +413,6 @@ func _theme_marks() -> Array[Mark]:
 			mark.side = rng.randf_range(2.1, 2.6) if low and rng.randf() < 0.6 else -rng.randf_range(2.3, 3.0)
 			mark.size = rng.randf_range(0.8, 1.0)
 			mark.turn = FACING + rng.randf_range(-0.4, 0.4)
-			mark.age = RISE
 			found.append(mark)
 	return found
 
@@ -402,20 +424,18 @@ var _warm: int = 4
 var _themed: Array[Mark] = []
 
 
-func _tend_marks(delta: float) -> void:
-	var rising := false
+func _tend_marks() -> void:
+	_put_up_arena()
+	_fetch_ahead()
 	for i in range(_marks.size() - 1, -1, -1):
 		var mark := _marks[i]
-		if mark.at < _at() - SEEN_BEHIND - 4.0:
+		if mark.at < _at() + world.seen.x - 4.0:
 			_marks.remove_at(i)
 			_stale_marks = true
-		elif mark.age < RISE:
-			mark.age += delta
-			rising = true
 	if _warm > 0:
 		_warm -= 1
-		rising = true
-	if _stale_marks or rising:
+		_stale_marks = true
+	if _stale_marks:
 		_stale_marks = false
 		_draw_marks()
 
@@ -440,9 +460,8 @@ func _draw_marks() -> void:
 		var n := counts[mark.what]
 		if n >= MOST_MARKS:
 			continue
-		var up := clampf(mark.age / RISE, 0.0, 1.0)
-		var size := mark.size * (0.3 + 0.7 * up + 0.12 * sin(up * PI))
-		var place := Vector3(mark.at - Road.origin, (up - 1.0) * 0.6, mark.side)
+		var size := mark.size
+		var place := Vector3(mark.at - Road.origin, 0.0, mark.side)
 		LandKit.write(rows[mark.what], n, place, mark.turn, size)
 		counts[mark.what] = n + 1
 		if not mark.number.is_empty() and numbered < _numbers.size():
@@ -450,7 +469,7 @@ func _draw_marks() -> void:
 			label.text = mark.number
 			label.visible = true
 			label.position = Road.spot(mark.at, mark.side, 0.0) \
-				+ Vector3(0.0, 0.58 * size + (up - 1.0) * 0.6, 0.0) \
+				+ Vector3(0.0, 0.58 * size, 0.0) \
 				+ Vector3(sin(mark.turn), 0.0, cos(mark.turn)) * 0.24 * size
 			label.rotation = Vector3(0.0, mark.turn, 0.0)
 			label.scale = Vector3.ONE * size
@@ -472,10 +491,9 @@ func mark_lamps() -> Array:
 	if _warm > 0:  # one deep down, so that its shader is made before it is wanted
 		lamps.append([_at(), 0.0, -30.0, Color.BLACK, 0.01])
 	for mark: Mark in _marks + _themed:
-		var up := clampf(mark.age / RISE, 0.0, 1.0)
 		match mark.what:
 			"brazier":
-				lamps.append([mark.at, mark.side, 1.15 * mark.size, Color("#ff9a3a"), 1.25 * up])
+				lamps.append([mark.at, mark.side, 1.15 * mark.size, Color("#ff9a3a"), 1.25])
 			"lantern_pole":
 				for way: float in [-1.0, 1.0]:
 					lamps.append([mark.at + cos(mark.turn) * way * 0.5 * mark.size,

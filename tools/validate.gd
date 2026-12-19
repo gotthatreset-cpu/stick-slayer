@@ -27,6 +27,7 @@ func _ready() -> void:
 	_check_autopilot()
 	_check_energy()
 	_check_rush()
+	_check_line()
 	_check_worlds()
 	_check_rebirth()
 	_check_bazaar()
@@ -173,7 +174,7 @@ func _check_fight() -> void:
 func _check_boss() -> void:
 	print("\n-- bosses --")
 	_fresh(5)
-	_ok(_battle.monsters.size() == 1 and _battle.monsters[0].boss, "every fifth stage is one boss")
+	_ok(_battle.needed() == 1 and _battle.monsters[0].boss and not _battle.monsters[1].boss, "every fifth stage is one boss")
 	Hero.gear.clear()
 	var lost := [0]
 	var count := func(_stage: int) -> void: lost[0] += 1
@@ -292,10 +293,10 @@ func _check_energy() -> void:
 		"only Blade Storm is paid for with energy")
 	_ok(paid["mana"] == 8, "and the other eight with mana")
 	for node: Dictionary in Content.tree:
-		if node["name"] == "Thrift":
+		if node["name"] == "Frugal Sins":
 			Hero.nodes[node["id"]] = 1
 	Hero.recompute()
-	_ok(Hero.skill_cost("warcry", "mana") < Hero.skill_number("warcry", "mana"), "Thrift makes skills cheaper")
+	_ok(Hero.skill_cost("warcry", "mana") < Hero.skill_number("warcry", "mana"), "Frugal Sins makes skills cheaper")
 
 
 func _check_rush() -> void:
@@ -322,11 +323,54 @@ func _check_rush() -> void:
 	for _i in 900:
 		_battle.step(1.0 / 30.0)
 		var last := -INF
+		var before_it := Hero.stage
 		for one: Monster in _battle.monsters:
-			good = good and one.at > last and one.stage >= Hero.stage and one.stage <= Hero.stage + 1 \
+			good = good and one.at > last and one.stage >= Hero.stage and one.stage >= before_it \
 				and one.boss == Hero.is_boss_stage(one.stage)
 			last = one.at
+			before_it = one.stage
 	_ok(good and Hero.best_stage > 5, "those of the next stage stand in line behind this one's (%d)" % Hero.best_stage)
+
+
+## Nobody may appear out of nothing in front of him: whoever is new stands at the
+## far end of the line.
+func _check_line() -> void:
+	print("\n-- the line --")
+	_fresh(3)
+	Hero.gear["weapon"] = {"slot": "weapon", "name": "x", "rank": 0, "look": 0, "level": 0, "damage": 1e9, "cost": 1.0}
+	Hero.recompute()
+	var known := {}
+	for one: Monster in _battle.monsters:
+		known[one.id] = true
+	var nearest := INF
+	var boss_nearest := INF
+	for i in 2400:
+		if i % 4 == 0:
+			_battle.click()
+		_battle.step(1.0 / 30.0)
+		for one: Monster in _battle.monsters:
+			if not known.has(one.id):
+				known[one.id] = true
+				nearest = minf(nearest, one.at - _battle.at)
+				if one.boss:
+					boss_nearest = minf(boss_nearest, one.at - _battle.at)
+	_ok(Hero.best_stage > 11 and nearest > 33.0, "new ones come in sight from afar, past bosses too (%.0f m)" % nearest)
+	_ok(boss_nearest > 33.0, "and so does every boss (%.0f m)" % boss_nearest)
+	Hero.auto_advance = false
+	_battle.start_stage(5)
+	_ok(_battle.monsters.size() == 1 and _battle.monsters[0].at - _battle.at > 25.0, "sent to a boss, he has a way to go")
+	_battle.set_auto_advance(false)
+	_battle.start_stage(3)
+	var same := true
+	for one: Monster in _battle.monsters:
+		same = same and one.stage == 3
+	_ok(same, "and while he stays on a stage, all of them are of it")
+	var foe := Monster.new()
+	foe.max_hp = 38000.0
+	foe.hp = 12400.0
+	_ok(HudBoss.health_words(foe) == "12.4K / 38.0K", "a boss's health is in numbers (%s)" % HudBoss.health_words(foe))
+	foe.hp = 0.2
+	_ok(HudBoss.health_words(foe).begins_with("1 /"), "and not 0 while it stands")
 
 
 func _check_rebirth() -> void:
@@ -381,6 +425,15 @@ func _check_rebirth() -> void:
 	Hero.from_dict(JSON.parse_string(kept))
 	_ok(Hero.suns == 9 and Hero.spirit_level("weaver") == 1 and Hero.spirit_level("magpie") == 1 and Hero.embers == 32.0,
 		"a saved one keeps it")
+	# Levels used to be cheaper. Whoever has them keeps them, and goes on at the
+	# new pace from where he is, instead of waiting for worlds to come.
+	Hero.from_dict({"level": 78, "xp": 10.0, "embers": 0.0, "crowns": 1})
+	_ok(Hero.level == 78 and Hero.head_start > 10, "an old save keeps its levels (%d of them a head start)" % Hero.head_start)
+	var next := Hero.xp_needed()
+	Hero.from_dict(JSON.parse_string(JSON.stringify(Hero.to_dict())))
+	_ok(Hero.xp_needed() == next and Hero.level == 78, "and is only converted once")
+	Hero.reset_all()
+	_ok(Hero.head_start == 0, "a new game starts without")
 	Hero.from_dict({"crowns": 3, "world": 2, "level": 80})
 	_ok(Hero.deepest == 300 and Hero.can_ascend(), "a save from before there was ascending can do it at once")
 

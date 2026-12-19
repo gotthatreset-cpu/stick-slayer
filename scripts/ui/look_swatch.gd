@@ -35,7 +35,7 @@ func _draw() -> void:
 		draw_style_box(PageArt.flat(rim, 14.0), box)
 		box = box.grow(-3.0)
 	draw_style_box(PageArt.block(UiTheme.PANEL_RAISED if owned else UiTheme.PANEL.darkened(0.1),
-		UiTheme.PANEL_RAISED.lightened(0.16), Color("#1d1440"), 11.0, 4.0, sunk()), box)
+		UiTheme.PANEL_RAISED.lightened(0.16), Color("#201819"), 11.0, 4.0, sunk()), box)
 	var across := size.x - 22.0
 	var place := Rect2(11.0, 6.0, across, across)
 	_picture(place)

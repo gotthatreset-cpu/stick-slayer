@@ -100,7 +100,7 @@ func _process(delta: float) -> void:
 	if _nudge:
 		auto.scale = Vector2.ONE * (1.0 + 0.07 * beat)
 	auto.paint_as(Color("#4f9a35") if Hero.auto_advance
-		else Color("#b9761a") if _nudge else Color("#463a72"))
+		else Color("#b9761a") if _nudge else Color("#473a3c"))
 	refresh()
 
 
@@ -124,7 +124,7 @@ func refresh() -> void:
 		.lerp(Color.WHITE, 0.35)
 	back.disabled = Hero.stage <= 1
 	on.disabled = Hero.stage >= Hero.best_stage
-	auto.tint = Color.WHITE if Hero.auto_advance else Color("#b8abdc")
+	auto.tint = Color.WHITE if Hero.auto_advance else Color("#b9ae9f")
 	auto.tooltip_text = "He goes on by himself when a stage is done. (%s)" \
 		% Settings.binding_text("auto_advance") if Hero.auto_advance \
 		else "He stays on this stage. Press to go on. (%s)" % Settings.binding_text("auto_advance")
@@ -155,14 +155,14 @@ func _draw_pips(box: Rect2) -> void:
 			if pass_by == 0:
 				if k < Hero.BOSS_EVERY - 1:
 					HudDraw.block(self, Rect2(at.x, middle - 2.5, gap, 5.0),
-						UiTheme.ACCENT_DIM if s < Hero.best_stage else Color("#191033"))
+						UiTheme.ACCENT_DIM if s < Hero.best_stage else Color("#1a1314"))
 				continue
 			if s % Hero.BOSS_EVERY == 0:
 				var here := s == Hero.stage
 				var r := 13.0 if here else 11.5
 				HudDraw.disc(self, at, r + 2.0,
-					UiTheme.ACCENT if here else Color("#191033"))
-				HudDraw.disc(self, at, r, Color("#d8503f") if open else Color("#4b3a6e"))
+					UiTheme.ACCENT if here else Color("#1a1314"))
+				HudDraw.disc(self, at, r, Color("#d8503f") if open else Color("#44393b"))
 				UiIcons.paint(self, "legend" if s == Hero.STAGES else "skull",
 					Rect2(at - Vector2(r, r) * 0.86, Vector2(r, r) * 1.72),
 					Color.WHITE if open else Color(0.75, 0.70, 0.88, 0.85))
@@ -172,6 +172,6 @@ func _draw_pips(box: Rect2) -> void:
 				HudDraw.disc(self, at, 6.0, Color("#d98a12"))
 				HudDraw.disc(self, at, 3.4, Color.WHITE)
 			else:
-				HudDraw.disc(self, at, 7.0, Color("#191033"))
+				HudDraw.disc(self, at, 7.0, Color("#1a1314"))
 				HudDraw.disc(self, at, 5.0, UiTheme.ACCENT if s < Hero.best_stage
-					else UiTheme.BORDER_BRIGHT if open else Color("#4b3a6e"))
+					else UiTheme.BORDER_BRIGHT if open else Color("#44393b"))

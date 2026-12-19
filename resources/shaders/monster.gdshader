@@ -28,10 +28,15 @@ void fragment() {
 	if (gone > 0.0 && grain(FRAGCOORD.xy) < gone) {
 		discard;
 	}
-	vec3 paint = for_screen(COLOR.rgb) * tint.rgb;
+	// The land is dark and so are they: a little more of their own colour than
+	// the light gives them, and the moon along their edges.
+	vec3 paint = min(for_screen(COLOR.rgb) * tint.rgb * 1.30, vec3(1.0));
 	ALBEDO = mix(paint, flash_colour.rgb, flash);
 	float edge = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	EMISSION = ALBEDO * max(1.0 - COLOR.a, flash * 0.7) + rim.rgb * edge * edge * rim.a;
+	vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
+	float moon = edge * edge * smoothstep(-0.3, 0.6, dot(NORMAL, up));
+	EMISSION += paint * 0.20 + (paint + vec3(0.10, 0.12, 0.16)) * moon * 0.75;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 }

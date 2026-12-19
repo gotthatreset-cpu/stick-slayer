@@ -95,7 +95,7 @@ func _draw() -> void:
 	var round_by := minf(corner, size.y * 0.5)
 	var all := Rect2(Vector2.ZERO, size)
 	HudDraw.block(self, all.grow(1.5), Color(0.06, 0.03, 0.14, 0.95), round_by + 1.5)
-	HudDraw.block(self, all, Color("#2b2050"), round_by)
+	HudDraw.block(self, all, Color("#322729"), round_by)
 	var least := size.y if round_by > 3.0 else 2.0
 	if _trail > _share + 0.002:
 		HudDraw.block(self, Rect2(0.0, 0.0, maxf(size.x * _trail, least), size.y), pale, round_by)
@@ -120,7 +120,7 @@ func _draw() -> void:
 	if not icon.is_empty():
 		# On a dark knob, or the blue drop would be lost on the blue bar.
 		var big := size.y * 1.35
-		HudDraw.disc(self, Vector2(big * 0.22, size.y * 0.5), size.y * 0.82, Color("#150d2e"))
+		HudDraw.disc(self, Vector2(big * 0.22, size.y * 0.5), size.y * 0.82, Color("#171112"))
 		UiIcons.paint(self, icon, Rect2(-big * 0.28, (size.y - big) * 0.5, big, big))
 		from = big * 0.80
 	var room := Rect2(from, 0.0, size.x - from - size.y * 0.45, size.y)

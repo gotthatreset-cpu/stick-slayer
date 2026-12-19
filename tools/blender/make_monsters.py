@@ -28,13 +28,14 @@ import bmesh  # type: ignore
 from mathutils import Matrix, Vector  # type: ignore
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import grim  # noqa: E402
 import monster_shapes as kit  # noqa: E402
 import monsters_high  # noqa: E402
 import monsters_low  # noqa: E402
 
 HOUSE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 MODELS = os.path.abspath(os.path.join(HOUSE, "assets", "models", "monsters"))
-RIGS = os.path.abspath(os.path.join(HOUSE, "data", "monster_rigs.json"))
+RIGS = os.environ.get("RIGS") or os.path.abspath(os.path.join(HOUSE, "data", "monster_rigs.json"))  # several at once each write their own
 TO_HERO = Matrix.Rotation(math.radians(-90), 3, "Z")
 # Where the game's camera is, seen from a monster: degrees round from the hero's
 # side, and down.
@@ -67,7 +68,7 @@ def build_stage():
         scene.collection.objects.link(obj)
     world = bpy.data.worlds.new("sky")
     world.use_nodes = True
-    world.node_tree.nodes["Background"].inputs[0].default_value = (0.55, 0.60, 0.72, 1)
+    world.node_tree.nodes["Background"].inputs[0].default_value = (0.62, 0.64, 0.74, 1)
     scene.world = world
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
@@ -135,12 +136,15 @@ def build_object(name, shapes, pivot):
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(points, [], tris)
     mesh.update()
+    mood = grim.monster(kit.RIG.kind)
     paint = mesh.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
     for polygon in mesh.polygons:
         polygon.use_smooth = False
         colour, glow = colours[polygon.index]
         # What faces the road is darker, as if it lay in its own shade.
         shade = 1.0 if glow > 0 else 0.86 + 0.14 * max(polygon.normal.z + 0.35, 0.0)
+        if glow < 0.95:  # what shines stays as bright as it was
+            colour = grim.text(colour, tint=mood[0], share=mood[1], sat=mood[2], dark=mood[3] + glow * 0.3)
         rgb = [min(v * shade, 1.0) for v in _linear(colour)]
         for corner in polygon.loop_indices:
             paint.data[corner].color = (*rgb, 1.0 - glow)

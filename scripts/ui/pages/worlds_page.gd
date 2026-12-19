@@ -224,7 +224,7 @@ class Card:
 		var open := world <= Hero.crowns + 1
 		var accent := UiTheme.ACCENT if here else UiTheme.BORDER_BRIGHT
 		draw_style_box(PageArt.block(UiTheme.PANEL_RAISED if open else UiTheme.PANEL.darkened(0.12),
-			accent if open else UiTheme.BORDER, Color("#1d1440")), Rect2(Vector2.ZERO, size))
+			accent if open else UiTheme.BORDER, Color("#201819")), Rect2(Vector2.ZERO, size))
 		if not open:
 			TreeIcons.paint(self, "lock", Rect2(14.0, 18.0, 52.0, 52.0))
 			PageArt.line(self, "World %d" % world, Rect2(78.0, 14.0, size.x - 90.0, 28.0), 20, UiTheme.TEXT_DIM)

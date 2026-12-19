@@ -79,7 +79,7 @@ func _riches() -> Array:
 		_stat("Experience", "xp", StatWords.times(Hero.xp_mult())),
 		_stat("Chance of a chest", "treasure_chance"),
 		_stat("Gold in a chest", "treasure_gold"),
-		_stat("Gold from big monsters", "elite_gold"),
+		_stat("Gold from dread monsters", "elite_gold"),
 		_stat("Gear costs", "gear_cost"),
 		_stat("Gold from bosses", "boss_gold"),
 	]
@@ -104,8 +104,8 @@ func _road() -> Array:
 func _totals() -> Array:
 	var rows := [_row("Time played", Num.format_duration(Hero.play_time))]
 	for one: Array in [
-		["Monsters beaten", "kills"], ["Bosses beaten", "bosses"], ["Bosses that got away", "bosses_escaped"],
-		["Big monsters", "elites"], ["Treasure chests", "treasures"], ["Taps", "clicks"],
+		["Monsters killed", "kills"], ["Bosses killed", "bosses"], ["Bosses that got away", "bosses_escaped"],
+		["Dread monsters", "elites"], ["Cursed chests", "treasures"], ["Taps", "clicks"],
 		["Critical hits", "crits"], ["Skills used", "skills"], ["Gold found", "gold"],
 		["Stardust found", "stardust"], ["Pieces of gear bought", "gear_bought"],
 		["Levels put into gear", "gear_levels"],
@@ -150,7 +150,7 @@ class Block:
 		return 28.0 if String(row[2]).is_empty() else 43.0
 
 	func _draw() -> void:
-		draw_style_box(PageArt.block(UiTheme.PANEL_RAISED, UiTheme.PANEL_RAISED.lerp(colour, 0.8), Color("#1d1440")),
+		draw_style_box(PageArt.block(UiTheme.PANEL_RAISED, UiTheme.PANEL_RAISED.lerp(colour, 0.8), Color("#201819")),
 			Rect2(Vector2.ZERO, size))
 		TreeIcons.paint(self, icon, Rect2(10.0, 7.0, 32.0, 32.0))
 		PageArt.line(self, title, Rect2(50.0, 8.0, size.x - 60.0, 30.0), 19, colour.lightened(0.2))

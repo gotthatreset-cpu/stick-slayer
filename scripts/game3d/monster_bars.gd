@@ -3,8 +3,8 @@ extends Node2D
 ## The bars over their heads: only for who has been hurt, and never for a boss,
 ## whose bar is the HUD's. All of them are one batch.
 
-const DARK := Color("#2a1b3d")
-const EMPTY := Color("#51406b")
+const DARK := Color("#1e1819")
+const EMPTY := Color("#42393a")
 const LEFT := Color("#ff5a4f")
 const LIGHT := Color("#ff9b84")
 const LOST := Color("#fff0c9")

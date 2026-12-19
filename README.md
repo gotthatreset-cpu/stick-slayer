@@ -1,12 +1,13 @@
 # Stick Slayer
 
-A small adventurer runs down a road full of monsters and hits them. You tap to hit
+A man who should have stayed dead walks down a road full of things that did not
+either, and cuts them down by torchlight. You tap to hit
 harder, spend the gold on gear and the levels on a tree of skills, and come back
 stronger for the boss that got away.
 
 Made with Godot 4.7.2 for iPhone (upright) and Windows (wide).
 
-![The Meadow](docs/shots/meadow.jpg)
+![The Blighted Fields](docs/shots/meadow.jpg)
 
 <img src="docs/shots/phone.jpg" width="280"> <img src="docs/shots/boss_phone.jpg" width="280">
 

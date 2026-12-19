@@ -181,7 +181,7 @@ Twenty blows a second are only 2 dB louder than two, and nothing clips.
 
 | File | Seconds | Peak dB | Loudest 50 ms dB | Ends dB | DC | Middle Hz | Over 6 kHz |
 |---|---|---|---|---|---|---|---|
-| `birds` | 29.19 | -10.0 | -18.1 | loop, -58.6 | -0.0000 | 3488 | 6.3% |
+| `night_loop` | 24.00 | -16.4 | -22.0 | loop, -54.8 | -0.0000 | 595 | 0.0% |
 | `boss_arrives` | 2.25 | -5.0 | -13.5 | -64 | -0.0000 | 214 | 0.0% |
 | `boss_down` | 1.50 | -7.9 | -14.0 | -109 | -0.0001 | 311 | 0.0% |
 | `boss_lost` | 1.79 | -9.7 | -17.0 | -80 | -0.0000 | 486 | 0.0% |
@@ -345,3 +345,14 @@ away. It is worth nothing; the gold comes from `Battle` as ever.
 
 The camera does not move for a monster that falls, however many do: it steps
 back for a boss and for a rush, slowly, and shakes from side to side only.
+
+## How dark it is
+
+`tools/blender/grim.py` is one table for the whole game: what colour each monster
+and each land has gone towards, how much of its own is left, how dark it is, and
+what burns in its eyes. Every script that writes a model sends its colours through
+it; what shines is left alone. The light itself is in `data/zones.json`.
+
+He carries a light (`GameWorld.torch`), and monsters and he have a rim of moonlight
+in their shaders, so that on the darkest land one still sees who is there. Change
+the mood there and in grim.py, never by darkening the screen.

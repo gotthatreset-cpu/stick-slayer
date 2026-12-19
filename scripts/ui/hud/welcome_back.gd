@@ -50,11 +50,11 @@ func _ready() -> void:
 
 	var why := "Half pace while you are gone."
 	if bool(_earned.get("capped", false)):
-		why = "Half pace while you are gone, and after eight hours he sits down for a rest."
+		why = "Half pace while you are gone, and after eight hours even he has to sleep."
 	page.add_child(_line(why, UiTheme.TEXT_DIM))
 
 	var thanks := Button.new()
-	thanks.text = "Good work"
+	thanks.text = "Onward"
 	thanks.focus_mode = Control.FOCUS_NONE
 	thanks.custom_minimum_size = Vector2(0.0, 60.0)
 	thanks.add_theme_font_size_override("font_size", 22)

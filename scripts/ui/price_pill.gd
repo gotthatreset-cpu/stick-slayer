@@ -64,7 +64,7 @@ static func paint(on: CanvasItem, rect: Rect2, words: String, icon: String, shar
 		# A jar with a round bottom: whole pixels, so that it is not a new box
 		# every time a coin drops.
 		on.draw_style_box(
-			PageArt.flat(Color("#6b4a9a") if dust else Color("#8a5f2a"), tall * 0.5),
+			PageArt.flat(Color("#5f4e51") if dust else Color("#8a5f2a"), tall * 0.5),
 			Rect2(rect.position, Vector2(roundf(share * rect.size.x), tall)))
 
 	var picture := PageArt.gold() if icon == "gold" else icon

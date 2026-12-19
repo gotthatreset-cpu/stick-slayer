@@ -17,6 +17,9 @@ const BOSS_EVERY := 5
 # --- kept for good ---
 var level: int = 1
 var xp: float = 0.0
+## Levels from the days when they were cheaper: his for good, but they do not
+## count when the price of the next one is worked out. See _from_cheaper_days().
+var head_start: int = 0
 var stardust: int = 0
 ## Node id -> how many times bought. Only the last one can be had twice.
 var nodes: Dictionary = {}
@@ -122,7 +125,7 @@ func recompute() -> void:
 		_bless(now, Content.spirit(id), int(guardians[id]))
 	for id: String in elders:
 		_bless(now, Content.spirit(id), int(elders[id]))
-	now["damage"] *= pow(Content.number("damage_per_level", 1.03), level - 1)
+	now["damage"] *= level_power()
 	now["damage"] *= pow(Content.number("damage_per_crown", 1.5), crowns)
 	now["crit_chance"] = clampf(now["crit_chance"], 0.0, 1.0)
 	now["tap_cost"] = maxf(now["tap_cost"], 0.25)
@@ -133,6 +136,12 @@ func recompute() -> void:
 	energy = minf(energy, stat("energy_max"))
 	mana = minf(mana, stat("mana_max"))
 	EventBus.stats_changed.emit()
+
+
+## What his levels do to his damage. Those of a head start are worth what they
+## were when he got them.
+func level_power() -> float:
+	return pow(Content.number("damage_per_level", 1.03), level - 1 - head_start) * pow(1.02, head_start)
 
 
 func _bless(now: Dictionary, spirit: Dictionary, many: int) -> void:
@@ -252,9 +261,21 @@ func spend_gold(amount: float) -> bool:
 
 
 func xp_needed(for_level: int = -1) -> float:
-	var l := level if for_level < 0 else for_level
+	var l := (level if for_level < 0 else for_level) - head_start
 	return floorf(Content.number("xp_first", 20.0)
 		* pow(Content.number("xp_growth", 1.12), l - 1))
+
+
+## A save from before levels were made dearer (1.3.0 and older). All the
+## experience he has ever had is worth fewer levels now; he keeps those he has,
+## and the next one costs what it would if he had only what they are worth.
+func _from_cheaper_days(growth: float) -> void:
+	var ever := 18.0 * (pow(growth, level - 1) - 1.0) / (growth - 1.0)
+	var first := Content.number("xp_first", 20.0)
+	var steep := Content.number("xp_growth", 1.12)
+	var worth := floori(log(ever * (steep - 1.0) / first + 1.0) / log(steep)) + 1
+	head_start = clampi(level - worth, 0, level - 1)
+	xp = minf(xp, xp_needed() * 0.5)
 
 
 func gain_xp(amount: float) -> void:
@@ -700,6 +721,7 @@ func land_of(which: int = -1) -> int:
 func reset_all() -> void:
 	level = 1
 	xp = 0.0
+	head_start = 0
 	stardust = 0
 	nodes.clear()
 	crowns = 0
@@ -723,7 +745,7 @@ func reset_all() -> void:
 func to_dict() -> Dictionary:
 	var rate := income()
 	return {
-		"level": level, "xp": xp, "stardust": stardust, "nodes": nodes,
+		"level": level, "xp": xp, "head_start": head_start, "stardust": stardust, "nodes": nodes,
 		"crowns": crowns, "counters": counters, "play_time": play_time,
 		"auto_skills": auto_skills, "auto_gear": auto_gear,
 		"auto_advance": auto_advance, "world": world, "stage": stage,
@@ -738,6 +760,9 @@ func to_dict() -> Dictionary:
 func from_dict(data: Dictionary) -> void:
 	level = maxi(1, int(data.get("level", 1)))
 	xp = maxf(0.0, float(data.get("xp", 0.0)))
+	head_start = clampi(int(data.get("head_start", 0)), 0, level - 1)
+	if not data.has("head_start"):
+		_from_cheaper_days(1.09 if data.has("embers") else 1.13)
 	stardust = maxi(0, int(data.get("stardust", 0)))
 	nodes.clear()
 	for id: String in _dict(data, "nodes"):

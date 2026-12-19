@@ -43,7 +43,7 @@ var _hover: bool = false
 func _init() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_frame = ChunkyBox.make(UiTheme.PANEL, 12.0, 4.0)
-	_frame.edge = Color("#150d2e")
+	_frame.edge = Color("#171112")
 	_frame.edge_width = 2.5
 	mouse_entered.connect(func() -> void: _hover = true; queue_redraw())
 	mouse_exited.connect(func() -> void: _hover = false; queue_redraw())
@@ -245,9 +245,9 @@ func _draw() -> void:
 	_frame.face = face.lightened(0.10) if _hover else face
 	_frame.rim = _colour.lightened(0.35) if bright else _colour.darkened(0.35)
 	_frame.lip = _colour.darkened(0.62 if bright else 0.82)
-	_frame.edge = Color("#150d2e")
+	_frame.edge = Color("#171112")
 	if _shake > 0.0:
-		_frame.edge = Color("#150d2e").lerp(Color("#ff4a3a"), minf(_shake * 1.6, 1.0))
+		_frame.edge = Color("#171112").lerp(Color("#ff4a3a"), minf(_shake * 1.6, 1.0))
 	draw_style_box(_frame, box.grow(-1.0))
 	var inner := Rect2(box.position + Vector2(4.0, 3.0), box.size - Vector2(8.0, 10.0))
 	# --- the picture ---
@@ -280,9 +280,9 @@ func _draw() -> void:
 ## One he has not learned: an empty frame, and what comes next, faintly.
 func _draw_empty(box: Rect2) -> void:
 	box = box.grow(-1.0)
-	HudDraw.block(self, box, Color("#150d2e"), 13.0)
-	HudDraw.block(self, box.grow(-2.5), Color("#3b2f6b"), 11.0)
-	HudDraw.block(self, box.grow(-5.0), Color("#1d1440"), 9.0)
+	HudDraw.block(self, box, Color("#171112"), 13.0)
+	HudDraw.block(self, box.grow(-2.5), Color("#423537"), 11.0)
+	HudDraw.block(self, box.grow(-5.0), Color("#201819"), 9.0)
 	if next_up:
 		var big := side * 0.74
 		SkillIcons.paint(self, id, Rect2(box.get_center() - Vector2(big, big) * 0.5,
@@ -339,8 +339,8 @@ func _tag(box: Rect2, words: String, colour: Color, short: bool = false) -> void
 	var tall := clampf(side * 0.29, 15.0, 19.0)
 	var wide := maxf(side * 0.50, 25.0)
 	var plate := Rect2(box.get_center().x - wide * 0.5, box.end.y - tall + 2.0, wide, tall)
-	HudDraw.block(self, plate, Color("#150d2e"))
-	HudDraw.block(self, plate.grow(-1.5), Color("#5c1820") if short else Color("#2a1f52"))
+	HudDraw.block(self, plate, Color("#171112"))
+	HudDraw.block(self, plate.grow(-1.5), Color("#5c1820") if short else Color("#332729"))
 	HudDraw.words(self, words, plate.grow_individual(-4.0, 0.0, -4.0, 0.0),
 		roundi(tall * 0.78), Color("#ff9d90") if short else colour, HudDraw.CENTRE)
 
@@ -354,7 +354,7 @@ func _price_tag(box: Rect2, short: bool) -> void:
 	var wide := minf(PageArt.width(words, letters) + tall * 1.30, box.size.x + 2.0)
 	var plate := Rect2(box.get_center().x - wide * 0.5, box.end.y - tall + 3.0, wide, tall)
 	var ink := ENERGY if paid else MANA
-	HudDraw.block(self, plate, Color("#150d2e"))
+	HudDraw.block(self, plate, Color("#171112"))
 	HudDraw.block(self, plate.grow(-1.5), Color("#5c1820") if short else ink.darkened(0.74))
 	UiIcons.paint(self, "energy" if paid else "mana",
 		Rect2(plate.position + Vector2(1.5, 1.0), Vector2(tall - 2.0, tall - 2.0)))
@@ -366,7 +366,7 @@ func _price_tag(box: Rect2, short: bool) -> void:
 func _draw_badge(box: Rect2) -> void:
 	var r := clampf(side * 0.20, 10.0, 13.0)
 	var at := Vector2(box.end.x - r * 0.55, box.position.y + r * 0.55)
-	HudDraw.disc(self, at, r + 2.0, Color("#150d2e"))
+	HudDraw.disc(self, at, r + 2.0, Color("#171112"))
 	HudDraw.disc(self, at, r, Color("#3f8a2a"))
 	SkillIcons.paint(self, "autopilot", Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0))
 
@@ -374,10 +374,10 @@ func _draw_badge(box: Rect2) -> void:
 func _draw_key(box: Rect2) -> void:
 	if bar.wide:
 		var plate := Rect2(box.get_center().x - 15.0, box.position.y - 25.0, 30.0, 20.0)
-		HudDraw.block(self, plate, Color("#150d2e", 0.92), 7.0)
+		HudDraw.block(self, plate, Color("#171112", 0.92), 7.0)
 		HudDraw.words(self, key, plate.grow(-3.0), 15,
 			UiTheme.TEXT if known else UiTheme.TEXT_FAINT, HudDraw.CENTRE)
 		return
 	var corner := Rect2(box.position + Vector2(-2.0, -3.0), Vector2(17.0, 17.0))
-	HudDraw.block(self, corner, Color("#150d2e"), 6.0)
+	HudDraw.block(self, corner, Color("#171112"), 6.0)
 	HudDraw.words(self, key, corner.grow(-1.5), 12, UiTheme.TEXT, HudDraw.CENTRE)

@@ -247,8 +247,8 @@ func _under(at: Vector2) -> String:
 # ------------------------------------------------------------------ drawing
 
 func _draw() -> void:
-	var top := Color("#100a26")
-	var low := Color("#241650")
+	var top := Color("#130e0f")
+	var low := Color("#322527")
 	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0.0), size, Vector2(0.0, size.y)]),
 		PackedColorArray([top, top, low, low]))
 
@@ -376,7 +376,7 @@ func _draw_nodes() -> void:
 				colour.lightened(0.30))
 		else:
 			TreeIcons.paint(_nodes, "plate_big" if big else "plate", Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0),
-				colour.darkened(0.25) if near else Color("#5a4f8c").lerp(colour, 0.18))
+				colour.darkened(0.25) if near else Color("#57494b").lerp(colour, 0.18))
 	for data: Dictionary in Content.tree:
 		var id := String(data["id"])
 		var lit := Hero.has_node_bought(id) or Hero.can_reach(id)

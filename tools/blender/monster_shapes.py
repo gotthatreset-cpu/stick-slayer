@@ -24,6 +24,8 @@ from contextlib import contextmanager
 
 from mathutils import Matrix, Vector  # type: ignore
 
+import grim
+
 FACES = ("calm", "blink", "hurt", "dead", "roar")
 INK = "241a2e"
 WHITE = "fffef8"
@@ -39,6 +41,7 @@ class Rig:
 
     def __init__(self, seed):
         self.rng = random.Random(seed)
+        self.kind = seed
         self.pieces = {"body": {"pivot": Vector((0, 0, 0)), "parent": "", "move": "",
                                 "shapes": []}}
         self.now = self.pieces["body"]
@@ -576,27 +579,32 @@ class Face:
         """`side` is -1 for the one on the left and 1 for the right, 0 for an only eye.
         `anger` tips the lid down towards the nose; `shut` is how much of the eye it
         covers."""
+        # `white`, `iris` and `glow` are from a kinder age: now it is a black hole
+        # with something burning in it, of the colour grim.py gives the kind.
+        fire = grim.monster(RIG.kind)[4]
         lid = lid or self.skin
         n = self.normal(u, v)
-        at, stretch = self.p(u, v, -r * deep), (1.0, 1.0, tall)
+        at, stretch = self.p(u, v, -r * deep), (1.0, 1.0, tall * 0.92)
         right, up = _across(n)
         # Both look where the face does, not each its own way.
         gaze = (n + Vector((0, -0.8, 0.12)) + right * look[0] + up * look[1]).normalized()
-        for face, size, cover in (("calm", 1.0, shut), ("roar", 1.12, shut * 0.6)):
+        anger, shut, r = anger + 14.0, min(shut + 0.06, 0.42), r * 0.92
+        for face, size, cover in (("calm", 1.0, shut), ("roar", 1.16, shut * 0.7)):
             with only(face):
                 q = r * size
-                cap(at, q, n, 110, Paint(white, glow), stretch, 12, 1.0, 3)
-                big = 74 * pupil * (1.0 if face == "calm" else 0.75)
-                cap(at, q * 1.05, gaze, big, Paint(iris, 0.35), stretch, 12)
-                cap(at, q * 1.08, gaze, big * 0.66, INK, stretch, 10, slit)
-                cap(at, q * 1.12, gaze + right * -0.30 + up * 0.34, 14, Paint("ffffff", 1.0),
-                    stretch, 6)
-                if cover > 0:
-                    tip = math.radians(anger if face == "calm" else anger * 1.35)
-                    lean = up * math.cos(tip) - right * math.sin(tip) * side
-                    cap(at, q * 1.16, lean + n * 0.30, 112 * cover + 8, lid, stretch, 10, 1.0, 2)
-        with only("blink", "hurt", "dead"):
+                cap(at, q, n, 112, "0c080c", stretch, 12, 1.0, 3)
+                big = (46 if side == 0 else 27) * (1.0 if face == "calm" else 1.25)
+                cap(at, q * 1.05, gaze, big * 1.5, grim.text(fire, tint=fire, share=0, sat=1.0, dark=0.30), stretch, 10)
+                cap(at, q * 1.08, gaze, big, Paint(fire, 1.0), stretch, 10)
+                if side == 0:
+                    cap(at, q * 1.12, gaze, big * 0.66, "1a0808", stretch, 8, 0.24)
+                tip = math.radians(anger if face == "calm" else anger * 1.25)
+                lean = up * math.cos(tip) - right * math.sin(tip) * side
+                cap(at, q * 1.18, lean + n * 0.30, 112 * cover + 8, lid, stretch, 10, 1.0, 2)
+        with only("blink", "hurt"):
             cap(at, r * 1.04, n, 110, lid, stretch, 10, 1.0, 3)
+        with only("dead"):  # the fire is out
+            cap(at, r * 1.02, n, 112, "0c080c", stretch, 10, 1.0, 3)
         # A line that can be seen on the lid, whichever colour that is.
         lid = lid if isinstance(lid, Paint) else Paint(lid)
         shade = lid.colours[0]
@@ -606,9 +614,6 @@ class Face:
         with only("hurt"):
             s = side or 1
             self._stroke(at, r, n, stretch, ink, [(0.55 * s, 0.52), (-0.45 * s, 0.04), (0.55 * s, -0.42)])
-        with only("dead"):
-            self._stroke(at, r, n, stretch, ink, [(-0.5, 0.5), (0.5, -0.5)])
-            self._stroke(at, r, n, stretch, ink, [(0.5, 0.5), (-0.5, -0.5)])
         return at
 
     @staticmethod
@@ -688,3 +693,33 @@ class Face:
                            w / teeth * 0.72 * size, -h * 0.46 * big * size)
                 self.tooth(u + s * w * 0.74, v - h * (0.90 - 0.42 * s * s),
                            w / teeth * 0.64 * size, h * 0.36 * big * size)
+
+
+def skull(at, size, eyes, bone=("8f8674", "b8ad96", "d8cfb8"), jaw=True, horns=0.0):
+    """A dead man's head, with something still looking out of it. `size` is half its
+    height; it looks towards -y."""
+    at = Vector(at)
+    lump(at + Vector((0, size * 0.10, size * 0.22)), (size * 0.86, size * 0.95, size * 0.80), bone, 0.04, 2)
+    lump(at + Vector((0, -size * 0.42, -size * 0.22)), (size * 0.58, size * 0.46, size * 0.40), bone, 0.04, 1)
+    for s in (-1, 1):
+        hole = at + Vector((s * size * 0.35, -size * 0.66, size * 0.10))
+        lump(hole, (size * 0.25, size * 0.22, size * 0.25), "0c080c", 0.05, 1)
+        lump(hole + Vector((0, -size * 0.15, 0)), size * 0.115, lit(eyes, 1.0), 0.02, 1)
+        # The brow over it, low at the nose.
+        snake([hole + Vector((-s * size * 0.24, -size * 0.14, size * 0.12)), hole + Vector((0, -size * 0.18, size * 0.24)),
+               hole + Vector((s * size * 0.26, -size * 0.02, size * 0.26))], [size * 0.07, size * 0.09, size * 0.05], bone, 5, 1)
+        if horns:
+            snake([at + Vector((s * size * 0.55, size * 0.1, size * 0.70)), at + Vector((s * size * 1.05, size * 0.15, size * (0.95 + horns * 0.3))),
+                   at + Vector((s * size * 1.0, -size * 0.05, size * (1.05 + horns)))], [size * 0.16, size * 0.11, 0.01], ("3a332e", "5a5048"), 6, 2)
+    spike(at + Vector((0, -size * 0.80, -size * 0.22)), at + Vector((0, -size * 0.86, size * 0.06)), size * 0.10, "0c080c", 3)
+    for k in range(5):
+        x = (k - 2) * size * 0.17
+        spike(at + Vector((x, -size * 0.80 + abs(k - 2) * size * 0.05, -size * 0.42)),
+              at + Vector((x, -size * 0.84 + abs(k - 2) * size * 0.05, -size * 0.68)), size * 0.08, bone[1:], 4)
+    if jaw:
+        for s in (-1, 1):
+            snake([at + Vector((s * size * 0.60, -size * 0.05, -size * 0.30)), at + Vector((s * size * 0.46, -size * 0.40, -size * 0.84)),
+                   at + Vector((0, -size * 0.70, -size * 0.95))], [size * 0.10, size * 0.12, size * 0.13], bone, 5, 1)
+        for k in range(4):
+            x = (k - 1.5) * size * 0.18
+            spike(at + Vector((x, -size * 0.66, -size * 0.90)), at + Vector((x, -size * 0.70, -size * 0.66)), size * 0.06, bone[1:], 4)

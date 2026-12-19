@@ -25,7 +25,7 @@ const WORDS := {
 	"run_speed": ["running speed", "times"],
 	"treasure_chance": ["chest chance", "percent"],
 	"treasure_gold": ["chest gold", "times"],
-	"elite_gold": ["big monster gold", "times"],
+	"elite_gold": ["dread monster gold", "times"],
 	"gear_cost": ["price of gear", "percent"],
 	"cooldown": ["waiting for skills", "percent"],
 	"flurry_hits": ["more blows in Flurry", "number"],
@@ -51,7 +51,7 @@ const WORDS := {
 	"kills_less": ["fewer monsters in a stage", "number"],
 	"boss_hp": ["health of bosses", "percent"],
 	"boss_gold": ["boss gold", "times"],
-	"elite_chance": ["more big monsters", "percent"],
+	"elite_chance": ["more dread monsters", "percent"],
 	"more_dust": ["more Stardust from new bosses", "number"],
 	"offline": ["more while you are away", "percent"],
 	"points": ["more skill points", "number"],
@@ -164,7 +164,7 @@ static func from_gear(key: String) -> float:
 ## What every level he has reached, and every world he has finished, does to
 ## his damage.
 static func from_level() -> float:
-	return pow(Content.number("damage_per_level", 1.03), Hero.level - 1)
+	return Hero.level_power()
 
 
 static func from_crowns() -> float:

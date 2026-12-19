@@ -50,9 +50,9 @@ func _init(new_hud: Hud) -> void:
 	hud = new_hud
 	name = "FirstSteps"
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	_look = ChunkyBox.make(Color("#fff3dc"), 15.0, 4.0)
-	_look.edge = Color("#2a1b4a")
-	_look.lip = Color("#d9b98c")
+	_look = ChunkyBox.make(Color("#cfc1a4"), 15.0, 4.0)
+	_look.edge = Color("#251d1e")
+	_look.lip = Color("#8c7c60")
 	visible = false
 
 
@@ -156,7 +156,7 @@ func _words(id: String) -> String:
 		"tap":
 			return "%s it to hit harder!" % press
 		"gear":
-			return "Something to hit them with. The first one is free."
+			return "Take it. The last owner is dead. The first one is free."
 		"level":
 			return "Put your gold into your gear. Every tenth level is a big one."
 		"point":
@@ -169,9 +169,9 @@ func _words(id: String) -> String:
 			return "Keep a finger on a skill to see what it would cost." if Platform.touch \
 				else "Point at a skill to see what it would cost."
 		"ascend":
-			return "Stuck? He can ascend now, and start again with friends. It is in Worlds."
+			return "Stuck? He can ascend now, and the guardians will answer. It is in Worlds."
 		"boss":
-			return "A boss! Beat it before the time is up."
+			return "A boss. Kill it before the time is up."
 		"escaped":
 			return "It got away. Get a little stronger, then try again."
 		"autopilot":
@@ -362,7 +362,7 @@ func _draw() -> void:
 		tip.x += clampf(aim.x - foot.x, -10.0, 10.0)
 	draw_colored_polygon(PackedVector2Array([
 		tip + _side * 4.5, foot - across * 1.4 - _side * 4.0, foot + across * 1.4 - _side * 4.0]),
-		Color("#2a1b4a"))
+		Color("#251d1e"))
 	draw_style_box(_look, box)
 	draw_colored_polygon(PackedVector2Array([
 		tip, foot - across - _side * 5.0, foot + across - _side * 5.0]),

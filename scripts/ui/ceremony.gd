@@ -16,7 +16,7 @@ extends CanvasLayer
 
 const GOLD := Color("#ffce4a")
 const PAPER := Color("#fff8e6")
-const INK := Color("#23123f")
+const INK := Color("#201719")
 const SHADOW := Color(0.08, 0.03, 0.16, 0.45)
 
 enum Sort { ARRIVES, BEATEN, ESCAPED, LAND, WORLD, LEVEL, SKILL, DEED, DUST }
@@ -42,7 +42,7 @@ const FIREWORKS: Array[Color] = [
 ## What became of a place: where its zones are, in two colours, for the ribbon.
 const LAND_COLOURS: Dictionary = {
 	"meadow": Color("#5fae3f"), "forest": Color("#3f7d46"), "cliffs": Color("#c97f45"),
-	"snowline": Color("#6ea8d9"), "glacier": Color("#3fa7d0"), "storm": Color("#5b61a8"),
+	"snowline": Color("#6ea8d9"), "glacier": Color("#3fa7d0"), "storm": Color("#68575a"),
 	"clouds": Color("#e39a4a"), "space": Color("#7a4fd0"),
 }
 
@@ -149,7 +149,7 @@ func _on_boss_started(monster: Monster) -> void:
 	if hurried:
 		return
 	var one := _moment(Sort.ARRIVES, monster.display_name(),
-		"Ruler of this world" if Hero.stage == Hero.STAGES else "Stage %d" % Hero.stage,
+		"It owns this world" if Hero.stage == Hero.STAGES else "Stage %d" % Hero.stage,
 		FightFx.colour_of(monster), HORNS)
 	one.monster = monster
 	_banners.append(one)
@@ -172,7 +172,7 @@ func _on_boss_beaten(stage: int, first_time: bool) -> void:
 	if hurried and stage % 25 != 0:
 		return
 	_drop(Sort.BEATEN)
-	var one := _moment(Sort.BEATEN, "Beaten!", "Stage %d" % stage, GOLD)
+	var one := _moment(Sort.BEATEN, "Slain!", "Stage %d" % stage, GOLD)
 	# Its last blow is seen first.
 	one.age = -0.45
 	one.lasts += 0.45
@@ -213,7 +213,7 @@ func _on_zone_changed(index: int, zone_name: String) -> void:
 	if Time.get_ticks_msec() - _born < 1500 or Hero.stage <= 1:
 		return
 	_drop(Sort.LAND)
-	_banners.append(_moment(Sort.LAND, zone_name, "A new land",
+	_banners.append(_moment(Sort.LAND, zone_name, "The road goes on",
 		LAND_COLOURS.get(String(ZoneManager.zone(index).get("id", "")), Color("#5fae3f"))))
 
 
@@ -259,7 +259,7 @@ func _on_world_completed(world: int, first_time: bool) -> void:
 	_banner = null
 	var one := _moment(Sort.WORLD, "World %d is yours" % world,
 		"He can ascend from here. It is on the Worlds page." if Hero.counter_of("ascensions") <= 0.0
-			else "A crown, and more damage with it." if first_time else "Again. They never learn.", GOLD)
+			else "A crown, and more damage with it." if first_time else "Again. The dead never learn.", GOLD)
 	one.icon = CROWN
 	_celebrate(one)
 

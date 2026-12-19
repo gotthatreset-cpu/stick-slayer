@@ -159,7 +159,7 @@ func _draw_told() -> void:
 		UiIcons.paint(_told, "stardust", Rect2(0.0, 0.0, 28.0, 28.0))
 		PageArt.line(_told, "%s Stardust" % Num.format(Hero.stardust), Rect2(34.0, 0.0, wide - 34.0, 28.0), 18,
 			UiTheme.STARDUST.lightened(0.2))
-		PageArt.lines(_told, "None of this makes him stronger. Only better looking.",
+		PageArt.lines(_told, "None of this makes him stronger. Only harder to forget.",
 			Rect2(0.0, 32.0, wide, 40.0), 14, UiTheme.TEXT_FAINT)
 		y = 84.0
 	PageArt.line(_told, String(_chosen["name"]), Rect2(0.0, y, wide, 24.0), 19 if roomy() else 17, UiTheme.TEXT)

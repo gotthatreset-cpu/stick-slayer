@@ -247,9 +247,9 @@ class BestButton:
 
 	func _draw() -> void:
 		var ready := not _slot.is_empty()
-		var colour := UiTheme.ACCENT if ready else Color("#372b66")
+		var colour := UiTheme.ACCENT if ready else Color("#3f3234")
 		var room := face(colour, colour.lightened(0.35) if ready else colour,
-			UiTheme.ACCENT_DIM.darkened(0.15) if ready else Color("#2a2050"))
+			UiTheme.ACCENT_DIM.darkened(0.15) if ready else Color("#322729"))
 		TreeIcons.paint(self, "anvil", Rect2(8.0, room.position.y + 4.0, 38.0, 38.0),
 			Color.WHITE if ready else Color(0.6, 0.6, 0.7))
 		var at := Rect2(50.0, room.position.y + 3.0, size.x - 56.0, 22.0)
@@ -307,7 +307,7 @@ class OfferCard:
 			draw_style_box(PageArt.block(colour, colour.lightened(0.12), UiTheme.ACCENT_DIM.darkened(0.3),
 				13.0, 5.0, sunk()), Rect2(Vector2.ZERO, size).grow(-3.0))
 		else:
-			face(colour, rim, Color("#1d1440"))
+			face(colour, rim, Color("#201819"))
 		var down := 5.0 * sunk()
 		var wide := size.x
 		var dim := 1.0 if _ready else 0.82
@@ -398,7 +398,7 @@ class PieceCard:
 		if _flash > 0.0:
 			colour = colour.lerp(accent, snappedf(_flash * 0.45, 0.05))
 		var room := face(colour, colour.lerp(accent.lightened(0.2), 0.85 if _ready else 0.25),
-			accent.darkened(0.55) if _ready else Color("#1d1440"))
+			accent.darkened(0.55) if _ready else Color("#201819"))
 		var down := room.position.y
 		var level := int(item["level"])
 		PageArt.plate(self, PageArt.gear(slot, int(item.get("look", 0))),

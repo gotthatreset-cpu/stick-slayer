@@ -33,17 +33,17 @@ func _init(new_battle: Battle) -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_look = UiTheme.panel_look(0.0, 0.0)
 	_look.radius = 18.0
-	_look.face = Color("#4a1f3f")
-	_look.rim = Color("#a8476a")
-	_look.lip = Color("#260d26")
+	_look.face = Color("#3a1216")
+	_look.rim = Color("#8c2a2c")
+	_look.lip = Color("#130e0f")
 
 
 func _ready() -> void:
-	back = HudButton.make("back", "Leave it for now", _leave, Color("#7a3560"))
+	back = HudButton.make("back", "Leave it for now", _leave, Color("#5c1a20"))
 	back.position = Vector2(6.0, 8.0)
 	back.size = Vector2(34.0, SIZE.y - 16.0)
 	add_child(back)
-	health = HudMeter.make(Color("#f0483e"), "", 17)
+	health = HudMeter.make(Color("#c22a26"), "", 17)
 	health.corner = 9.0
 	health.position = Vector2(46.0 + FACE + 8.0, 32.0)
 	health.size = Vector2(SIZE.x - health.position.x - 74.0, 26.0)
@@ -81,7 +81,7 @@ func _on_started(foe: Monster) -> void:
 	_portrait = portrait_of(foe.kind)
 	_name = foe.display_name()
 	_tint = Color(String(Content.monster(foe.kind).get("colour", "#ffffff")))
-	health.colour = Color("#f0483e")
+	health.colour = Color("#c22a26")
 	health.tell(_seen, "", "", true)
 	visible = true
 	modulate.a = 0.0
@@ -153,7 +153,7 @@ func _process(delta: float) -> void:
 		_seen = share
 	if share <= 0.0:
 		return
-	health.tell(share, _percent(share))
+	health.tell(share, health_words(_foe))
 	# The face jerks when it is hit; the clock moves ten times a second.
 	var tick := ceili(battle.boss_clock * 10.0)
 	if tick != _clock_shown or _knock > 0.0:
@@ -162,8 +162,9 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 
-static func _percent(share: float) -> String:
-	return "%d%%" % ceili(share * 100.0) if share > 0.01 else "%.1f%%" % maxf(share * 100.0, 0.1)
+## "12.4K / 38.0K": what he has left of what he had. Never 0 while he stands.
+static func health_words(foe: Monster) -> String:
+	return "%s / %s" % [Num.format(maxf(ceilf(foe.hp), 1.0), 1), Num.format(ceilf(foe.max_hp), 1)]
 
 
 func _draw() -> void:
@@ -171,7 +172,7 @@ func _draw() -> void:
 	# --- the face ---
 	var shift := Vector2(_knock * 3.0, 0.0) if not Settings.calm else Vector2.ZERO
 	var plate := Rect2(Vector2(46.0, 5.0) + shift, Vector2(FACE, FACE - 1.0))
-	HudDraw.block(self, plate.grow(2.0), Color("#1d0b22"), 15.0)
+	HudDraw.block(self, plate.grow(2.0), Color("#110d0e"), 15.0)
 	HudDraw.block(self, plate, _tint.darkened(0.55), 13.0)
 	HudDraw.block(self, Rect2(plate.position, Vector2(plate.size.x, plate.size.y * 0.5)),
 		Color(_tint, 0.22), 13.0)
@@ -188,7 +189,7 @@ func _draw() -> void:
 	var across := health.size.x
 	HudDraw.words(self, _name, Rect2(from + 2.0, 5.0, across - 62.0, 24.0), 19, UiTheme.TEXT)
 	HudDraw.words(self, "Stage %d" % Hero.stage, Rect2(from + across - 60.0, 6.0, 58.0, 24.0), 13,
-		Color("#e7a9c0"), HudDraw.RIGHT)
+		Color("#d8a89c"), HudDraw.RIGHT)
 	_draw_clock()
 
 
@@ -203,10 +204,10 @@ func _draw_clock() -> void:
 	var hurry := left < HURRY
 	var beat := absf(sin(left * PI)) if hurry and not Settings.calm else 0.0
 	var r := 27.0 + beat * 2.0
-	HudDraw.disc(self, middle, r + 1.5, Color("#1d0b22"))
+	HudDraw.disc(self, middle, r + 1.5, Color("#110d0e"))
 	HudDraw.pie(self, middle, r, clampf(left / maxf(battle.boss_clock_full, 1.0), 0.0, 1.0),
 		Color("#ff3b30") if hurry else Color("#ffc23d"))
-	HudDraw.disc(self, middle, r - 6.0, Color("#6d1220") if hurry else Color("#2c1130"))
+	HudDraw.disc(self, middle, r - 6.0, Color("#6d1220") if hurry else Color("#181213"))
 	var text := "%.1f" % left if hurry else str(ceili(left))
 	HudDraw.words(self, text, Rect2(middle - Vector2(21.0, 15.0), Vector2(42.0, 30.0)),
 		20 if hurry else 24, Color.WHITE, HudDraw.CENTRE)

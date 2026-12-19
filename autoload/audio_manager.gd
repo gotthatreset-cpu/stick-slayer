@@ -5,7 +5,7 @@ extends Node
 ## layout file to keep in step. Settings writes the volume sliders onto them.
 ##
 ##   Music      one track to a land, crossfaded; a boss brings its own, over it
-##   Ambience   wind, and birds or rain where there are any
+##   Ambience   wind, and the night or rain where there are any
 ##   SFX        twenty players that take turns; SoundBank says how each sound is
 ##              played, how often it may be, and who gives way when all are busy
 ##
@@ -27,7 +27,7 @@ const MUSIC_LEVEL := 0.36
 const BOSS_LEVEL := 0.40
 
 ## All of them under the music.
-const SURROUNDINGS := {"birds": 0.45, "rain": 0.26}
+const SURROUNDINGS := {"night_loop": 0.45, "rain": 0.26}
 
 ## Semitones the coins climb as they come in, one after another.
 const COIN_SCALE: Array[int] = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24]
@@ -433,7 +433,7 @@ func _blow_wind(delta: float) -> void:
 	if String((zone.get("weather", {}) as Dictionary).get("kind", "none")) == "rain":
 		wanted = "rain"
 	elif String(zone.get("id", "")) == "meadow":
-		wanted = "birds"
+		wanted = "night_loop"
 	var other := stream_for(wanted) if wanted != "" else null
 	var same := other != null and _surroundings.stream == other
 	_surroundings.volume_db = linear_to_db(maxf(

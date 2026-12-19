@@ -5,15 +5,16 @@ extends Node3D
 ## kind of world this is (ZoneManager.themes) over that; the hour, which gets a
 ## little later with every stage; and over all of it, a boss.
 
-const CLOUDS := 18
-const ISLES := 5
+## The most there can be; how many depends on how much is in the picture.
+const CLOUDS := 44
+const ISLES := 12
 ## Metres of road between one cloud and the next, and the box they float in.
 const CLOUD_STEP := 6.5
 const ISLE_STEP := 24.0
 ## What the PC's renderer needs besides, found by comparing the two pictures.
 const PC_SUN := 0.56
 const PC_SHADE := 0.92
-const MOST_LAMPS := 64
+const MOST_LAMPS := 160
 ## Before and after a border, where the one light becomes the other.
 const CHANGE := Vector2(-13.0, 5.0)
 
@@ -92,7 +93,7 @@ var _drawn: Vector4 = Vector4(-9.0, 0.0, 0.0, 0.0)
 var _away: float = 0.0
 var _fog := Vector2(9.0, 50.0)
 var _fog_set := Vector2.ZERO
-var _below_from: int = -99999
+var _below_from := Vector4i(-99999, 0, 0, 0)
 var _lamp_spots: Array = []
 var _rng := RandomNumberGenerator.new()
 var _linear: bool = RenderingServer.get_current_rendering_method() != "gl_compatibility"
@@ -286,7 +287,7 @@ func _process(delta: float) -> void:
 		_fog_set = _fog
 		_air.fog_depth_begin = _away + _fog.x
 		_air.fog_depth_end = _away + _fog.y
-		sun.directional_shadow_max_distance = _away + 20.0
+		sun.directional_shadow_max_distance = world.deepest + 2.0
 	_drift(at)
 	_blow(world)
 
@@ -380,11 +381,11 @@ func _put_on() -> void:
 	var sky_share := float(_theme.get("sky_share", 0.0))
 	var dim := float(_theme.get("dim", 1.0))
 	var late := _hour * _hour
-	var top := _themed(look.top, "sky", sky_share).lerp(Color("#3a2f7c"), late * 0.16)
-	var low := _themed(look.low, "sky", sky_share * 0.72).lerp(Color("#ffb98a"), late * 0.22 * dim)
-	var fog := _themed(look.fog, "sky", sky_share * 0.72).lerp(Color("#f5a98c"), late * 0.16 * dim)
+	var top := _themed(look.top, "sky", sky_share).lerp(Color("#1a1430"), late * 0.16)
+	var low := _themed(look.low, "sky", sky_share * 0.72).lerp(Color("#8a3a26"), late * 0.22 * dim)
+	var fog := _themed(look.fog, "sky", sky_share * 0.72).lerp(Color("#6a3028"), late * 0.16 * dim)
 	var light := _themed(look.sun, "sun", float(_theme.get("sun_share", 0.6))).lerp(Color("#ffb070"), late * 0.30)
-	var shade := _themed(look.shade, "shade", 0.6).lerp(Color("#9a86d8"), late * 0.22)
+	var shade := _themed(look.shade, "shade", 0.6).lerp(Color("#5a4878"), late * 0.22)
 	var energy := look.energy * dim
 	var fill := look.shade_energy * float(_theme.get("shade_dim", 1.0))
 	var calm_low := low
@@ -393,9 +394,9 @@ func _put_on() -> void:
 	var calm_fill := fill
 	if _menace > 0.0:
 		var dark := _menace
-		top = top.lerp(Color("#1a0a24"), dark * 0.78)
-		low = low.lerp(Color("#8a2438"), dark * 0.62)
-		fog = fog.lerp(Color("#5c2038"), dark * 0.60)
+		top = top.lerp(Color("#0c0206"), dark * 0.78)
+		low = low.lerp(Color("#7a0e16"), dark * 0.70)
+		fog = fog.lerp(Color("#420c12"), dark * 0.60)
 		light = light.lerp(Color("#ff8f7a"), dark * 0.50)
 		shade = shade.lerp(Color("#7a4a9a"), dark * 0.55)
 		energy *= 1.0 - 0.26 * dark
@@ -451,14 +452,21 @@ func _for_this_screen(energy: float, fill: float) -> Vector2:
 ## so the camera gives them their slow passing by itself.
 func _drift(at: float) -> void:
 	var slow := Time.get_ticks_msec() * 0.0004
-	var from := floori((at - 22.0 - slow) / CLOUD_STEP)
+	var below := view.world.seen_below
+	var from := floori((at + below.x - slow) / CLOUD_STEP)
 	_clouds.position = Vector3(slow - Road.origin, 0.0, 0.0)
 	_isles.position = Vector3(-Road.origin, 0.0, 0.0)
 	_sky.set_shader_parameter("drift", Vector2(fmod(at * 0.0012, 64.0), fmod(at * -0.0009, 64.0)))
-	if from == _below_from:
+	var clouds := mini(ceili((below.y - below.x) / CLOUD_STEP) + 1, CLOUDS)
+	var isles := mini(ceili((below.y - below.x) / ISLE_STEP) + 1, ISLES)
+	var first := floori((at + below.x) / ISLE_STEP)
+	var now := Vector4i(from, first, clouds, isles)
+	if now == _below_from:
 		return
-	_below_from = from
-	for i in CLOUDS:
+	_below_from = now
+	_clouds.multimesh.visible_instance_count = clouds
+	_isles.multimesh.visible_instance_count = isles
+	for i in clouds:
 		var n := from + i
 		_rng.seed = hash(Vector2i(n, 41))
 		var deep := _rng.randf_range(13.0, 34.0)
@@ -467,8 +475,7 @@ func _drift(at: float) -> void:
 		var size := _rng.randf_range(0.8, 1.9)
 		_clouds.multimesh.set_instance_transform(i, Transform3D(
 			Basis(Vector3.UP, _rng.randf_range(-0.5, 0.5) + 0.7).scaled(Vector3(size, size * 0.75, size)), place))
-	var first := floori((at - 30.0) / ISLE_STEP)
-	for i in ISLES:
+	for i in isles:
 		var n := first + i
 		_rng.seed = hash(Vector2i(n, 77))
 		var deep := _rng.randf_range(11.0, 24.0)

@@ -4,7 +4,7 @@
     python tools/pack_app_icon.py <out.png>
 
 Made to be read at 60 px on a home screen: one big face, one big blade, one
-small round victim. He is put together from the very pieces the game uses
+small round thing out of a grave. He is put together from the very pieces the game uses
 (make_gear.py). The sky is pack_app_icon.py's.
 """
 
@@ -22,7 +22,7 @@ from gear_shapes import FOREARM, NECK, SHOULDER, TORSO, UPPER_ARM, ball, gather,
 
 WIDE = 1.56
 # What the game would dye his tunic, and the scarf and hems on it.
-him.PALE, him.DIM = "a56bff", "7440d8"
+him.PALE, him.DIM = "3c3644", "5c1a20"
 
 
 def along(a, b):
@@ -66,14 +66,14 @@ def hero():
 def slime():
     """In the corner, looking up at what is coming."""
     at = Vector((0.62, 0.50, 0.10))
-    ball(at, 0.33, "62d24c", (1.0, 1.12, 0.86), detail=2)
-    ball(at + Vector((0.10, -0.12, 0.25)), 0.085, "c4f7ae", (0.6, 1.0, 0.5), detail=1)
-    rod(at + Vector((0, 0.02, 0.28)), at + Vector((0.02, 0.05, 0.44)), 0.026, "3f9a38", 0.018, 5)
+    ball(at, 0.33, "3c5a2c", (1.0, 1.12, 0.86), detail=2)
+    ball(at + Vector((0.10, -0.12, 0.25)), 0.085, "6a8a4c", (0.6, 1.0, 0.5), detail=1)
+    rod(at + Vector((0, 0.02, 0.28)), at + Vector((0.02, 0.05, 0.44)), 0.026, "b8ab8e", 0.018, 5)
     for s in (-1, 1):
-        ball(at + Vector((0.01, 0.05 + s * 0.085, 0.47)), 0.075, "7be05c", (0.5, 1.25, 0.55), detail=1)
-        ball(at + Vector((0.31, s * 0.125 - 0.04, 0.09)), 0.085, "fffaf0", (0.55, 1, 1.1), detail=2)
-        ball(at + Vector((0.355, s * 0.120 - 0.065, 0.125)), 0.045, "241838", (0.5, 1, 1.1), detail=2)
-    ball(at + Vector((0.35, -0.04, -0.06)), 0.045, "2c6b2a", (0.4, 1.0, 1.2), detail=1)
+        ball(at + Vector((0.31, s * 0.125 - 0.04, 0.09)), 0.090, "0c080c", (0.55, 1, 1.0), detail=2)
+        ball(at + Vector((0.355, s * 0.120 - 0.065, 0.125)), 0.048, "e8ff5a", (0.5, 1, 1.0), detail=2)
+        him.shine(him.PARTS[-1], "e8ff5a", 1.0)
+    ball(at + Vector((0.35, -0.04, -0.06)), 0.045, "0c080c", (0.4, 1.0, 1.2), detail=1)
 
 
 def light(name, energy, colour, way, size):

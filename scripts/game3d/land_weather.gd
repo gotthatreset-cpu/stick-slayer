@@ -78,19 +78,19 @@ const SHEETS: Dictionary = {
 ## What a kind of world adds, over any land's own.
 const TOUCHES: Dictionary = {
 	"leaves": [
-		{"count": 22, "shape": PETAL, "colour": Color(0.93, 0.50, 0.16, 0.95),
+		{"count": 22, "shape": PETAL, "colour": Color(0.46, 0.24, 0.12, 0.95),
 			"size": Vector2(8, 15), "fall": Vector2(-60, 74), "sway": 44.0, "spin": 1.7},
-		{"count": 14, "shape": PETAL, "colour": Color(0.98, 0.75, 0.25, 0.95),
+		{"count": 14, "shape": PETAL, "colour": Color(0.36, 0.26, 0.16, 0.95),
 			"size": Vector2(7, 13), "fall": Vector2(-72, 62), "sway": 50.0, "spin": 2.1},
 	],
 	"fireflies": [
-		{"count": 34, "shape": MOTE, "colour": Color(1.0, 0.90, 0.45, 1.0),
+		{"count": 34, "shape": MOTE, "colour": Color(0.55, 1.0, 0.78, 1.0),
 			"size": Vector2(9, 19), "fall": Vector2(7, -6), "sway": 46.0, "twinkle": 0.85},
 	],
 	"petals": [
-		{"count": 26, "shape": PETAL, "colour": Color(1.0, 0.72, 0.86, 0.95),
+		{"count": 26, "shape": PETAL, "colour": Color(0.55, 0.06, 0.09, 0.95),
 			"size": Vector2(7, 14), "fall": Vector2(-38, 46), "sway": 40.0, "spin": 1.5},
-		{"count": 24, "shape": GLITTER, "colour": Color(1.0, 0.92, 0.98, 1.0),
+		{"count": 24, "shape": GLITTER, "colour": Color(1.0, 0.35, 0.28, 1.0),
 			"size": Vector2(6, 14), "fall": Vector2(-6, 12), "sway": 14.0, "twinkle": 1.0},
 	],
 	"embers": [

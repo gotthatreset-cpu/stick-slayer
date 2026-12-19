@@ -13,7 +13,7 @@ import sys
 from PIL import Image, ImageDraw, ImageFilter
 
 SIZES = (1024, 180, 167, 152, 120, 87, 80, 76, 60, 58, 40)
-SKY = ((0.0, (64, 40, 140)), (0.45, (150, 90, 210)), (0.75, (255, 150, 170)), (1.0, (255, 210, 160)))
+SKY = ((0.0, (10, 6, 12)), (0.45, (48, 10, 16)), (0.75, (120, 22, 20)), (1.0, (190, 64, 28)))
 SUN = (0.40, 0.30)    # behind his raised sword
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -38,16 +38,16 @@ def sky(size):
         draw.polygon([(cx, cy)] + [
             (cx + math.cos(a + s) * size * 1.6, cy + math.sin(a + s) * size * 1.6)
             for s in (-half, half)], fill=46)
-    back.paste((255, 232, 170), mask=rays.filter(ImageFilter.GaussianBlur(size / 300)))
+    back.paste((150, 34, 24), mask=rays.filter(ImageFilter.GaussianBlur(size / 300)))
 
     glow = Image.new("L", (size, size), 0)
     r = size * 0.36
-    ImageDraw.Draw(glow).ellipse((cx - r, cy - r, cx + r, cy + r), fill=190)
-    back.paste((255, 222, 150), mask=glow.filter(ImageFilter.GaussianBlur(size * 0.10)))
+    ImageDraw.Draw(glow).ellipse((cx - r, cy - r, cx + r, cy + r), fill=150)
+    back.paste((226, 70, 36), mask=glow.filter(ImageFilter.GaussianBlur(size * 0.10)))
 
     far = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     rng = random.Random(5)
-    for base, tall, colour in ((0.80, 0.30, (246, 150, 112)), (0.92, 0.24, (226, 116, 104))):
+    for base, tall, colour in ((0.80, 0.30, (58, 16, 18)), (0.92, 0.24, (24, 10, 14))):
         line = [(0, size)]
         x = -0.08
         while x < 1.1:

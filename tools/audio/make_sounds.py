@@ -31,9 +31,13 @@ def span(seconds):
     return np.arange(int(seconds * RATE)) / RATE
 
 
+SAD = {4: 3, 9: 8, 11: 10}  # nothing in this game is in a major key
+
+
 def note(semitones, root=523.25):
-    """So many semitones over a C."""
-    return root * 2 ** (semitones / 12.0)
+    """So many semitones over a low G sharp, in minor whatever was asked for."""
+    semitones = semitones // 12 * 12 + SAD.get(semitones % 12, semitones % 12)
+    return root * 0.794 * 2 ** (semitones / 12.0)
 
 
 def sweep(t, points):
@@ -269,19 +273,20 @@ def hit_titan(rng, k):
 # ------------------------------------------------------------- the monsters
 
 def mob_squeak(rng, k):
-    """Small ones. Surprised more than hurt."""
+    """Small ones. A rasp, from a throat that has not been used for years."""
     t = span(0.17 + 0.02 * k)
     shape = [[(0, 780), (0.05, 1350), (0.2, 720)], [(0, 1100), (0.04, 1500), (0.10, 1050), (0.2, 1250)],
              [(0, 620), (0.07, 1120), (0.2, 900)], [(0, 1400), (0.06, 900), (0.12, 1200), (0.22, 700)]][k]
-    hz = sweep(t, shape) * (1 + 0.025 * np.sin(TAU * 34 * t))
-    cry = voice(tone(hz, t, (1, 0.5, 0.35, 0.2, 0.1)), [(1300, 700, 1.0), (2600, 600, 0.35)])
-    return cry * swell(t, 0.012, 0.06, t[-1] - 0.075)
+    hz = sweep(t, shape) * 0.46 * (1 + 0.05 * np.sin(TAU * 47 * t))
+    cry = even(voice(buzz(hz, t, 0.8), [(900, 420, 1.0), (1900, 600, 0.45)])) * (0.6 + 0.4 * np.sin(phase(58, t)))
+    rasp = even(band(rng.standard_normal(len(t)), 900, 3600)) * 0.35
+    return drive(cry + rasp, 1.8) * swell(t, 0.012, 0.06, t[-1] - 0.075)
 
 
 def mob_grunt(rng, k):
     """Big ones. "Oof"."""
     t = span(0.26)
-    low = [150, 128, 172, 112][k]
+    low = [112, 94, 126, 82][k]
     hz = sweep(t, [(0, low * 1.15), (0.05, low * 1.3), (0.26, low * 0.75)]) * (1 + 0.03 * np.sin(TAU * 41 * t))
     mouth = [(560, 190, 1.0), (980, 240, 0.7), (2300, 400, 0.12)]
     breath = band(rng.standard_normal(len(t)), 400, 1800) * 0.16
@@ -289,24 +294,26 @@ def mob_grunt(rng, k):
 
 
 def mob_chirp(rng, k):
-    """Those that fly: two notes, half breath."""
+    """Those that fly: a croak."""
     a, b = [(1180, 1480), (1480, 1110), (990, 1320)][k]
     t = span(0.22)
     hz = np.where(t < 0.085, a, b) * (1 + 0.03 * np.sin(TAU * 22 * t))
     two = swell(t, 0.01, 0.03, 0.05) + np.interp(t, [0.085, 0.10, 0.14, 0.22], [0, 1, 0.8, 0]) ** 1.5
-    air = moving(rng.standard_normal(len(t)), hz * 2, 5.0) * 0.25
-    return (tone(hz, t, (1, 0.22, 0.10)) + air) * two
+    hz = hz * 0.62
+    air = moving(rng.standard_normal(len(t)), hz * 2, 3.0) * 0.45
+    return drive(even(tone(hz, t, (1, 0.5, 0.35, 0.2)) * (0.55 + 0.45 * np.sin(phase(71, t)))) + air, 1.8) * two
 
 
 def mob_pop(rng, k):
-    """And gone: a bubble, and the puff it leaves."""
+    """And gone: something wet, and the weight of it."""
     t = span(0.30)
     f = 1 + 0.12 * (k - 1.5)
     bubble = tone(sweep(t, [(0, 240 * f), (0.055, 980 * f), (0.3, 1000 * f)]), t, (1, 0.3, 0.1)) * swell(
         t, 0.006, 0.03, 0.035)
     puff = moving(rng.standard_normal(len(t)), sweep(t, [(0, 1500 * f), (0.3, 420)]), 1.2) * hit(t, 0.16, 0.012)
     thump = tone(sweep(t, [(0, 240 * f), (0.15, 110)]), t, (1, 0.5)) * hit(t, 0.08)
-    return lay(0.34, (0.0, bubble, 1.0), (0.045, puff, 0.75), (0.045, thump, 0.7))
+    wet = moving(rng.standard_normal(len(t)), sweep(t, [(0, 420 * f), (0.07, 900 * f), (0.3, 240)]), 3.0) * hit(t, 0.13, 0.006)
+    return lay(0.34, (0.0, bubble, 0.25), (0.0, even(wet), 0.9), (0.045, puff, 0.45), (0.02, thump, 1.0))
 
 
 def mob_crumble(rng, k):
@@ -323,7 +330,7 @@ def mob_crumble(rng, k):
 
 def boss_roar(rng, k):
     t = span(1.15)
-    low = [92, 76][k]
+    low = [74, 60][k]
     wander = band(rng.standard_normal(len(t)), 0, 30, 1.0)
     hz = sweep(t, [(0, low * 0.8), (0.18, low * 1.5), (0.6, low * 1.25), (1.15, low * 0.6)]) * (
         1 + 0.03 * even(wander))
@@ -709,6 +716,24 @@ def rocket_pop(rng, k):
     return room(pop + bang * 0.8 + band(crackle, 1200, 6000) * 1.1, 0.7, 0.25, rng, 3000)
 
 
+def night_loop(rng, k):
+    """What is out there when nobody is being hit: wind, insects, a crow, and once in
+    each round something a long way off that howls."""
+    t = span(24.5)
+    wind = even(band(rng.standard_normal(len(t)), 180, 620)) * (0.5 + 0.5 * np.sin(TAU * t / 8.0)) * 0.30
+    insects = np.sin(TAU * 3150 * t) * (np.sin(TAU * 21 * t) > 0.3) * np.clip(np.sin(TAU * t / 3.0), 0, 1) ** 2 * 0.030
+    out = [(0, wind + insects, 1.0)]
+    h = span(3.4)
+    howl = sweep(h, [(0, 260), (0.7, 430), (2.2, 415), (3.4, 300)]) * (1 + 0.012 * np.sin(TAU * 5 * h))
+    far = room(tone(howl, h, (1, 0.35, 0.12)) * swell(h, 0.6, 1.4, 1.3), 2.5, 0.9, rng, 1500)
+    out += [(6.5, even(far), 0.34), (9.3, even(far), 0.16)]
+    for at, loud in ((2.0, 0.5), (2.5, 0.4), (15.0, 0.45), (15.45, 0.5), (15.95, 0.32), (20.5, 0.22)):
+        c = span(0.30)
+        caw = buzz(sweep(c, [(0, 520), (0.08, 640), (0.3, 430)]) * (1 + 0.10 * np.sin(TAU * 88 * c)), c, 0.6)
+        out.append((at, even(voice(caw, [(1250, 420, 1.0), (2300, 500, 0.5)])) * swell(c, 0.02, 0.12, 0.15), loud * 0.36))
+    return lay(24.5, *out)
+
+
 # id: (what makes it, how many takes, how loud its loudest twentieth of a second)
 SOUNDS = {
     "swish": (swish, 5, -25), "swish_big": (swish_big, 2, -19),
@@ -732,8 +757,9 @@ SOUNDS = {
     "boss_arrives": (boss_arrives, 1, -13.5), "boss_lost": (boss_lost, 1, -17), "victory": (victory, 1, -14),
     "world_done": (world_done, 1, -13.5), "new_land": (new_land, 1, -17.5), "deed": (deed, 1, -17.5),
     "stage_clear": (stage_clear, 1, -23), "rocket_up": (rocket_up, 1, -25), "rocket_pop": (rocket_pop, 3, -17),
+    "night_loop": (night_loop, 1, -22),
 }
-LOOPS = {"storm_loop"}
+LOOPS = {"storm_loop", "night_loop"}
 
 
 def main():

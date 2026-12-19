@@ -5,6 +5,10 @@ adventurer runs along a road by himself, meets monsters, hits them; you tap to h
 harder. Godot 4.7.2, GDScript, phone (upright) and PC (wide). The fight is 3D,
 seen from above at an angle; everything else is flat on top of it.
 
+**It is dark.** A dead land at night, a hero who came back wrong, and things with
+coals for eyes. Grim, dry and never gory: bones, graves and fire, no wounds. Nothing
+is cute, and no joke is cheerful. Colours: black iron, oxblood, old bone, embers.
+
 **Its names, pictures and words are its own.** The game is public. Copy no other
 game's characters, art, sounds, text, skill names or logo, and make nothing that
 looks like a known character.

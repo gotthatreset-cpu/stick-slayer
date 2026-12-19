@@ -10,7 +10,7 @@ import sys
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
-EDGE = (46, 28, 84)
+EDGE = (10, 6, 8)
 
 
 def main() -> int:

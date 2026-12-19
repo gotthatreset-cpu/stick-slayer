@@ -33,4 +33,4 @@ func share() -> float:
 
 func display_name() -> String:
 	var called := String(Content.monster(kind).get("name", kind.capitalize()))
-	return "Big %s" % called if elite else called
+	return "Dread %s" % called if elite else called

@@ -259,7 +259,7 @@ func _next_big() -> String:
 ## All of it, very small, with a frame round what he is looking at.
 func _draw_map() -> void:
 	var across := _map.size.x
-	_map.draw_style_box(PageArt.flat(Color("#150d2e", 0.88), 14.0, UiTheme.BORDER, 2),
+	_map.draw_style_box(PageArt.flat(Color("#171112", 0.88), 14.0, UiTheme.BORDER, 2),
 		Rect2(Vector2.ZERO, _map.size))
 	var middle := _map.size * 0.5
 	var step := (across - 10.0) * 0.5 / Content.tree_reach
@@ -343,7 +343,7 @@ func _draw_strip() -> void:
 	var data := Content.tree_node(id)
 	var colour := Color(String(data["colour"]))
 	var mine := Hero.has_node_bought(id)
-	_strip.draw_style_box(PageArt.flat(Color("#150d2e"), 18.0), Rect2(Vector2.ZERO, _strip.size).grow(3.0))
+	_strip.draw_style_box(PageArt.flat(Color("#171112"), 18.0), Rect2(Vector2.ZERO, _strip.size).grow(3.0))
 	_strip.draw_style_box(PageArt.block(UiTheme.PANEL_RAISED, colour, UiTheme.BACKDROP, 16.0, 4.0),
 		Rect2(Vector2.ZERO, _strip.size))
 	PageArt.plate(_strip, TreeCanvas.picture(data), Rect2(10.0, 9.0, 56.0, 56.0), colour)

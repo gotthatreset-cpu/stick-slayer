@@ -11,7 +11,12 @@ const SPACING := 7.5
 const REACH := 1.7
 const FIRST_GAP := 9.0
 ## How many are kept standing ahead of him.
-const AHEAD := 7
+const AHEAD := 9
+## A boss he is sent to: so far off that he and all that stands round him are
+## there before they can be seen. He hurries the first of the way.
+const BOSS_OFF := 27.0
+## And those behind a boss keep clear of him and his gold.
+const BEHIND_BOSS := 15.0
 ## Taps counted in one second. A finger manages ten; a machine should not win.
 const MOST_CLICKS := 14.0
 
@@ -245,8 +250,8 @@ func _die(foe: Monster) -> void:
 # ------------------------------------------------------------------- stages
 
 ## How many must fall before the next stage opens.
-func needed() -> int:
-	return 1 if Hero.is_boss_stage() else maxi(
+func needed(which: int = -1) -> int:
+	return 1 if Hero.is_boss_stage(which) else maxi(
 		int(Content.number("kills_per_stage", 10.0) - Hero.stat("kills_less")), 3)
 
 
@@ -256,6 +261,8 @@ func start_stage(which: int) -> void:
 	boss_clock = 0.0
 	_swing = 0.0
 	monsters.clear()
+	if Hero.is_boss_stage():
+		_hurry = 2.5
 	_fill()
 	EventBus.stage_changed.emit(Hero.stage)
 
@@ -272,7 +279,7 @@ func set_auto_advance(on: bool) -> void:
 	if on and Hero.stage < Hero.best_stage:
 		start_stage(Hero.best_stage)
 	else:
-		_only_this_stage()
+		_forget_the_rest(on)
 		_fill()
 
 
@@ -288,7 +295,7 @@ func _clear() -> void:
 		_next_stage()
 	else:
 		Hero.kills = 0
-		_only_this_stage()
+		_forget_the_rest(false)
 
 
 ## On to the next without a break in his stride: those of the new stage are
@@ -296,13 +303,15 @@ func _clear() -> void:
 func _next_stage() -> void:
 	Hero.kills = 0
 	boss_clock = 0.0
-	_only_this_stage()
+	_forget_the_rest(true)
 	EventBus.stage_changed.emit(Hero.stage)
 
 
-func _only_this_stage() -> void:
-	monsters.assign(monsters.filter(
-		func(one: Monster) -> bool: return one.stage == Hero.stage))
+## Only those of this stage are left in line, and if he `goes_on` also those of
+## the ones after it.
+func _forget_the_rest(goes_on: bool) -> void:
+	monsters.assign(monsters.filter(func(one: Monster) -> bool:
+		return one.stage == Hero.stage or goes_on and one.stage > Hero.stage))
 
 
 func _boss_beaten(foe: Monster) -> void:
@@ -343,24 +352,30 @@ func _on_world_entered(_world: int) -> void:
 
 # ----------------------------------------------------------------- monsters
 
-## The road is long and one sees a good way along it, so those of the next stage
-## stand there before he has finished with this one; but a boss ends the view.
+## The road is long and one sees a good way along it, so there is always a line of
+## them, through as many stages as it takes: nobody may appear out of nothing
+## because the one before him fell, not even behind a boss.
 func _fill() -> void:
-	var here := 0
+	var which: int = Hero.stage if monsters.is_empty() else monsters.back().stage
+	var here := Hero.kills if which == Hero.stage else 0
 	for one: Monster in monsters:
-		here += int(one.stage == Hero.stage)
-	var goes_on := Hero.auto_advance or Hero.stage == Hero.STAGES
-	while monsters.size() < AHEAD and (monsters.is_empty() or not monsters.back().boss):
-		var which := Hero.stage
-		if here >= needed() - Hero.kills and not monsters.is_empty():
-			if Hero.is_boss_stage() or Hero.stage == Hero.STAGES:
+		here += int(one.stage == which)
+	while monsters.size() < AHEAD:
+		var after_boss := false
+		if here >= needed(which) and not monsters.is_empty():
+			if which >= Hero.STAGES or Hero.is_boss_stage(which) and not Hero.auto_advance:
 				return
-			if goes_on:
+			if Hero.auto_advance:
+				after_boss = Hero.is_boss_stage(which)
 				which += 1
+				here = 0
 		here += 1
-		var last: float = at + FIRST_GAP - SPACING if monsters.is_empty() else monsters.back().at
-		monsters.append(_make(last + SPACING * _rng.randf_range(0.8, 1.2)
-			* (1.5 if Hero.is_boss_stage(which) else 1.0), which))
+		var boss := Hero.is_boss_stage(which)
+		var where: float = at + (BOSS_OFF if boss else FIRST_GAP)
+		if not monsters.is_empty():
+			where = monsters.back().at + (BEHIND_BOSS if after_boss
+				else SPACING * _rng.randf_range(0.8, 1.2) * (1.5 if boss else 1.0))
+		monsters.append(_make(where, which))
 		EventBus.monster_spawned.emit(monsters.back())
 
 

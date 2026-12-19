@@ -35,21 +35,36 @@ import bpy  # type: ignore  # provided by Blender, not pip
 from mathutils import Matrix, Vector  # type: ignore
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import grim  # noqa: E402
 import make_icons as icons  # noqa: E402
+import make_props as props  # noqa: E402
 import make_scatter as base  # noqa: E402
 from gear_shapes import *  # noqa: E402,F401,F403
 from gear_shapes import PARTS  # noqa: E402
 
 GAME = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 ICON = 176
+
+
+def mood(colour):
+    """Everything he wears has been worn before. Plain greys are cloth that the
+    game dyes, and himself is as he was drawn: those are left alone."""
+    if colour[0:2] == colour[2:4] == colour[4:6] or colour in OWN:
+        return colour
+    return grim.text(colour, tint="4a4650", share=0.30, sat=0.62, dark=0.66, lift=0.01)
+
+
+OWN = {"cdb5a3", "a8877a", "332f3a", "201d26", "1a1418", "17141b", "3a3338", "2a2429", "3a2a22", "1c1512", "4c382c",
+       "2a2630", "8a4a44", "5c3a36", "b9b4bd"}
+props.MOOD = mood
 LOOKS = 8
 R, F, T = HEAD_R, HAND_R, TORSO
 BOTH = (-1, 1)
 
 
 # --------------------------------------------------------------------- him
-# An adventurer on his first day out: copper hair that will not lie down and a
-# short tail of it at his neck, a face, a belted tunic, trousers, worn shoes.
+# He went down this road once before and did not come back all the way: black hair
+# with one white lock, a scar, coals for eyes, a belted tunic, worn shoes.
 #
 # GREY AND WHITE ARE CLOTH, which the game dyes in the colour of his outfit:
 # every colour here that is not meant to be dyed must not be a plain grey, not
@@ -59,10 +74,10 @@ BOTH = (-1, 1)
 # stay inside it; head_under has only the hair that shows under a helmet.
 
 PALE, DIM = "ffffff", "cccccc"
-SKIN, BLUSH, HAIR, HAIR_LOW = "f6bd94", "ee9478", "e2672c", "b8481f"
-EYE, IRIS, BROW = "fff8ec", "2c2140", "8e3517"
-TROUSERS, TROUSERS_LOW = "8a6a4a", "6d5238"
-SHOE, SOLE, STRAP = "7a4a2a", "3d2818", "9a5f30"
+SKIN, BLUSH, HAIR, HAIR_LOW = "cdb5a3", "a8877a", "332f3a", "201d26"
+EYE, IRIS, BROW = "1a1418", "ff6a2a", "17141b"
+TROUSERS, TROUSERS_LOW = "3a3338", "2a2429"
+SHOE, SOLE, STRAP = "3a2a22", "1c1512", "4c382c"
 
 
 def lock(points, wide, colour=HAIR, flat=0.50):
@@ -96,16 +111,17 @@ def face():
     ball(h(0.30, -0.42), 0.70 * R, SKIN, (1.0, 0.98, 0.74), detail=2)      # cheeks and chin
     for s in BOTH:
         ball(h(-0.06, -0.12, s * 1.00), 0.24 * R, SKIN, (0.75, 0.55, 1.1), detail=1)
-        ball(h(0.850, -0.15, s * 0.40), 0.240 * R, EYE, (0.40, 0.80, 1.16), detail=2)
-        ball(h(0.935, -0.16, s * 0.36), 0.180 * R, IRIS, (0.40, 0.78, 1.12), detail=2)
-        ball(h(1.005, -0.07, s * 0.32), 0.062 * R, EYE, (0.6, 1, 1), detail=1)
+        ball(h(0.850, -0.13, s * 0.38), 0.215 * R, EYE, (0.40, 0.95, 0.78), detail=2)
+        shine(ball(h(0.945, -0.13, s * 0.35), 0.080 * R, IRIS, (0.5, 1.0, 0.85), detail=1), IRIS, 1.0)
         ball(h(0.800, -0.46, s * 0.56), 0.130 * R, BLUSH, (0.40, 1.0, 0.62), detail=1)
         rod(h(0.935, 0.235, s * 0.20), h(0.865, 0.315, s * 0.44), 0.056 * R, BROW, 0.056 * R, 5)
         rod(h(0.865, 0.315, s * 0.44), h(0.770, 0.270, s * 0.66), 0.056 * R, BROW, 0.036 * R, 5)
     ball(h(1.00, -0.30), 0.100 * R, SKIN, (0.9, 0.9, 0.8), detail=1)
-    smile = [h(0.955 - y * y * 0.9, -0.600 + y * y * 1.9, y) for y in (-0.24, -0.13, 0.0, 0.13, 0.24)]
+    for a, b in (((0.955, 0.10, -0.30), (0.90, -0.46, -0.46)),):
+        rod(h(*a), h(*b), 0.022 * R, "8a4a44", sides=4)      # he has met one of them before
+    smile = [h(0.965 - y * y * 0.9, -0.585 - y * y * 0.6, y) for y in (-0.20, -0.10, 0.0, 0.10, 0.20)]
     for p, q in zip(smile, smile[1:]):
-        rod(p, q, 0.026 * R, "b4574a", sides=4)
+        rod(p, q, 0.024 * R, "5c3a36", sides=4)
 
 
 def tail_of_hair():
@@ -138,12 +154,12 @@ def body_head():
               (0.46, -0.16, s * 1.00), (0.40, -0.40, s * 0.96)), 0.19)
     for side, long in ((0.0, 1.0), (0.46, 0.90), (-0.46, 0.94)):     # a second layer behind
         lock(((-0.50, 0.86, side * 0.8), (-0.86, 0.50, side * 1.1), (-1.02, 0.14, side * 1.25),
-              (-1.04, -0.22 * long, side * 1.3), (-1.18, -0.52 * long, side * 1.35)), 0.36, "cf5524")
+              (-1.04, -0.22 * long, side * 1.3), (-1.18, -0.52 * long, side * 1.35)), 0.36, "2a2630")
     # The fringe, all blown to his left, and one lock that never joined in.
     lock(((0.10, 1.06, -0.50), (0.56, 1.00, -0.44), (0.94, 0.72, -0.26), (1.08, 0.46, 0.02), (1.10, 0.28, 0.28)), 0.32)
     lock(((0.06, 1.10, -0.10), (0.52, 1.08, 0.02), (0.90, 0.80, 0.26), (0.98, 0.50, 0.54), (0.90, 0.26, 0.78)), 0.33)
     lock(((0.14, 0.98, -0.70), (0.58, 0.84, -0.66), (0.86, 0.56, -0.58), (0.96, 0.34, -0.42), (1.00, 0.22, -0.22)), 0.25)
-    lock(((-0.06, 1.02, 0.10), (0.06, 1.30, 0.14), (0.02, 1.48, 0.20), (-0.14, 1.60, 0.28), (-0.36, 1.62, 0.36)), 0.20)
+    lock(((-0.06, 1.02, 0.10), (0.06, 1.30, 0.14), (0.02, 1.48, 0.20), (-0.14, 1.60, 0.28), (-0.36, 1.62, 0.36)), 0.20, "b9b4bd")
     tail_of_hair()
 
 
@@ -1268,11 +1284,12 @@ def collar(colour, clasp, wide=0.052):
 
 
 def bath_towel():
-    cloth("fbe3ec", lambda u, v: "f58fb0" if int(v * 10) in (2, 4, 7, 9) else "ffffff")
+    cloth("5a5450", lambda u, v: ("8c857a", "7a7368")[int(u * 7 + v * 3) % 2], foot=lambda u: 1.0 - 0.14 * abs(math.sin(u * 17.0)))
     for k in range(8):
         a = on_cloth((k + 0.5) / 8, 1.0, 0)
-        rod(a, a - Vector((0, 0, 0.06)), 0.022, WHITE, 0.014, 4)
-    collar(WHITE, "8fd0f5", 0.042)
+        if k % 3 == 0:
+            rod(a + Vector((0, 0, 0.10)), a - Vector((0, 0, 0.06)), 0.018, "8c857a", 0.006, 4)
+    collar("8c857a", BONES, 0.042)
 
 
 def wool_cloak():
