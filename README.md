@@ -5,7 +5,8 @@ either, and cuts them down by torchlight. You tap to hit
 harder, spend the gold on gear and the levels on a tree of skills, and come back
 stronger for the boss that got away.
 
-Made with Godot 4.7.2 for iPhone (upright) and Windows (wide).
+Made with Godot 4.7.2 for Windows (wide), iPhone (upright) and Android
+tablets (either way).
 
 ![The Blighted Fields](docs/shots/meadow.jpg)
 
@@ -16,6 +17,8 @@ Made with Godot 4.7.2 for iPhone (upright) and Windows (wide).
 - **Windows:** download `StickSlayer.exe` from the latest release and run it.
 - **iPhone:** the release has an unsigned `.ipa`; install it with a sideloading
   tool using your own Apple ID. See [docs/IOS.md](docs/IOS.md).
+- **Android tablet:** download the `.apk` on it and tap it. See
+  [docs/ANDROID.md](docs/ANDROID.md).
 
 Tap to hit (it takes energy), buy gear with gold, spend skill points in a tree
 of 774 stars, and beat the boss of stage 100 to finish a world. Then ascend, and
@@ -26,7 +29,8 @@ to fold the menu away.
 ## Making it
 
 - How it is put together: [docs/DESIGN.md](docs/DESIGN.md)
-- Building for Windows: [docs/PC.md](docs/PC.md), for iPhone: [docs/IOS.md](docs/IOS.md)
+- Building for Windows: [docs/PC.md](docs/PC.md), for iPhone: [docs/IOS.md](docs/IOS.md),
+  for Android: [docs/ANDROID.md](docs/ANDROID.md)
 
 ```
 godot --headless --path . res://scenes/test/validate.tscn      checks the rules

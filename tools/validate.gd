@@ -746,6 +746,11 @@ func _check_settings() -> void:
 	window.size = Vector2i(590, 1280)
 	Settings.apply_all()  # What the button does, but for writing it down.
 	_ok(window.size == Vector2i(590, 1280), "on a phone no setting touches the window (%s)" % window.size)
+	_ok(not Platform.is_tablet() and window.content_scale_size == Platform.PORTRAIT_BASE, "a phone is laid out as a phone")
+	for one: Array in [[Vector2i(1280, 800), Platform.TABLET_LANDSCAPE], [Vector2i(1200, 1920), Platform.TABLET_PORTRAIT], [Vector2i(1536, 2048), Platform.TABLET_PORTRAIT]]:
+		window.size = one[0]
+		Platform._apply_ui_scale()
+		_ok(Platform.is_tablet() and window.content_scale_size == one[1], "and a tablet of %s as a tablet" % one[0])
 	Platform.force_touch = false
 	Settings.apply_all()
 	_ok(window.size == Settings.current_resolution(), "on a PC they do (%s)" % window.size)

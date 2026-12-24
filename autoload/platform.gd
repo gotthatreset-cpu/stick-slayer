@@ -8,8 +8,7 @@ extends Node
 ## True on a phone or tablet, or when a desktop build is pretending to be one
 ## for testing.
 var touch: bool = false
-## True on iOS specifically. Some of this applies to Android too, but only iOS
-## is claimed here because only iOS has been worked through.
+## True on iOS specifically.
 var ios: bool = false
 
 ## The rectangle not covered by a notch, a Dynamic Island or a home
@@ -36,6 +35,13 @@ var force_touch: bool = false: set = _set_force_touch
 ## body font about 12. It is also the width every panel has to fit inside.
 const LANDSCAPE_BASE := Vector2i(1600, 900)
 const PORTRAIT_BASE := Vector2i(500, 900)
+## A tablet is a big screen held as close as a phone: laid out like one, all of
+## it would be twice the size it needs to be, and laid out like a monitor it
+## would be too small. Turned on its side it is nearer to a small laptop.
+const TABLET_LANDSCAPE := Vector2i(1340, 754)
+const TABLET_PORTRAIT := Vector2i(680, 1088)
+## Longer than this for its width and it is a phone. Tablets are 16:10 or squarer.
+const TABLET_SHAPE := 1.7
 
 ## Pretend to have an iPhone's Dynamic Island and home indicator, so the
 ## inset handling can be looked at on a monitor. --notch on the command line.
@@ -59,6 +65,9 @@ func _ready() -> void:
 		force_touch = true
 	fake_notch = OS.get_cmdline_user_args().has("--notch")
 
+	# A phone is played upright. A tablet is as good on its side.
+	if name == "Android" and is_tablet():
+		DisplayServer.screen_set_orientation(DisplayServer.SCREEN_SENSOR)
 	_apply_ui_scale()
 	_refresh_safe_area()
 	get_tree().root.size_changed.connect(_on_resized)
@@ -75,6 +84,8 @@ func _apply_ui_scale() -> void:
 	if root == null:
 		return
 	var wanted := PORTRAIT_BASE if root.size.y > root.size.x else LANDSCAPE_BASE
+	if is_tablet():
+		wanted = TABLET_PORTRAIT if root.size.y > root.size.x else TABLET_LANDSCAPE
 	if root.content_scale_size != wanted:
 		root.content_scale_size = wanted
 
@@ -85,6 +96,26 @@ func _apply_ui_scale() -> void:
 func is_handheld() -> bool:
 	return force_touch or OS.has_feature("mobile") \
 		or OS.has_feature("web_ios") or OS.has_feature("web_android")
+
+
+## A handheld with a tablet's shape. Goes by the window, so that half a split
+## screen is laid out as what it looks like.
+func is_tablet() -> bool:
+	var size := Vector2(get_tree().root.size)
+	return is_handheld() and maxf(size.x, size.y) < minf(size.x, size.y) * TABLET_SHAPE
+
+
+## Android's Back, by button or by gesture, is Esc: out of whatever is open, or
+## the pause menu. The title leaves the game with it.
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_WM_GO_BACK_REQUEST:
+		return
+	for down: bool in [true, false]:
+		var key := InputEventKey.new()
+		key.keycode = KEY_ESCAPE
+		key.physical_keycode = KEY_ESCAPE
+		key.pressed = down
+		Input.parse_input_event(key)
 
 
 ## Is the screen taller than it is wide?

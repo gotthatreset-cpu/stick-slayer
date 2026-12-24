@@ -64,6 +64,8 @@ func _ready() -> void:
 	EventBus.offline_earnings.connect(_on_offline_now)
 	_arrange()
 	_greet()
+	if Platform.is_handheld():
+		Curtain.on(get_tree())
 
 
 func _exit_tree() -> void:

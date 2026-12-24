@@ -133,6 +133,13 @@ func _process(delta: float) -> void:
 	_xp.text = "+" + Num.format(float(_earned.get("xp", 0.0)) * way)
 
 
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key != null and key.pressed and not key.echo and key.keycode == KEY_ESCAPE and _clock > 0.5:
+		get_viewport().set_input_as_handled()
+		close()
+
+
 func _gui_input(event: InputEvent) -> void:
 	var click := event as InputEventMouseButton
 	if click != null and click.pressed:

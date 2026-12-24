@@ -504,6 +504,13 @@ class AskCard:
 		modulate.a = 0.0
 		create_tween().tween_property(self, "modulate:a", 1.0, 0.12)
 
+	## Esc, or Back on Android, is "no".
+	func _unhandled_key_input(event: InputEvent) -> void:
+		var key := event as InputEventKey
+		if visible and key != null and key.pressed and not key.echo and key.keycode == KEY_ESCAPE:
+			get_viewport().set_input_as_handled()
+			_answer(false)
+
 	func _answer(yes: bool) -> void:
 		AudioManager.click()
 		hide()

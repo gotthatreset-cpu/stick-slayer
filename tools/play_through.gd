@@ -23,6 +23,11 @@ var _seen: Dictionary = {}
 var _escapes: int = 0
 
 
+var _pressed_at := Vector2.ZERO
+## Another window took the focus, and with it the tap that was being made.
+var _robbed: bool = false
+
+
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
 	SaveManager.use_scratch_folder()
@@ -66,6 +71,17 @@ func _move() -> void:
 
 func get_tree_root() -> Window:
 	return (Engine.get_main_loop() as SceneTree).root
+
+
+## The PC's own pointer, which Windows also tells of when a window near it closes,
+## would pull his finger off a button.
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouse and event.device != InputEvent.DEVICE_ID_EMULATION:
+		get_viewport().set_input_as_handled()
+
+
+func _notification(what: int) -> void:
+	_robbed = _robbed or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT
 
 
 func _process(delta: float) -> void:
@@ -135,9 +151,40 @@ func _press(what: Control, called: String) -> bool:
 	if not get_viewport().get_visible_rect().has_point(at):
 		_ok(false, "%s is off the screen at %s" % [called, at])
 		return false
+	_pressed_at = at
+	_robbed = false
+	var took: Array = [what is not BaseButton]
+	var note := func() -> void: took[0] = true
+	if what is BaseButton:
+		(what as BaseButton).pressed.connect(note)
 	await _touch(at)
 	await get_tree().process_frame
+	if not took[0] and is_instance_valid(what) and what.is_visible_in_tree():
+		_say("the tap on %s did nothing%s" % [called, ": another window took it, so once more" if _robbed else ""])
+		if _robbed:
+			await _touch(at)
+			await get_tree().process_frame
+	if is_instance_valid(what) and what is BaseButton and (what as BaseButton).pressed.is_connected(note):
+		(what as BaseButton).pressed.disconnect(note)
 	return true
+
+
+## On a phone or tablet there is a curtain before the game, for as long as it takes.
+func _begun() -> void:
+	for _i in 1200:
+		await get_tree().process_frame
+		if _battle() != null and get_tree().get_first_node_in_group("curtain") == null:
+			return
+	var scene := get_tree().current_scene
+	var play := _button("Play")
+	await _must(false, "the game is there within 1200 frames: scene %s, curtain %s, Play at %s of %s, pressed %s" % [scene.name if scene else &"none",
+		get_tree().get_first_node_in_group("curtain") != null, play.get_global_rect() if play else Rect2(), get_viewport().get_visible_rect().size, _pressed_at])
+
+
+func _back() -> void:
+	get_tree().root.propagate_notification(NOTIFICATION_WM_GO_BACK_REQUEST)
+	for _i in 20:
+		await get_tree().process_frame
 
 
 ## A button with these words on it, anywhere on the screen.
@@ -263,6 +310,7 @@ func _start() -> void:
 	await _shot("title")
 	_ok(_button("Play") != null, "the title offers Play")
 	await _press(_button("Play"), "Play")
+	await _begun()
 	await _wait(2.0)
 	await _must(_battle() != null, "and it begins")
 	var until := float(_o.get("minutes", "30")) * 60.0
@@ -309,7 +357,9 @@ func _watch_tips() -> void:
 ## What somebody does who reads the hints and is in no hurry.
 func _manage() -> void:
 	var hud := get_tree().get_first_node_in_group("hud") as Hud
-	if Hero.skill_points() > 0:
+	# He is new, and waits to be told about this and about skills. Not for ever.
+	var told := FirstSteps.seen("point") or _clock > 180.0
+	if Hero.skill_points() > 0 and told:
 		await _tab("tree")
 		var tree := _panels().page("tree") as TreePage
 		for _i in mini(Hero.skill_points(), 4):
@@ -340,6 +390,8 @@ func _manage() -> void:
 		if GearSums.best_level().is_empty():
 			break
 		await _press(gear._best, "Best buy")
+	if not FirstSteps.seen("skill") and _clock < 180.0:
+		return
 	for id: String in Hero.known_skills():
 		if Content.skill(id)["kind"] != "passive" and _battle().why_not(id).is_empty() and _battle().in_reach() != null:
 			await _touch(hud.skills.spot_of(id).get_center())
@@ -378,6 +430,7 @@ func _answer(words: String) -> void:
 
 func _worlds() -> void:
 	await _press(_button("Play"), "Play")
+	await _begun()
 	await _wait(1.5)
 	Hero.level = 46
 	Hero.stardust = 40
@@ -474,6 +527,21 @@ func _worlds() -> void:
 	Hero.gear_count = 0
 	Hero.restock(true)
 	await _wait(60.0)
+	# --- Android's Back: out of a card, into the pause menu, and out of that
+	await _tab("clan")
+	var page_ := _panels().page("clan") as ClanPage
+	await _press(page_._tabs[1], "the clan's Dead")
+	await _wait(0.4)
+	await _press(page_._rows[1][2]._aside, "Rest")
+	await _wait(0.4)
+	_ok(_panels()._ask.visible, "he is asked before one is laid to rest")
+	var people := Clan.members.size()
+	await _back()
+	_ok(not _panels()._ask.visible and Clan.members.size() == people, "Back is no")
+	await _back()
+	_ok(get_tree().paused, "Back pauses")
+	await _back()
+	_ok(not get_tree().paused, "and Back goes on")
 	# --- leaving, and coming back in the morning
 	var hud := get_tree().get_first_node_in_group("hud") as Hud
 	await _press(hud._pause, "the pause button")
@@ -489,6 +557,7 @@ func _worlds() -> void:
 	SaveManager.last_save_unix -= 6 * 3600
 	SaveManager._award_offline_progress()
 	await _press(_button("Continue"), "Continue")
+	await _begun()
 	await _wait(1.5)
 	await _shot("welcome_back")
 	_ok(_button("Onward") != null and Hero.gold > gold, "he is told what he earned (%s gold)" % Num.format(Hero.gold - gold))

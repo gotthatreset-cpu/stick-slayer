@@ -216,7 +216,7 @@ func binding_text(action: String) -> String:
 		# needs a real display server. Headless has none, and calling it there
 		# logs an error for every bindable action; the raw keycode name is a
 		# perfectly good answer when there is no keyboard to ask about.
-		if DisplayServer.get_name() != "headless":
+		if DisplayServer.get_name() != "headless" and not Platform.is_handheld():
 			code = DisplayServer.keyboard_get_keycode_from_physical(code)
 		return OS.get_keycode_string(code)
 	if event is InputEventMouseButton:

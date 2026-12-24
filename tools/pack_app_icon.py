@@ -60,6 +60,18 @@ def sky(size):
     return back
 
 
+def android(whole):
+    """The launcher cuts a circle or a drop out of the middle two thirds: the
+    whole picture has to fit there, on something that goes on past its edge."""
+    back = whole.resize((560, 560), Image.LANCZOS).filter(ImageFilter.GaussianBlur(26)).crop((64, 64, 496, 496))
+    front = back.convert("RGBA")
+    front.paste(whole.resize((304, 304), Image.LANCZOS), (64, 64))
+    folder = os.path.join(ROOT, "assets", "icons")
+    whole.resize((192, 192), Image.LANCZOS).save(os.path.join(folder, "android_192.png"))
+    front.save(os.path.join(folder, "android_front.png"))
+    back.save(os.path.join(folder, "android_back.png"))
+
+
 def main() -> int:
     front = Image.open(sys.argv[1]).convert("RGBA")
     whole = sky(front.width)
@@ -72,6 +84,7 @@ def main() -> int:
         if size <= 180:
             small = small.filter(ImageFilter.UnsharpMask(0.8, 70, 0))
         small.save(os.path.join(folder, "icon_%d.png" % size))
+    android(whole.convert("RGB"))
     whole.resize((256, 256), Image.LANCZOS).save(os.path.join(ROOT, "icon.png"))
     whole.convert("RGBA").save(
         os.path.join(folder, "icon.ico"), sizes=[(s, s) for s in (16, 32, 48, 64, 128, 256)])

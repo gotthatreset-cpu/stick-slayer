@@ -148,6 +148,20 @@ func _process(delta: float) -> void:
 		_logo.rotation = 0.006 * sin(_clock * 1.1)
 
 
+## Esc, or Back on Android: from a page to the menu, and from there, on a
+## tablet or phone, out of the game. A keyboard key too many ends nothing.
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key == null or not key.pressed or key.echo or key.keycode != KEY_ESCAPE:
+		return
+	if not _layout.visible:
+		if _settings == null or not _settings.is_capturing():
+			_show_menu()
+			get_viewport().set_input_as_handled()
+	elif Platform.is_handheld():
+		get_tree().quit()
+
+
 # -------------------------------------------------------------------- pages
 
 func _show_menu() -> void:
@@ -305,7 +319,11 @@ func _button(
 # ------------------------------------------------------------------- actions
 
 func _start_game() -> void:
-	get_tree().change_scene_to_file(WORLD_SCENE)
+	var go := func() -> void: get_tree().change_scene_to_file(WORLD_SCENE)
+	if not Platform.is_handheld():
+		go.call()
+	elif get_tree().get_first_node_in_group("curtain") == null:  # Pressed once is enough.
+		Curtain.over(get_tree(), go)
 
 
 ## A new game goes into the first empty save. It never takes the place of one
