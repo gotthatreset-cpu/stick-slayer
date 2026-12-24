@@ -3,7 +3,10 @@ extends Node
 ## sight: every plant of every tile has to be drawn, and tiles, marks, clouds,
 ## islands and monsters have to be there before the picture gets to them.
 ##
-##   godot --path . res://scenes/test/no_popping.tscn
+##   godot --path . res://scenes/test/no_popping.tscn [-- N]
+##
+## N is one of the windows below, counted from 0; without it, all of them. It
+## times nothing, so several may run at once.
 
 const WINDOWS: Array[Vector2i] = [
 	Vector2i(390, 844), Vector2i(590, 1000), Vector2i(1280, 720), Vector2i(1680, 720), Vector2i(1024, 768)]
@@ -30,7 +33,8 @@ func _ready() -> void:
 	await get_tree().create_timer(1.5).timeout
 	var world := get_tree().get_first_node_in_group("world") as GameWorld
 	var panels := get_tree().get_first_node_in_group("panels") as PanelHost
-	for size: Vector2i in WINDOWS:
+	var args := OS.get_cmdline_user_args()
+	for size: Vector2i in (WINDOWS if args.is_empty() else [WINDOWS[int(args[0])]]):
 		get_window().size = size
 		for folded: bool in [false, true]:
 			if folded:

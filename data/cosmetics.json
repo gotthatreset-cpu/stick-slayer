@@ -31,7 +31,7 @@
 		{"id": "outfit_gold", "slot": "outfit", "name": "Gilded Corpse", "desc": "Buried like a king. Dug up like everybody else.", "cost": 16, "colour": "#b88a2c"},
 		{"id": "outfit_rainbow", "slot": "outfit", "name": "Restless", "desc": "Every colour a ghost can be, one after another, for ever.", "cost": 30, "colour": "rainbow"},
 		{"id": "hat_none", "slot": "hat", "name": "No Hat", "desc": "Whatever helmet he has, or the wind in his hair.", "cost": 0},
-		{"id": "hat_bobble", "slot": "hat", "name": "Orphan's Cap", "desc": "Somebody will be looking for it. Nobody will come.", "cost": 4, "picture": 0},
+		{"id": "hat_bobble", "slot": "hat", "name": "Beggar's Hood", "desc": "Nobody looks a beggar in the eye. That is what it is for.", "cost": 4, "picture": 0},
 		{"id": "hat_straw", "slot": "hat", "name": "Scarecrow's Hat", "desc": "The scarecrow did not give it up willingly.", "cost": 5, "picture": 1},
 		{"id": "hat_miner", "slot": "hat", "name": "Dead Miner's Helmet", "desc": "The light still burns. The mine does not talk about it.", "cost": 8, "picture": 2},
 		{"id": "hat_viking", "slot": "hat", "name": "Barrow Horns", "desc": "From a mound that should have stayed shut.", "cost": 12, "picture": 3},

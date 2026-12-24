@@ -17,7 +17,7 @@ extends CanvasLayer
 const GOLD := Color("#ffce4a")
 const PAPER := Color("#fff8e6")
 const INK := Color("#201719")
-const SHADOW := Color(0.08, 0.03, 0.16, 0.45)
+const SHADOW := Color(0.08, 0.06, 0.06, 0.45)
 
 enum Sort { ARRIVES, BEATEN, ESCAPED, LAND, WORLD, LEVEL, SKILL, DEED, DUST }
 
@@ -37,13 +37,13 @@ const OUT := 0.24
 const HURRY_MSEC := 9000
 
 const FIREWORKS: Array[Color] = [
-	Color("#ff6a5a"), Color("#ffd24a"), Color("#6fe08a"), Color("#6ab8ff"), Color("#d58aff"),
+	Color("#ff5a2a"), Color("#ff8a3a"), Color("#d02a20"), Color("#ffb45a"), Color("#8c1a1c"),
 ]
 ## What became of a place: where its zones are, in two colours, for the ribbon.
 const LAND_COLOURS: Dictionary = {
-	"meadow": Color("#5fae3f"), "forest": Color("#3f7d46"), "cliffs": Color("#c97f45"),
-	"snowline": Color("#6ea8d9"), "glacier": Color("#3fa7d0"), "storm": Color("#68575a"),
-	"clouds": Color("#e39a4a"), "space": Color("#7a4fd0"),
+	"meadow": Color("#6c6648"), "forest": Color("#33543c"), "cliffs": Color("#8c4a30"),
+	"snowline": Color("#5c6c88"), "glacier": Color("#2c6478"), "storm": Color("#68575a"),
+	"clouds": Color("#983828"), "space": Color("#5c2454"),
 }
 
 
@@ -184,7 +184,7 @@ func _on_boss_escaped(stage: int) -> void:
 	var left := _boss.share() if _boss != null else 1.0
 	_boss = null
 	_banners.append(_moment(Sort.ESCAPED,
-		"So close!" if left < 0.15 else "It got away", _hint(left, stage), Color("#8fb4ff")))
+		"So close!" if left < 0.15 else "It got away", _hint(left, stage), Color("#7c90b4")))
 
 
 ## What would help most, going by what he has not done yet.
@@ -214,7 +214,7 @@ func _on_zone_changed(index: int, zone_name: String) -> void:
 		return
 	_drop(Sort.LAND)
 	_banners.append(_moment(Sort.LAND, zone_name, "The road goes on",
-		LAND_COLOURS.get(String(ZoneManager.zone(index).get("id", "")), Color("#5fae3f"))))
+		LAND_COLOURS.get(String(ZoneManager.zone(index).get("id", "")), Color("#6c6648"))))
 
 
 func _on_level_up(level: int) -> void:
@@ -250,7 +250,7 @@ func _on_deed_done(id: String, display_name: String, description: String) -> voi
 	if Achievements.has_method("reward_text"):
 		reward = Achievements.reward_text(id)
 	_plates.append(_moment(Sort.DEED, display_name,
-		description if reward.is_empty() else "%s  %s" % [description, reward], Color("#62bb4a")))
+		description if reward.is_empty() else "%s  %s" % [description, reward], Color("#a8863c")))
 
 
 func _on_world_completed(world: int, first_time: bool) -> void:
@@ -500,11 +500,11 @@ func _paint_beaten(one: Moment) -> void:
 	var middle := _banner_middle()
 	var seen := _there(one)
 	var landed := 1.0 + 1.1 * exp(-one.age * 13.0) + 0.16 * exp(-one.jumped * 9.0)
-	_words(one.big, middle, 62.0 * _by, GOLD, seen, landed, _room.size.x - 60.0 * _by, -0.05)
+	_words(one.big, middle, 62.0 * _by, Color("#e2482e"), seen, landed, _room.size.x - 60.0 * _by, -0.05)
 	var under := clampf((one.age - 0.2) / 0.18, 0.0, 1.0) * seen
 	var tag := middle + Vector2(0.0, 50.0 * _by)
 	_slab(tag + Vector2(0.0, 3.0 * _by), 150.0 * _by * _swung(under), 32.0 * _by, 7.0 * _by, SHADOW)
-	_slab(tag, 150.0 * _by * _swung(under), 32.0 * _by, 7.0 * _by, Color("#7a4fd0"))
+	_slab(tag, 150.0 * _by * _swung(under), 32.0 * _by, 7.0 * _by, Color("#6a1418"))
 	_words(one.small, tag, 19.0 * _by, PAPER, under, 1.0 + 0.35 * exp(-one.jumped * 9.0))
 
 
@@ -515,7 +515,7 @@ func _paint_escaped(one: Moment) -> void:
 	var wide := minf(_room.size.x - 40.0 * _by, 430.0 * _by)
 	var middle := _banner_middle() + Vector2(0.0, sunk)
 	var box := Rect2(middle - Vector2(wide * 0.5, 45.0 * _by), Vector2(wide, 90.0 * _by))
-	_card(box, Color("#34457f"), Color("#8fb4ff"), seen)
+	_card(box, Color("#2a3040"), Color("#7c90b4"), seen)
 	_words(one.big, Vector2(middle.x, box.position.y + 30.0 * _by), 29.0 * _by, Color("#dce8ff"), seen, 1.0,
 		wide - 30.0 * _by)
 	_words(one.small, Vector2(middle.x, box.position.y + 63.0 * _by), 17.0 * _by, PAPER, seen, 1.0,
@@ -571,7 +571,7 @@ func _paint_land(one: Moment) -> void:
 ## The grand one.
 func _paint_world(one: Moment) -> void:
 	var seen := minf(clampf(one.age / 0.5, 0.0, 1.0), clampf((one.lasts - one.age) / (OUT * 2.0), 0.0, 1.0))
-	_stage.draw_rect(Rect2(Vector2.ZERO, _view), Color(0.09, 0.04, 0.20, 0.60 * seen))
+	_stage.draw_rect(Rect2(Vector2.ZERO, _view), Color(0.09, 0.07, 0.08, 0.60 * seen))
 	var middle := _world_middle()
 	var t := maxf(one.age - 0.7, 0.0)
 	var put_on := 1.0 + 1.6 * exp(-t * 7.0)

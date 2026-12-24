@@ -60,6 +60,8 @@ func _ready() -> void:
 		await get_tree().process_frame
 	await get_tree().create_timer(float(o.get("seconds", "2"))).timeout
 	var battle := get_tree().get_first_node_in_group("battle") as Battle
+	for _i in int(o.get("eased", "0")):  # as on a phone that cannot keep up
+		Settings.ease_off()
 	if o.has("skill"):
 		Hero.mana = 100.0
 		battle.use_skill(String(o["skill"]))

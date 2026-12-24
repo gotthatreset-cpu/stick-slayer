@@ -331,7 +331,7 @@ func _join(a: Vector2, b: Vector2, one: Color, other: Color, lit: int) -> void:
 		1:
 			_links.draw_line(a, b, Color(colour, 0.55), 5.0)
 		_:
-			_links.draw_line(a, b, Color(0.65, 0.62, 0.95, 0.20), 4.0)
+			_links.draw_line(a, b, Color(0.65, 0.62, 0.57, 0.20), 4.0)
 
 
 func _draw_halos() -> void:
@@ -384,7 +384,7 @@ func _draw_nodes() -> void:
 		if picture(data) != TreeIcons.of(String(data["icon"])):
 			r *= 0.84  # The HUD's pictures of skills fill their tile to the edge.
 		PageArt.picture(_nodes, picture(data), Rect2(spot(id) - Vector2(r, r), Vector2(r, r) * 2.0),
-			Color.WHITE if lit else Color(0.62, 0.60, 0.80, 0.80))
+			Color.WHITE if lit else Color(0.62, 0.59, 0.55, 0.80))
 
 
 ## A node that teaches a skill shows the skill.

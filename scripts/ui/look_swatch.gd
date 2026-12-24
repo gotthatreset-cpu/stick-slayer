@@ -70,7 +70,7 @@ func _picture(place: Rect2) -> void:
 			draw_texture_rect_region(TreeIcons.SHEET,
 				Rect2(place.position + Vector2(0.0, place.size.y * k / 8.0), Vector2(place.size.x, place.size.y / 8.0)),
 				Rect2(from.position + Vector2(0.0, from.size.y * k / 8.0), Vector2(from.size.x, from.size.y / 8.0)),
-				Color.from_hsv(k / 8.0, 0.60, 1.0))
+				Cosmetics.restless(k / 8.0))
 	elif hex.is_valid_html_color():
 		# Near black would be a hole in the card.
 		var colour := Color(hex)

@@ -253,7 +253,7 @@ func _draw() -> void:
 	# --- the picture ---
 	var shade := Color.WHITE
 	if not bright:
-		shade = Color(0.62, 0.60, 0.72) if pays else \
+		shade = Color(0.62, 0.59, 0.55) if pays else \
 			Color(0.62, 0.52, 0.42) if _energy > 0.0 else Color(0.48, 0.56, 0.78)
 	var big := inner.size.y * 1.10
 	SkillIcons.paint(self, id, Rect2(
@@ -286,7 +286,7 @@ func _draw_empty(box: Rect2) -> void:
 	if next_up:
 		var big := side * 0.74
 		SkillIcons.paint(self, id, Rect2(box.get_center() - Vector2(big, big) * 0.5,
-			Vector2(big, big)), Color(0.60, 0.55, 0.80, 0.34))
+			Vector2(big, big)), Color(0.59, 0.56, 0.52, 0.34))
 		var lock := side * 0.38
 		UiIcons.paint(self, "lock", Rect2(
 			box.end - Vector2(lock + 4.0, lock + 5.0), Vector2(lock, lock)))
@@ -296,7 +296,7 @@ func _draw_empty(box: Rect2) -> void:
 
 ## The dark slice that gets smaller: a pie, but as large as the square.
 func _sweep(box: Rect2, share: float) -> void:
-	var shade := Color(0.05, 0.02, 0.14, 0.66)
+	var shade := Color(0.05, 0.04, 0.05, 0.66)
 	if share > 0.995:
 		HudDraw.block(self, box, shade, 9.0)
 		return

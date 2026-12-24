@@ -82,6 +82,8 @@ func _ready() -> void:
 	torch.omni_attenuation = 1.15
 	torch.shadow_enabled = false
 	add_child(torch)
+	if Platform.is_handheld():
+		add_child(Steady.new())
 
 	EventBus.camera_shake_requested.connect(_on_shake)
 	EventBus.stage_changed.connect(_on_stage_changed)

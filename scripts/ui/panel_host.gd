@@ -442,7 +442,7 @@ class Tab:
 		var across := 38.0 if chosen else 33.0
 		TreeIcons.paint(self, "tab_" + which,
 			Rect2(middle - across * 0.5, 21.0 - across * 0.5, across, across),
-			Color.WHITE if chosen else Color(0.80, 0.78, 0.90))
+			Color.WHITE if chosen else Color(0.81, 0.77, 0.71))
 		PageArt.line(self, NAMES[which], Rect2(0.0, size.y - 22.0, size.x, 16.0), 13,
 			UiTheme.ACCENT_GLOW if chosen else UiTheme.TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER)
 		if _badge.is_empty():

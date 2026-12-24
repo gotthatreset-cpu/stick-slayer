@@ -254,4 +254,4 @@ class Card:
 			var reached := done or (here and Hero.best_stage > i * each)
 			PageArt.line(self, "%d-%d" % [i * each + 1, (i + 1) * each], Rect2(at.x, at.y + 51.0, wide, 16.0), 13,
 				UiTheme.TEXT if reached else UiTheme.TEXT_FAINT, HORIZONTAL_ALIGNMENT_CENTER)
-			_badges[i].modulate = Color.WHITE if reached else Color(0.62, 0.60, 0.74)
+			_badges[i].modulate = Color.WHITE if reached else Color(0.62, 0.59, 0.55)

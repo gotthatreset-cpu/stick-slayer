@@ -539,6 +539,25 @@ func _check_settings() -> void:
 	_ok(window.size == Settings.current_resolution(), "on a PC they do (%s)" % window.size)
 	Platform.force_touch = pretended
 	window.size = was
+	# A phone that cannot keep up gets a little less to draw, step by step.
+	var steady := Steady.new()
+	var asked := 0
+	for _i in 60 * 40:
+		asked += int(steady.tell(1.0 / 60.0))
+	_ok(asked == 0, "a phone that keeps up is left alone")
+	for _i in 6:
+		asked += int(steady.tell(0.9))
+	_ok(asked == 0, "and a phone call is no stutter")
+	for _i in 35 * 9:
+		asked += int(steady.tell(1.0 / 35.0))
+	_ok(asked == 1, "one that stutters for eight seconds is helped once (%d)" % asked)
+	steady.free()
+	var full := Settings.detail()
+	for _i in 9:
+		Settings.ease_off()
+	_ok(Settings.eased == 3 and Settings.detail() < full and Settings.quality == 2, "three times at most, and his own setting stays")
+	Settings.eased = 0
+	Settings.apply_quality()
 
 
 ## Every signal somebody waits for has to be sent by somebody.

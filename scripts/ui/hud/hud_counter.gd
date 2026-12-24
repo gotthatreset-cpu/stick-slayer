@@ -56,7 +56,7 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	var low := size.y * 0.5
-	HudDraw.block(self, Rect2(Vector2.ZERO, size).grow(1.5), Color(0.06, 0.03, 0.14, 0.55))
+	HudDraw.block(self, Rect2(Vector2.ZERO, size).grow(1.5), Color(0.06, 0.05, 0.05, 0.55))
 	HudDraw.block(self, Rect2(Vector2.ZERO, size), Color(UiTheme.BACKDROP, 0.80))
 	var big := size.y * 1.02 * (1.0 + 0.22 * sin(_pop * PI))
 	var middle := Vector2(low * 0.96, low)

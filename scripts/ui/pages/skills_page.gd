@@ -151,7 +151,7 @@ class Row:
 			UiTheme.PANEL_RAISED.lerp(colour, 0.8 if known else 0.25), Color("#201819")),
 			Rect2(Vector2.ZERO, size))
 		PageArt.plate(self, PageArt.skill(id), Rect2(10.0, 13.0, 60.0, 60.0), colour,
-			Color.WHITE if known else Color(0.55, 0.52, 0.66))
+			Color.WHITE if known else Color(0.62, 0.49, 0.52))
 		var right := 102.0 if not known else 84.0 if _auto.visible else 12.0
 		var across := size.x - 80.0 - right
 		var wide := PageArt.line(self, String(data["name"]), Rect2(80.0, 8.0, across * 0.62, 24.0), 18,

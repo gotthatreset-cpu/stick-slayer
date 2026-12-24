@@ -94,7 +94,7 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var round_by := minf(corner, size.y * 0.5)
 	var all := Rect2(Vector2.ZERO, size)
-	HudDraw.block(self, all.grow(1.5), Color(0.06, 0.03, 0.14, 0.95), round_by + 1.5)
+	HudDraw.block(self, all.grow(1.5), Color(0.06, 0.05, 0.05, 0.95), round_by + 1.5)
 	HudDraw.block(self, all, Color("#322729"), round_by)
 	var least := size.y if round_by > 3.0 else 2.0
 	if _trail > _share + 0.002:

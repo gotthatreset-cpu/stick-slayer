@@ -312,4 +312,4 @@ func _draw_spent() -> void:
 		at.y -= 8.0 + 34.0 * (1.0 - pow(1.0 - gone, 3.0))
 		var fade := clampf((1.0 - gone) * 2.5, 0.0, 1.0)
 		HudDraw.words(_over, String(one[0]), Rect2(at - Vector2(40.0, 14.0), Vector2(80.0, 28.0)),
-			22, Color(one[1] as Color, fade), HudDraw.CENTRE, 7, Color(0.07, 0.04, 0.16, fade))
+			22, Color(one[1] as Color, fade), HudDraw.CENTRE, 7, Color(0.08, 0.06, 0.06, fade))

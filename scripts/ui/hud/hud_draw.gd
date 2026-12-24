@@ -15,7 +15,7 @@ static var _flat: StyleBoxFlat
 static func words(
 	on: CanvasItem, text: String, box: Rect2, size: int, colour: Color,
 	align: HorizontalAlignment = LEFT, outline: int = 0,
-	edge: Color = Color(0.07, 0.04, 0.16, 0.9)
+	edge: Color = Color(0.08, 0.06, 0.06, 0.9)
 ) -> float:
 	var font := UiTheme.heavy
 	var wide := font.get_string_size(text, LEFT, -1.0, size).x

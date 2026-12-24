@@ -251,7 +251,7 @@ class BestButton:
 		var room := face(colour, colour.lightened(0.35) if ready else colour,
 			UiTheme.ACCENT_DIM.darkened(0.15) if ready else Color("#322729"))
 		TreeIcons.paint(self, "anvil", Rect2(8.0, room.position.y + 4.0, 38.0, 38.0),
-			Color.WHITE if ready else Color(0.6, 0.6, 0.7))
+			Color.WHITE if ready else Color(0.61, 0.58, 0.54))
 		var at := Rect2(50.0, room.position.y + 3.0, size.x - 56.0, 22.0)
 		PageArt.line(self, "Best buy", at, 17, UiTheme.INK if ready else UiTheme.TEXT_FAINT)
 		at.position.y += 19.0
@@ -388,7 +388,7 @@ class PieceCard:
 			draw_style_box(PageArt.flat(Color(UiTheme.BACKDROP, 0.45), 14.0, Color(accent, 0.22), 2),
 				Rect2(Vector2.ZERO, size))
 			PageArt.picture(self, PageArt.no_gear(slot), Rect2(14.0, size.y * 0.5 - 27.0, 54.0, 54.0),
-				Color(0.45, 0.42, 0.62, 0.75))
+				Color(0.52, 0.41, 0.43, 0.75))
 			PageArt.line(self, String(Content.slot(slot)["name"]),
 				Rect2(80.0, size.y * 0.5 - 22.0, size.x - 90.0, 22.0), 16, UiTheme.TEXT_DIM)
 			PageArt.line(self, "nothing yet", Rect2(80.0, size.y * 0.5 - 1.0, size.x - 90.0, 18.0), 13,

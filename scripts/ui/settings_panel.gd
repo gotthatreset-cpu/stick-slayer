@@ -119,6 +119,7 @@ func _build() -> void:
 		"Picture quality", Settings.QUALITY_NAMES, Settings.quality,
 		func(index: int) -> void:
 			Settings.quality = index
+			Settings.eased = 0  # He wants to see it.
 			Settings.apply_quality()
 			Settings.save_settings()
 	)

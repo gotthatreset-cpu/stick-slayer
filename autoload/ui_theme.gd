@@ -183,8 +183,8 @@ func _style_sliders(t: Theme) -> void:
 
 
 func _style_toggles(t: Theme) -> void:
-	var on := _toggle("#6cbf45", "#3f7d25", 39, "#ffffff")
-	var off := _toggle("#1a1236", "#120b28", 15, "#978abd")
+	var on := _toggle("#b06a28", "#5c3412", 39, "#ece0c8")
+	var off := _toggle("#171113", "#0c080a", 15, "#7f7367")
 	for type: String in ["CheckButton", "CheckBox"]:
 		for state: String in [
 				"normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
@@ -214,7 +214,7 @@ func _style_dropdowns(t: Theme) -> void:
 	t.set_constant("v_separation", "PopupMenu", 12)
 	t.set_stylebox("hover", "PopupMenu", _flat(BUTTON, 8))
 	t.set_icon("arrow", "OptionButton", _svg(22, 16, (
-		'<path d="M4 4 L11 11 L18 4" fill="none" stroke="#ffdc7c" stroke-width="4"'
+		'<path d="M4 4 L11 11 L18 4" fill="none" stroke="#f2c178" stroke-width="4"'
 		+ ' stroke-linecap="round" stroke-linejoin="round"/>')))
 	t.set_constant("arrow_margin", "OptionButton", 14)
 	var dot := _svg(20, 20, '<circle cx="10" cy="10" r="6" fill="#ffc23d"/>')

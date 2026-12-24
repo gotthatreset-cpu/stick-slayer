@@ -73,8 +73,8 @@ func _exit_tree() -> void:
 ## A shadow falling from the top edge.
 static func _fade() -> GradientTexture2D:
 	var ramp := Gradient.new()
-	ramp.set_color(0, Color(0.06, 0.03, 0.16, 0.62))
-	ramp.set_color(1, Color(0.06, 0.03, 0.16, 0.0))
+	ramp.set_color(0, Color(0.07, 0.05, 0.06, 0.62))
+	ramp.set_color(1, Color(0.07, 0.05, 0.06, 0.0))
 	var picture := GradientTexture2D.new()
 	picture.gradient = ramp
 	picture.width = 4

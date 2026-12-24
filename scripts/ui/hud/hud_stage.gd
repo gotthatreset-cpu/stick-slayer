@@ -99,7 +99,7 @@ func _process(delta: float) -> void:
 	auto.pivot_offset = auto.size * 0.5
 	if _nudge:
 		auto.scale = Vector2.ONE * (1.0 + 0.07 * beat)
-	auto.paint_as(Color("#4f9a35") if Hero.auto_advance
+	auto.paint_as(Color("#5c7a2c") if Hero.auto_advance
 		else Color("#b9761a") if _nudge else Color("#473a3c"))
 	refresh()
 
@@ -165,7 +165,7 @@ func _draw_pips(box: Rect2) -> void:
 				HudDraw.disc(self, at, r, Color("#d8503f") if open else Color("#44393b"))
 				UiIcons.paint(self, "legend" if s == Hero.STAGES else "skull",
 					Rect2(at - Vector2(r, r) * 0.86, Vector2(r, r) * 1.72),
-					Color.WHITE if open else Color(0.75, 0.70, 0.88, 0.85))
+					Color.WHITE if open else Color(0.74, 0.70, 0.65, 0.85))
 				continue
 			if s == Hero.stage:
 				HudDraw.disc(self, at, 9.0, UiTheme.ACCENT_GLOW)

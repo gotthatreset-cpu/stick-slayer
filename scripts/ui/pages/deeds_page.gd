@@ -3,8 +3,8 @@ extends DockPage
 ## What he has to be proud of, the nearest to done first and the done ones last.
 
 const COLOURS := {
-	"fight": Color("#ff8a3c"), "road": Color("#35cdbf"), "gear": Color("#ffc23d"),
-	"learn": Color("#8f9bff"), "silly": Color("#ff7fb0"),
+	"fight": Color("#c8562c"), "road": Color("#4c8a84"), "gear": Color("#c9952e"),
+	"learn": Color("#8478a8"), "silly": Color("#a84a5c"),
 }
 
 var _head: Control
@@ -97,7 +97,7 @@ class Row:
 			UiTheme.PANEL_RAISED.lerp(accent, 0.25 if done else 0.7), Color("#201819"), 14.0, 4.0),
 			Rect2(Vector2.ZERO, size))
 		PageArt.plate(self, TreeIcons.of(String(data.get("icon", "tab_deeds"))), Rect2(9.0, 10.0, 52.0, 52.0),
-			accent, Color.WHITE if share > 0.0 or done else Color(0.6, 0.58, 0.7))
+			accent, Color.WHITE if share > 0.0 or done else Color(0.60, 0.57, 0.53))
 		var across := size.x - 71.0 - 74.0
 		PageArt.line(self, String(data["name"]), Rect2(71.0, 6.0, across, 22.0), 16,
 			UiTheme.TEXT_DIM if done else UiTheme.TEXT)

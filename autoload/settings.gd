@@ -146,13 +146,27 @@ func apply_quality() -> void:
 		][clampi(quality, 0, 2)] as Viewport.MSAA
 	viewport.msaa_3d = [
 		Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X,
-	][clampi(quality, 0, 2)] as Viewport.MSAA
+	][clampi(quality - eased, 0, 2)] as Viewport.MSAA
+	viewport.scaling_3d_scale = FINENESS[eased]
 	changed.emit()
 
 
 ## Share of the decoration to draw at the current quality, 0..1.
 func detail() -> float:
-	return DETAIL[clampi(quality, 0, 2)]
+	return minf(DETAIL[clampi(quality, 0, 2)], [1.0, 1.0, 0.75, 0.4][eased])
+
+
+## What Steady has taken off because this phone could not keep up, 0 to 3: how
+## fine the 3D picture is, then its edges, then how much grows by the road. For
+## as long as the game is open; it is not the player's setting and is not saved.
+var eased: int = 0
+const FINENESS: Array[float] = [1.0, 0.85, 0.75, 0.66]
+
+
+func ease_off() -> void:
+	if eased < FINENESS.size() - 1:
+		eased += 1
+		apply_quality()
 
 
 func apply_audio() -> void:
@@ -409,6 +423,7 @@ func reset_to_defaults() -> void:
 	resolution_index = 1
 	vsync = true
 	quality = 2
+	eased = 0
 	volume_master = 0.8
 	volume_music = 0.6
 	volume_sfx = 0.9

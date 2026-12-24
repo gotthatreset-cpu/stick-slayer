@@ -141,7 +141,7 @@ def star5():
 
 
 def crown():
-    """For a world finished. Five points, three stones, and fur round the foot."""
+    """For a world finished: iron, thorns round the foot of it, and one red stone."""
     sides = 20
     low, high = 0.33, 0.37
     points, faces = [], []
@@ -156,21 +156,23 @@ def crown():
         faces.append((k * 2, n * 2, n * 2 + 1, k * 2 + 1))
     points += [(x * 0.90, y * 0.90, z) for x, y, z in points[:count]]
     faces += [tuple(count + i for i in reversed(f)) for f in list(faces)]
-    sheet_of(points, faces, "f6bd32")
+    sheet_of(points, faces, "6a5c52")
     for k in range(0, sides, 4):
         a = math.tau * k / sides - math.pi / 2
-        ball((math.cos(a) * high * 1.14, math.sin(a) * high, 0.43), 0.052, "fff0b8", detail=2)
+        ball((math.cos(a) * high * 1.14, math.sin(a) * high, 0.43), 0.040, "d8ccb0", (0.8, 0.8, 1.7), detail=1)
     for k in range(sides):
         a = math.tau * k / sides
-        ball((math.cos(a) * 0.345, math.sin(a) * 0.30, -0.235), 0.072, "fffaf4", detail=2)
-    for x, own in ((-0.19, "4fb4ff"), (0.0, "ff5468"), (0.19, "63d66a")):
+        at = (math.cos(a) * 0.335, math.sin(a) * 0.29, -0.225)
+        ball(at, 0.058, "2c2224", detail=1)
+        rod(at, (at[0] * 1.32, at[1] * 1.32, -0.225 + (0.09 if k % 2 else -0.06)), 0.026, "3c2e2e", 0.0, sides=4)
+    for x, own in ((-0.19, "4a1014"), (0.0, "d01824"), (0.19, "4a1014")):
         y = -0.36 + abs(x) * 0.42
         for part in (0,):
             size = 0.075 if x == 0 else 0.056
             obj = sheet_of([(x, y, -0.02 + size * 1.25), (x + size, y + 0.02, -0.02), (x, y, -0.02 - size * 1.25),
                             (x - size, y + 0.02, -0.02), (x, y - 0.06, -0.02)],
                            [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)], own)
-    ball((0, 0.05, 0.02), 0.27, "8a3f9e", (1.0, 0.8, 0.95), detail=2)
+    ball((0, 0.05, 0.02), 0.27, "2a1014", (1.0, 0.8, 0.95), detail=2)
 
 
 def horns():

@@ -120,7 +120,7 @@ func _finish(won: bool) -> void:
 	_won = won
 	_ending = LINGER
 	if won:
-		health.tell(0.0, "Beaten!")
+		health.tell(0.0, "Slain!")
 		health.flash()
 	else:
 		health.tell(_foe.share(), "Got away!")

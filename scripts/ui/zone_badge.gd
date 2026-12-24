@@ -40,7 +40,7 @@ func _draw() -> void:
 	var sheet_size := _sheet.get_size()
 	for p in outline:
 		uvs.append((from + p / size * cut) / sheet_size)
-	var tint := Color(0.36, 0.33, 0.46) if dark else Color.WHITE
+	var tint := Color(0.40, 0.32, 0.34) if dark else Color.WHITE
 	draw_polygon(outline, PackedColorArray([tint]), uvs, _sheet)
 	if dark:
 		draw_colored_polygon(outline, Color(UiTheme.PANEL, 0.55))

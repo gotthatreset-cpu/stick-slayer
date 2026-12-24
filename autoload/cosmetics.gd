@@ -221,9 +221,16 @@ func arm_colours() -> Dictionary:
 func outfit_colour() -> Color:
 	var hex := String(_worn("outfit").get("colour", ""))
 	if hex == "rainbow":
-		return Color.from_hsv(
-			fposmod(Time.get_ticks_msec() * 0.00009, 1.0), 0.52, 1.0)
+		return restless(Time.get_ticks_msec() * 0.00009)
 	return Color(hex) if hex.is_valid_html_color() else Color(0.66, 0.46, 1.0)
+
+
+## The colours a ghost goes through, round and round: `turn` is how often so far.
+func restless(turn: float) -> Color:
+	const GHOSTS: Array[Color] = [Color("#5c9c84"), Color("#4a7ca4"), Color("#8478b4"), Color("#9c4a5c"), Color("#a89c7c")]
+	var at := fposmod(turn, 1.0) * GHOSTS.size()
+	var k := int(at) % GHOSTS.size()
+	return GHOSTS[k].lerp(GHOSTS[(k + 1) % GHOSTS.size()], smoothstep(0.0, 1.0, at - floorf(at)))
 
 
 func outfit_is_rainbow() -> bool:
@@ -254,7 +261,7 @@ func cape_colours() -> Array[Color]:
 func trail_colour() -> Color:
 	var hex := String(_worn("trail").get("colour", ""))
 	if hex == "rainbow":
-		return Color.from_hsv(fposmod(Time.get_ticks_msec() * 0.0004, 1.0), 0.6, 1.0)
+		return restless(Time.get_ticks_msec() * 0.0004).lightened(0.15)
 	return Color(hex) if hex.is_valid_html_color() else Color(0, 0, 0, 0)
 
 
