@@ -30,6 +30,8 @@ func _ready() -> void:
 	_check_line()
 	_check_worlds()
 	_check_rebirth()
+	_check_many()
+	_check_far()
 	_check_bazaar()
 	_check_saving()
 	_check_numbers()
@@ -452,6 +454,42 @@ func _check_rebirth() -> void:
 	_ok(Hero.head_start == 0, "a new game starts without")
 	Hero.from_dict({"crowns": 3, "world": 2, "level": 80})
 	_ok(Hero.deepest == 300 and Hero.can_ascend(), "a save from before there was ascending can do it at once")
+
+
+## A far world is a smaller step than a near one, but always a step, and pays no less.
+func _check_far() -> void:
+	_fresh(1)
+	var from := int(Content.number("far_from", 0.0))
+	var hp: Array[float] = []
+	var pay: Array[float] = []
+	var foe := Monster.new()
+	foe.stage = 50
+	for w in range(from - 1, from + 4):
+		Hero.world = w
+		hp.append(_battle.stage_hp(50))
+		pay.append(_battle._gold_for(foe))
+	_ok(is_equal_approx(hp[1] / hp[0], Content.number("world_hp", 0.0))
+		and is_equal_approx(hp[2] / hp[1], Content.number("far_hp", 0.0))
+		and hp[4] > hp[3] and hp[3] > hp[2], "far worlds grow by %d, not %d" % [roundi(hp[2] / hp[1]), roundi(hp[1] / hp[0])])
+	_ok(absf(pay[2] / pay[1] - pay[1] / pay[0]) < 0.01, "and pay as they always did")
+	_fresh(1)
+
+
+## "Max" far on: tens of thousands of levels with one press, for the right price.
+func _check_many() -> void:
+	_fresh(1)
+	Hero.embers = 5.0e8
+	var step_by_step := 0
+	var paid := 0.0
+	while paid + Hero.spirit_cost("bear", step_by_step) <= Hero.embers:
+		paid += Hero.spirit_cost("bear", step_by_step)
+		step_by_step += 1
+	var deal := Hero.spirit_many("bear", 0)
+	_ok(absf(int(deal["count"]) - step_by_step) <= step_by_step * 0.001 + 1.0 and step_by_step > 2000,
+		"Max adds up as if paid one by one (%d, %d)" % [deal["count"], step_by_step])
+	Hero.embers = 1.0e14
+	_ok(Hero.raise_spirit("bear", 0) and Hero.embers >= 0.0
+		and Hero.embers < Hero.spirit_cost("bear") * 2.0, "one press of Max spends it all (level %d)" % Hero.spirit_level("bear"))
 
 
 func _check_worlds() -> void:

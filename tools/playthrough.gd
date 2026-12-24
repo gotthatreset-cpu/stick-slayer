@@ -6,6 +6,8 @@ extends Node
 ##
 ## clicks   taps a second while there is something to tap
 ## every    seconds between looks at the shop and the tree
+## keep     FILE to write the hero to when the hours are over
+## from     such a FILE to go on from, to try the far end without playing up to it
 ## tune     a JSON object of balance.json numbers to try instead
 ##
 ## He buys the cheapest thing that helps, walks the tree towards skills first,
@@ -31,6 +33,9 @@ func _ready() -> void:
 		Content.balance.merge(JSON.parse_string(
 			FileAccess.get_file_as_string(String(_o["tune"]))), true)
 		Hero.reset_all()
+	if _o.has("from"):
+		Hero.from_dict(JSON.parse_string(FileAccess.get_file_as_string(String(_o["from"]))))
+		_deep = Hero.deepest
 	var battle := Battle.new()
 	battle.set_physics_process(false)
 	add_child(battle)
@@ -88,6 +93,8 @@ func _ready() -> void:
 			Hero.enter_world(Hero.world + 1)
 			Hero.auto_advance = true
 			_begin_row()
+	if _o.has("keep"):
+		FileAccess.open(String(_o["keep"]), FileAccess.WRITE).store_string(JSON.stringify(Hero.to_dict()))
 	if _o.has("ascend"):
 		get_tree().quit(0)
 		return
@@ -133,7 +140,9 @@ func _think() -> void:
 	while going:
 		going = false
 		for id: String in ["bear", "magpie", "mouse", "ram"]:
-			going = Hero.raise_spirit(id) or going
+			# A fiftieth more at a time: far on it is tens of thousands of levels.
+			going = Hero.raise_spirit(id, 1 + floori(Hero.spirit_level(id) / 50.0)) \
+				or Hero.raise_spirit(id) or going
 	_deep = 0
 	_deep_at = _clock
 	_run_at = _clock

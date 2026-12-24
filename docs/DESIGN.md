@@ -37,6 +37,8 @@ looks like a known character.
   **Embers** for `Hero.deepest`, for twelve guardians. After four worlds in one
   go he can **transcend**: Embers and guardians go too, for **Suns**, for six
   elders. `data/spirits.json`, `RebirthPage`. Level and tree are never taken.
+- There is no last world. From world 13 on each is a smaller step than the ones
+  before (`far_hp`): the road goes on instead of stalling, with deeds up to 25.
 - **Stardust** (bosses the first time, deeds) buys brews in the Bazaar, and looks.
 - Away, he goes on at half pace, for up to eight hours.
 

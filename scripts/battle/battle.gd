@@ -431,7 +431,15 @@ func stage_hp(which: int = -1) -> float:
 	var s := Hero.stage if which < 0 else which
 	return Content.number("hp_first", 12.0) \
 		* pow(Content.number("hp_growth", 1.17), s - 1) \
-		* pow(Content.number("world_hp", 20.0), Hero.world - 1)
+		* pow(Content.number("world_hp", 20.0), Hero.world - 1) * _far_worlds()
+
+
+## Beyond world `far_from` a world is not that much harder than the last: by then
+## the tree, the levels and the Embers bring less and less each time, and with the
+## same step for ever the road would come to a stop in all but name.
+func _far_worlds() -> float:
+	return pow(Content.number("far_hp", 65.0) / Content.number("world_hp", 65.0),
+		maxi(Hero.world - int(Content.number("far_from", 1000.0)), 0))
 
 
 func _gold_for(foe: Monster) -> float:
@@ -440,7 +448,7 @@ func _gold_for(foe: Monster) -> float:
 	var sum := stage_hp(foe.stage) * Content.number("gold_share", 0.25) \
 		* pow(Content.number("gold_growth", 1.0), foe.stage - 1) \
 		* pow(Content.number("world_gold", 1.0) / Content.number("world_hp", 20.0),
-			Hero.world - 1) * Hero.gold_mult()
+			Hero.world - 1) / _far_worlds() * Hero.gold_mult()
 	if foe.boss:
 		sum *= Content.number("boss_gold", 10.0) * Hero.stat("boss_gold")
 	elif foe.treasure:

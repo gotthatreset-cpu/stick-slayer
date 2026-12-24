@@ -643,19 +643,56 @@ func spirit_cost(id: String, at_level: int = -1) -> float:
 	return maxf(floorf(cost * (1.0 if is_elder(id) else stat("guardian_cost"))), 1.0)
 
 
+const ONE_BY_ONE := 200
+
+
 ## `count` levels together, or with 0 as many as he can pay: {"count", "cost"}.
 func spirit_many(id: String, count: int) -> Dictionary:
 	var purse := float(suns) if is_elder(id) else embers
 	var total := 0.0
 	var done := 0
 	var from := spirit_level(id)
-	while done < (count if count > 0 else 2000):
+	while done < (count if count > 0 else ONE_BY_ONE):
 		var next := spirit_cost(id, from + done)
 		if is_inf(next) or count == 0 and total + next > purse:
 			break
 		total += next
 		done += 1
+	if count == 0 and done == ONE_BY_ONE:
+		var more := _spirit_sweep(id, from + done, purse - total)
+		done += int(more["count"])
+		total += float(more["cost"])
 	return {"count": done, "cost": total}
+
+
+## Late in the game he pays for tens of thousands of levels at once: too many to
+## add up one by one. A price that only climbs as (level + 1) ^ p has a sum that
+## can be written down; one that also grows by a factor never gets that far.
+func _spirit_sweep(id: String, from: int, purse: float) -> Dictionary:
+	var one := Content.spirit(id)
+	if one.has("most") or float(one["grow"]) != 1.0:
+		return {"count": 0, "cost": 0.0}
+	var p := float(one["climb"])
+	var each := float(one["base"]) * (1.0 if is_elder(id) else stat("guardian_cost"))
+	var before := _sum_of_powers(from, p)
+	var low := 0
+	var high := 1
+	while high < 1000000000 and each * (_sum_of_powers(from + high, p) - before) <= purse:
+		low = high
+		high *= 2
+	while high - low > 1:
+		var middle := floori((low + high) * 0.5)
+		if each * (_sum_of_powers(from + middle, p) - before) <= purse:
+			low = middle
+		else:
+			high = middle
+	return {"count": low, "cost": minf(each * (_sum_of_powers(from + low, p) - before), purse)}
+
+
+## 1^p + 2^p + ... + n^p, near enough for any n that is not tiny.
+static func _sum_of_powers(n: int, p: float) -> float:
+	var x := float(n)
+	return pow(x, p + 1.0) / (p + 1.0) + pow(x, p) * 0.5 + p * pow(x, p - 1.0) / 12.0
 
 
 func raise_spirit(id: String, count: int = 1) -> bool:
