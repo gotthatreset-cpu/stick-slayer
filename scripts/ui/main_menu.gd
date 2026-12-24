@@ -26,6 +26,10 @@ var _slots_host: VBoxContainer
 var _slots: SaveSlotsPanel
 var _slots_words: Label
 var _continue_label: Label
+## Made only if there is anywhere to log in to.
+var _account_host: VBoxContainer
+var _account: AccountPanel
+var _going: bool = false
 
 
 func _ready() -> void:
@@ -58,11 +62,14 @@ func _ready() -> void:
 	_build_menu()
 	_build_settings()
 	_build_slots()
+	_build_account()
 	_show_menu()
 
 	get_viewport().size_changed.connect(_layout_pages)
 	Platform.safe_area_changed.connect(_on_safe_area_changed)
 	_layout_pages()
+	Account.save_replaced.connect(_on_save_replaced)
+	Account.changed.connect(_on_account_changed)
 
 
 ## The fight behind the words. Flat or solid, it goes in right over the
@@ -87,6 +94,8 @@ func _add_backdrop() -> void:
 func _exit_tree() -> void:
 	if Platform.safe_area_changed.is_connected(_on_safe_area_changed):
 		Platform.safe_area_changed.disconnect(_on_safe_area_changed)
+	Account.save_replaced.disconnect(_on_save_replaced)
+	Account.changed.disconnect(_on_account_changed)
 
 
 func _on_safe_area_changed(_area: Rect2i) -> void:
@@ -134,7 +143,13 @@ func _layout_pages() -> void:
 		720.0, _settings.get_combined_minimum_size().y + 150.0), 30.0)
 	Platform.fit(_slots_host, Vector2(
 		820.0, _slots.get_combined_minimum_size().y + 172.0), 30.0)
+	if _account_host != null:
+		Platform.fit(_account_host, Vector2(
+			520.0, _account.get_combined_minimum_size().y + 150.0), 30.0)
 	var host := _slots_host if _slots_host.visible else _settings_host
+	if _account_host != null and _account_host.visible:
+		host = _account_host
+		host.position.y -= _lift
 	_page.position = host.position - Vector2(20.0, 18.0)
 	_page.size = host.size + Vector2(40.0, 40.0)
 
@@ -143,9 +158,29 @@ func _layout_pages() -> void:
 ## scene behind it.
 func _process(delta: float) -> void:
 	_clock += delta
+	_stay_clear_of_the_keyboard()
 	if _logo.visible:
 		_logo.scale = Vector2.ONE * (1.0 + 0.008 * sin(_clock * 1.7))
 		_logo.rotation = 0.006 * sin(_clock * 1.1)
+
+
+## The keyboard of a phone comes up over the lower half: what is typed in goes up.
+var _lift: float = 0.0
+func _stay_clear_of_the_keyboard() -> void:
+	if _account_host == null or not Platform.is_handheld():
+		return
+	var lift := 0.0
+	var tall := float(DisplayServer.virtual_keyboard_get_height()) if _account_host.visible \
+		and DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD) else 0.0
+	var field := _account.field()
+	if tall > 0.0 and field != null:
+		var view := get_viewport_rect().size.y
+		var free := view - tall * view / maxf(DisplayServer.window_get_size().y, 1.0)
+		var foot := field.get_global_rect().end.y + _lift
+		lift = maxf(foot + 80.0 - free, 0.0)
+	if absf(lift - _lift) > 1.0:
+		_lift = lift
+		_layout_pages()
 
 
 ## Esc, or Back on Android: from a page to the menu, and from there, on a
@@ -168,6 +203,8 @@ func _show_menu() -> void:
 	_layout.visible = true
 	_settings_host.visible = false
 	_slots_host.visible = false
+	if _account_host != null:
+		_account_host.visible = false
 	_refresh_continue()
 	_layout_pages()
 
@@ -189,8 +226,24 @@ func _show_slots(words: String = "Five games side by side. Pick one to play it."
 		_slots.refresh()
 	_layout_pages()
 	# And again once its words have been given a width to wrap in.
-	get_tree().process_frame.connect(_layout_pages, CONNECT_ONE_SHOT)
+	_layout_again()
 	_turn_to(_slots_host)
+
+
+func _show_account() -> void:
+	_layout.visible = false
+	_settings_host.visible = false
+	_slots_host.visible = false
+	_account_host.visible = true
+	_account.refresh()
+	_layout_pages()
+	_layout_again()
+	_turn_to(_account_host)
+
+
+func _layout_again() -> void:
+	if not get_tree().process_frame.is_connected(_layout_pages):
+		get_tree().process_frame.connect(_layout_pages, CONNECT_ONE_SHOT)
 
 
 func _turn_to(host: Control) -> void:
@@ -233,9 +286,14 @@ func _build_menu() -> void:
 	_layout.add_child(pair)
 	_button(pair, "Saves", "saves", _show_slots)
 	_button(pair, "Settings", "settings", _show_settings)
+	if Account.available():
+		_button(_layout, "Account" if Account.is_in() else "Log in", "away" if Account.is_in() else "lock", _show_account)
+		_online_label = _over_the_scene("", UiTheme.TEXT_DIM)
+		_layout.add_child(_online_label)
+		_on_account_changed()
 	# Apps on a phone are not meant to close themselves.
 	if not Platform.is_handheld():
-		_button(_layout, "Quit", "leave", func() -> void: get_tree().quit())
+		_button(_layout, "Quit", "leave", Account.leave)
 
 
 ## A line of words with no panel under it.
@@ -289,9 +347,47 @@ func _build_slots() -> void:
 ## Picking a slot in the main menu loads it and starts playing it. There is
 ## nothing in progress to save here, which is why save_current is false.
 func _on_slot_chosen(index: int) -> void:
+	await Account.ready_to_play()
 	SaveManager.use_slot(index, false)
 	_build_menu()
 	_start_game()
+
+
+func _build_account() -> void:
+	if not Account.available():
+		return
+	_account_host = VBoxContainer.new()
+	_account_host.name = "AccountHost"
+	_account_host.add_theme_constant_override("separation", 10)
+	_account_host.visible = false
+	add_child(_account_host)
+	_account_host.add_child(UiTheme.page_title("Account", "away"))
+	var scroll := UiTheme.scroller()
+	_account_host.add_child(scroll)
+	_account = AccountPanel.new()
+	_account.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_account.grew.connect(func() -> void:
+		_layout_pages.call_deferred()
+		_layout_again())
+	scroll.add_child(_account)
+	_button(_account_host, "Back", "back", func() -> void:
+		_build_menu()
+		_show_menu())
+
+
+## Another device has been further: the menu says so.
+func _on_save_replaced(_index: int) -> void:
+	_build_menu()
+	_slots.refresh()
+	_refresh_continue()
+	_layout_pages.call_deferred()
+
+
+var _online_label: Label
+func _on_account_changed() -> void:
+	if is_instance_valid(_online_label):
+		_online_label.text = Account.words()
+		_online_label.visible = Account.is_in() or Account.state == Account.State.AGAIN
 
 
 func _button(
@@ -319,6 +415,11 @@ func _button(
 # ------------------------------------------------------------------- actions
 
 func _start_game() -> void:
+	if _going:
+		return
+	_going = true
+	await Account.ready_to_play()
+	_going = false
 	var go := func() -> void: get_tree().change_scene_to_file(WORLD_SCENE)
 	if not Platform.is_handheld():
 		go.call()
@@ -329,6 +430,7 @@ func _start_game() -> void:
 ## A new game goes into the first empty save. It never takes the place of one
 ## that is there: with all five taken, the player decides which can go.
 func _new_game() -> void:
+	await Account.ready_to_play()
 	for index in SaveManager.SLOT_COUNT:
 		if not SaveManager.has_save(index) and (index != SaveManager.slot or Hero.play_time <= 0.0):
 			SaveManager.use_slot(index)

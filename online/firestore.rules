@@ -1,0 +1,30 @@
+rules_version = '2';
+
+// Who may read and write what is online. Paste it under Firestore Database >
+// Rules in the Firebase console, and publish it. tools/online_rules.py tries it.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // A player's five saves, and nobody else's business.
+    match /players/{player}/saves/{slot} {
+      function mine() {
+        return request.auth != null && request.auth.uid == player;
+      }
+      function sound() {
+        let it = request.resource.data;
+        return slot in ['0', '1', '2', '3', '4']
+          && it.keys().hasOnly(['data', 'erased', 'build', 'play', 'level', 'world', 'stage', 'gold', 'saved'])
+          && it.keys().hasAll(['erased', 'build', 'play', 'saved'])
+          && it.erased is bool
+          && it.build is int
+          && it.play is number
+          && it.saved is int
+          && (it.erased || (it.data is bytes && it.data.size() > 0 && it.data.size() < 400000));
+      }
+      allow read, delete: if mine();
+      allow create, update: if mine() && sound();
+    }
+
+    // Everything else is shut: a path not named here is refused.
+  }
+}

@@ -20,8 +20,15 @@ extends Node
 ## thing that catches a full disk, which otherwise produces a truncated file
 ## and no error at all.
 ##
-## Loading tries save.json, then save_backup.json, and only then gives up and
-## starts a fresh game. It never deletes a file it could not read - a save that
+## That holds for a game that crashes. A machine that loses its POWER is worse:
+## what was written in the last half minute may not have reached the disk at all,
+## and both files come back with their names and nothing in them. A phone put
+## away saves twice in a row, so both were that young. (Seen on an Android
+## tablet that was switched off hard.) So there are two more, older ones, written
+## in turn every minute: one of them has always lain there long enough.
+##
+## Loading tries save.json, then save_backup.json, then the older ones, and only
+## then gives up and starts a fresh game. It never deletes a file it could not read - a save that
 ## this build cannot parse may be readable by the next one, and silently
 ## destroying it is unforgivable.
 
@@ -58,11 +65,43 @@ func temp_path(for_slot: int = -1) -> String:
 	return "%s/slot_%d_new.json" % [_dir, _slot_or_current(for_slot)]
 
 
+## The older ones, 0 and 1.
+func older_path(which: int, for_slot: int = -1) -> String:
+	return "%s/slot_%d_older_%d.json" % [_dir, _slot_or_current(for_slot), which]
+
+
+## Everything there is of one save, the one to believe first in front.
+func _copies(for_slot: int = -1) -> Array[String]:
+	var older: Array[String] = [older_path(0, for_slot), older_path(1, for_slot)]
+	if FileAccess.file_exists(older[1]) and (not FileAccess.file_exists(older[0])
+			or FileAccess.get_modified_time(older[1]) > FileAccess.get_modified_time(older[0])):
+		older.reverse()
+	var all: Array[String] = [save_path(for_slot), backup_path(for_slot)]
+	all.append_array(older)
+	return all
+
+
+## The first of them that can be read, or "".
+func _best_copy(for_slot: int = -1) -> String:
+	for path: String in _copies(for_slot):
+		if not _read(path).is_empty():
+			return path
+	return ""
+
+
+func _delete_copies(index: int) -> void:
+	for path: String in _copies(index) + [temp_path(index)]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
 func _slot_or_current(for_slot: int) -> int:
 	return clampi(slot if for_slot < 0 else for_slot, 0, SLOT_COUNT - 1)
 
 ## The brief asks for an autosave every 30 seconds.
 const AUTOSAVE_INTERVAL := 30.0
+## Seconds between two of the older copies.
+const OLDER_EVERY := 60
 
 ## While the game is closed he goes on fighting at half the pace, for at most
 ## eight hours. Without a cap, a fortnight away would skip the game.
@@ -84,6 +123,7 @@ var last_offline: Dictionary = {}
 
 var _timer: float = 0.0
 var _saved_on_exit: bool = false
+var _written_at: int = 0
 
 
 func _ready() -> void:
@@ -154,6 +194,9 @@ func _save_on_background() -> void:
 	if not is_instance_valid(Hero) or _nothing_yet():
 		return
 	_timer = 0.0
+	# Two of these come at once. The second would push the good backup out.
+	if Time.get_ticks_msec() - _written_at < 1000 and _written_at > 0:
+		return
 	save_game()
 
 
@@ -197,12 +240,20 @@ func save_game() -> bool:
 		"cosmetics": Cosmetics.to_dict(),
 	}
 
-	var text := JSON.stringify(payload, "\t")
+	if not _write(slot, JSON.stringify(payload, "\t")):
+		return false
+	last_save_unix = int(payload["saved_unix"])
+	_written_at = Time.get_ticks_msec()
+	last_error = ""
+	EventBus.save_written.emit()
+	return true
 
+
+func _write(index: int, text: String) -> bool:
 	_ensure_dir()
-	var temp := temp_path()
-	var live := save_path()
-	var backup := backup_path()
+	var temp := temp_path(index)
+	var live := save_path(index)
+	var backup := backup_path(index)
 
 	var out := FileAccess.open(temp, FileAccess.WRITE)
 	if out == null:
@@ -240,11 +291,19 @@ func save_game() -> bool:
 	var err_final := dir.rename(temp_name, live_name)
 	if err_final != OK:
 		return _write_failed("cannot promote temp save (%s)" % error_string(err_final))
-
-	last_save_unix = int(payload["saved_unix"])
-	last_error = ""
-	EventBus.save_written.emit()
+	_write_older(index, text)
 	return true
+
+
+## In place of the elder of the two, if the younger has lain long enough.
+func _write_older(index: int, text: String) -> void:
+	var order := _copies(index).slice(2)
+	if FileAccess.file_exists(order[0]) \
+			and absi(int(Time.get_unix_time_from_system()) - int(FileAccess.get_modified_time(order[0]))) < OLDER_EVERY:
+		return
+	var file := FileAccess.open(order[1], FileAccess.WRITE)
+	if file != null:
+		file.store_string(text)
 
 
 func _write_failed(reason: String) -> bool:
@@ -260,15 +319,13 @@ func _write_failed(reason: String) -> bool:
 func load_game() -> bool:
 	last_load_was_backup = false
 
-	var data := _read(save_path())
-	if data.is_empty():
-		data = _read(backup_path())
-		if not data.is_empty():
-			last_load_was_backup = true
-			push_warning("SaveManager: main save unreadable, recovered from backup")
-
-	if data.is_empty():
+	var path := _best_copy()
+	if path.is_empty():
 		return false
+	var data := _read(path)
+	last_load_was_backup = path != save_path()
+	if last_load_was_backup:
+		push_warning("SaveManager: main save unreadable, recovered from %s" % path)
 
 	_apply(data)
 	EventBus.save_loaded.emit(last_load_was_backup)
@@ -302,7 +359,10 @@ func _read(path: String) -> Dictionary:
 		return {}
 	var text := file.get_as_text()
 	file.close()
+	return _parse(text, path)
 
+
+func _parse(text: String, path: String) -> Dictionary:
 	var parsed: Variant = JSON.parse_string(text)
 	if typeof(parsed) != TYPE_DICTIONARY:
 		push_warning("SaveManager: %s is not valid JSON" % path)
@@ -347,8 +407,7 @@ func seconds_since_save() -> int:
 # ------------------------------------------------------------------ utilities
 
 func has_save(for_slot: int = -1) -> bool:
-	return FileAccess.file_exists(save_path(for_slot)) \
-		or FileAccess.file_exists(backup_path(for_slot))
+	return _copies(for_slot).any(func(path: String) -> bool: return FileAccess.file_exists(path))
 
 
 # ------------------------------------------------------------------- slots
@@ -387,9 +446,8 @@ func slot_summary(index: int) -> Dictionary:
 		"exists": false, "level": 1, "world": 1, "stage": 1, "gold": 0.0,
 		"play_time": 0.0, "saved_unix": 0,
 	}
-	var data := _read(save_path(index))
-	if data.is_empty():
-		data = _read(backup_path(index))
+	var best := _best_copy(index)
+	var data := _read(best) if not best.is_empty() else {}
 	var hero: Variant = data.get("hero")
 	if typeof(hero) != TYPE_DICTIONARY:
 		return empty
@@ -410,11 +468,7 @@ func slot_summary(index: int) -> Dictionary:
 ## next autosave would write it straight back.
 func erase_slot(index: int) -> void:
 	var target := clampi(index, 0, SLOT_COUNT - 1)
-	for path: String in [
-		save_path(target), backup_path(target), temp_path(target)
-	]:
-		if FileAccess.file_exists(path):
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	_delete_copies(target)
 
 	if target == slot:
 		Hero.reset_all()
@@ -422,6 +476,77 @@ func erase_slot(index: int) -> void:
 		Cosmetics.reset_all()
 		last_save_unix = 0
 		_timer = 0.0
+	EventBus.save_erased.emit(target)
+
+
+# ------------------------------------------- for Account, which carries them about
+
+func folder() -> String:
+	return _dir
+
+
+## One save as it is written, or "" if there is none that can be read.
+func save_text(index: int) -> String:
+	var path := _best_copy(index)
+	return "" if path.is_empty() else FileAccess.get_file_as_string(path)
+
+
+## Put a save from elsewhere here. What was here is kept beside it.
+func put_text(index: int, text: String) -> bool:
+	if typeof(_parse(text, "a save from online").get("hero")) != TYPE_DICTIONARY:
+		return false
+	_keep_beside(index)
+	return _write(index, text)
+
+
+## Out of the list, but not off the disk.
+func put_aside(index: int) -> void:
+	_keep_beside(index)
+	_delete_copies(index)
+
+
+func _keep_beside(index: int) -> void:
+	var text := save_text(index)
+	if text.is_empty():
+		return
+	var file := FileAccess.open("%s/slot_%d_before.json" % [_dir, index], FileAccess.WRITE)
+	if file != null:
+		file.store_string(text)
+
+
+## To an empty one. If it is the one in play, he plays on in the new place.
+func move_save(from: int, to: int) -> bool:
+	var text := save_text(from)
+	if text.is_empty() or has_save(to) or not _write(to, text):
+		return false
+	put_aside(from)
+	if from == slot:
+		slot = to
+		_remember_slot()
+	return true
+
+
+## Whatever is on the disk now is what he plays.
+func reload() -> void:
+	last_offline = {}
+	last_save_unix = 0
+	_timer = 0.0
+	Hero.reset_all()
+	Achievements.reset_all()
+	Cosmetics.reset_all()
+	load_game()
+
+
+## Another player's saves in place of these, which wait for `before` to be back.
+func change_folder(before: String, after: String) -> void:
+	if autosave_enabled and has_save():
+		save_game()
+	var theirs := _dir + "_of_" + after.validate_filename()
+	DirAccess.rename_absolute(_dir, _dir + "_of_" + before.validate_filename())
+	if DirAccess.dir_exists_absolute(theirs):
+		DirAccess.rename_absolute(theirs, _dir)
+	_ensure_dir()
+	reload()
 
 
 func _remember_slot() -> void:
@@ -454,9 +579,7 @@ func use_scratch_folder() -> void:
 ## Delete every save file and reset progression. Used by "New Game" and by the
 ## test harness; always confirm with the player before calling it.
 func wipe() -> void:
-	for path: String in [save_path(), backup_path(), temp_path()]:
-		if FileAccess.file_exists(path):
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	_delete_copies(slot)
 	Hero.reset_all()
 	Achievements.reset_all()
 	Cosmetics.reset_all()

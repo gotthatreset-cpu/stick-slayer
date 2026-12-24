@@ -10,6 +10,7 @@ const LONGEST := 90   ## Frames, however long they take: never stuck behind it.
 
 ## Held down until the game it was let down for is there: see on().
 var held: bool = false
+var words: String = "He gets up..."
 
 var _cloth: ColorRect
 var _good: int = 0
@@ -45,14 +46,14 @@ func _ready() -> void:
 	_cloth.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_cloth)
 	_cloth.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var words := Label.new()
-	words.text = "He gets up..."
-	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	words.add_theme_font_size_override("font_size", 24)
-	words.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
-	_cloth.add_child(words)
-	words.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var label := Label.new()
+	label.text = words
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", 24)
+	label.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
+	_cloth.add_child(label)
+	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
 ## Nothing can be pressed through it, Back and Esc included.

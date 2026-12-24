@@ -35,6 +35,7 @@ func _ready() -> void:
 	_check_clan()
 	_check_bazaar()
 	_check_saving()
+	_check_account()
 	_check_numbers()
 	_check_time()
 	_check_figures()
@@ -678,6 +679,63 @@ func _check_saving() -> void:
 	_ok(Hero.gold >= 1.4e44, "large numbers too (%s)" % Num.format(Hero.gold))
 	Hero.from_dict({"level": "x", "gear": [], "nodes": {"nonsense": 3}, "stage": 900, "world": 50})
 	_ok(Hero.stage <= 100 and Hero.world == 1 and Hero.nodes.is_empty(), "a damaged save does no harm")
+
+
+## The power goes right after two saves in a row: both files are there, and empty.
+func _check_power_cut() -> void:
+	SaveManager.wipe()
+	Hero.level = 40
+	SaveManager.save_game()
+	Hero.level = 41
+	SaveManager.save_game()
+	SaveManager.save_game()
+	for path: String in [SaveManager.save_path(), SaveManager.backup_path()]:
+		FileAccess.open(path, FileAccess.WRITE).close()
+	Hero.reset_all()
+	_ok(SaveManager.load_game() and Hero.level == 40 and SaveManager.slot_summary(SaveManager.slot)["level"] == 40, "he survives a power cut, from an older copy")
+	SaveManager.save_game()
+	_ok(FileAccess.file_exists(SaveManager.older_path(0)) != FileAccess.file_exists(SaveManager.older_path(1)), "which is not written over while it is the only old one")
+	SaveManager.erase_slot(SaveManager.slot)
+	_ok(not SaveManager.has_save() and DirAccess.get_files_at(SaveManager.folder()).size() == 0, "erased is erased, all copies of it")
+
+
+## Which of two saves is right, for every way they can differ.
+func _check_account() -> void:
+	var nobody := {"exists": false, "play": 0.0, "level": 1}
+	var here := func(play: float, level: int = 5) -> Dictionary: return {"exists": true, "play": play, "level": level}
+	var note := func(rev: String, play: float, erased: bool = false) -> Dictionary: return {"rev": rev, "play": play, "erased": erased}
+	var there := func(rev: String, play: float, erased: bool = false, build: int = Account.BUILD) -> Dictionary:
+		return {"rev": rev, "play": play, "level": 6, "erased": erased, "build": build}
+	for one: Array in [
+		[nobody, {}, {}, "nothing", "nothing anywhere"],
+		[here.call(50.0), {}, {}, "send", "a first save"],
+		[nobody, {}, there.call("a", 50.0), "fetch", "a new device"],
+		[here.call(50.0), note.call("a", 50.0), there.call("a", 50.0), "nothing", "the same on both"],
+		[here.call(53.0), note.call("a", 50.0), there.call("a", 50.0), "nothing", "a few seconds more"],
+		[here.call(90.0), note.call("a", 50.0), there.call("a", 50.0), "send", "played on here"],
+		[here.call(50.0), note.call("a", 50.0), there.call("b", 80.0), "fetch", "played on elsewhere"],
+		[here.call(90.0), note.call("a", 50.0), there.call("b", 80.0), "ask", "played on both"],
+		[here.call(90.0), {}, there.call("b", 80.0), "ask", "two that never met"],
+		[here.call(80.0, 6), {}, there.call("b", 80.0), "note", "the very same, never noted"],
+		[here.call(20.0), note.call("a", 50.0, true), there.call("a", 50.0), "send", "erased and begun again here"],
+		[here.call(20.0), note.call("a", 50.0), there.call("a", 50.0), "fetch", "the end of it lost with the power"],
+		[here.call(20.0), note.call("a", 50.0), there.call("b", 80.0), "fetch", "and played on elsewhere"],
+		[nobody, note.call("a", 50.0, true), there.call("a", 50.0), "erase_there", "erased here"],
+		[nobody, note.call("a", 50.0, true), there.call("b", 80.0), "fetch", "erased here, played on elsewhere"],
+		[nobody, note.call("a", 50.0), there.call("a", 50.0), "fetch", "missing here, but not erased"],
+		[here.call(50.0), note.call("a", 50.0), there.call("b", 0.0, true), "erase_here", "erased elsewhere"],
+		[here.call(90.0), note.call("a", 50.0), there.call("b", 0.0, true), "send", "erased elsewhere, played on here"],
+		[nobody, {}, there.call("b", 0.0, true), "note", "erased before this device came"],
+		[here.call(50.0), note.call("a", 50.0), there.call("b", 80.0, false, Account.BUILD + 1), "newer", "from a newer game"],
+	]:
+		_ok(Account.decide(one[0], one[1], one[2]) == one[3], "online, %s: %s" % [one[4], one[3]])
+	_check_power_cut()
+	var text := JSON.stringify({"version": Hero.SAVE_VERSION, "hero": Hero.to_dict()})
+	_ok(Account.unpack(Account.pack(text)) == text and Account.unpack(PackedByteArray()).is_empty(), "a save survives the journey")
+	var presets := ConfigFile.new()
+	presets.load("res://export_presets.cfg")
+	var version := String(presets.get_value("preset.3.options", "version/name", "0.0.0")).split(".")
+	_ok(Account.BUILD == int(version[0]) * 10000 + int(version[1]) * 100 + int(version[2]), "Account.BUILD is the version %s" % ".".join(version))
 
 
 func _check_numbers() -> void:

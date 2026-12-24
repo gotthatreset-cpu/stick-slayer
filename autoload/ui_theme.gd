@@ -105,6 +105,7 @@ func build() -> Theme:
 
 	_style_buttons(t)
 	_style_labels(t)
+	_style_fields(t)
 	_style_panels(t)
 	_style_sliders(t)
 	_style_toggles(t)
@@ -143,6 +144,21 @@ func _style_labels(t: Theme) -> void:
 	t.set_color("default_color", "RichTextLabel", TEXT)
 	t.set_font_size("normal_font_size", "RichTextLabel", FONT_SMALL)
 	t.set_font_size("bold_font_size", "RichTextLabel", FONT_SMALL)
+
+
+## Where one types.
+func _style_fields(t: Theme) -> void:
+	for state: String in ["normal", "focus", "read_only"]:
+		var look := _flat(Color("#130d10"), 12)
+		look.set_border_width_all(2)
+		look.border_color = ACCENT if state == "focus" else BORDER_BRIGHT if state == "normal" else BORDER
+		_margins(look, 14.0, 8.0)
+		t.set_stylebox(state, "LineEdit", look)
+	t.set_color("font_color", "LineEdit", TEXT)
+	t.set_color("font_placeholder_color", "LineEdit", TEXT_FAINT)
+	t.set_color("caret_color", "LineEdit", ACCENT_GLOW)
+	t.set_color("selection_color", "LineEdit", Color(ACCENT_DIM, 0.8))
+	t.set_font_size("font_size", "LineEdit", FONT_BODY)
 
 
 func _style_panels(t: Theme) -> void:

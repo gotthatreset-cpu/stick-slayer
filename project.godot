@@ -20,7 +20,8 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 
 [autoload]
 
-; In order of who needs whom. SaveManager loads on top of all the rest, and
+; In order of who needs whom. SaveManager loads on top of all the rest but
+; Account, which carries the saves to the player's other devices, and
 ; UiTheme must exist before any Control does.
 Platform="*res://autoload/platform.gd"
 UiTheme="*res://autoload/ui_theme.gd"
@@ -34,6 +35,7 @@ Achievements="*res://autoload/achievements.gd"
 AudioManager="*res://autoload/audio_manager.gd"
 Settings="*res://autoload/settings.gd"
 SaveManager="*res://autoload/save_manager.gd"
+Account="*res://autoload/account.gd"
 
 [debug]
 

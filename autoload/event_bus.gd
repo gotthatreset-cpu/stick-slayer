@@ -60,6 +60,8 @@ signal bazaar_bought(id: String)
 
 # --- Saving ---
 signal save_written
+## By the player, from the list.
+signal save_erased(index: int)
 signal save_loaded(was_backup: bool)
 signal save_failed(reason: String)
 signal offline_earnings(gold: float, xp: float, seconds_away: int, capped: bool)

@@ -2,7 +2,8 @@
 
 Made for tablets, upright or on their side; a phone plays it upright, as an
 iPhone does. The release has a signed `StickSlayer-<version>.apk`: Android 7 or
-later, 64-bit or 32-bit ARM. It asks for no permissions and never goes online.
+later, 64-bit or 32-bit ARM. The one permission
+it has is the network, for an account; Android does not ask about that one.
 
 ## Installing it
 

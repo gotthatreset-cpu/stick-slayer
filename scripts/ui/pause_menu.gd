@@ -169,6 +169,8 @@ func _build_menu_page(layout: VBoxContainer) -> void:
 	words.add_child(where)
 	var how := UiTheme.small("")
 	words.add_child(how)
+	var online := UiTheme.small("")
+	words.add_child(online)
 	# Filled on open rather than once, so it is current.
 	_menu_page.visibility_changed.connect(func() -> void:
 		if _menu_page.visible:
@@ -183,6 +185,8 @@ func _build_menu_page(layout: VBoxContainer) -> void:
 			where.text = "World %d, stage %d" % [Hero.world, Hero.stage]
 			how.text = "Level %d,  %s gold,  %s played" % [Hero.level,
 				Num.format(Hero.gold), Num.format_duration(Hero.play_time)]
+			online.visible = Account.is_in()
+			online.text = Account.words()
 	)
 
 	_button(_menu_page, "Resume", "play", close, true)
@@ -192,13 +196,14 @@ func _build_menu_page(layout: VBoxContainer) -> void:
 		SaveManager.save_game()
 		get_tree().paused = false
 		Hero.ui_blocking = false
+		Account.on_leaving_the_fight()
 		get_tree().change_scene_to_file(MENU_SCENE)
 	)
 	# Phones have no desktop, and apps there are not meant to close themselves.
 	if not Platform.is_handheld():
 		_button(_menu_page, "Save and quit", "leave", func() -> void:
 			SaveManager.save_game()
-			get_tree().quit()
+			Account.leave()
 		)
 
 
@@ -250,6 +255,8 @@ func _on_slot_chosen(index: int) -> void:
 	if index == SaveManager.slot and SaveManager.has_save():
 		_show_menu()
 		return
+	SaveManager.save_game()
+	Account.on_leaving_the_fight()
 	SaveManager.use_slot(index)
 	Hero.ui_blocking = false
 	get_tree().paused = false
