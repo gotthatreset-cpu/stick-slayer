@@ -32,6 +32,7 @@ func _ready() -> void:
 	_check_rebirth()
 	_check_many()
 	_check_far()
+	_check_clan()
 	_check_bazaar()
 	_check_saving()
 	_check_numbers()
@@ -490,6 +491,118 @@ func _check_many() -> void:
 	Hero.embers = 1.0e14
 	_ok(Hero.raise_spirit("bear", 0) and Hero.embers >= 0.0
 		and Hero.embers < Hero.spirit_cost("bear") * 2.0, "one press of Max spends it all (level %d)" % Hero.spirit_level("bear"))
+
+
+func _check_clan() -> void:
+	print("\n-- clan --")
+	_fresh(1)
+	Clan.clock = 1.0e9
+	Clan.reseed(5)
+	_ok(not Clan.found("The Early", 0) and Clan.waiting() == 0, "no clan before the first world is done")
+	Hero.crowns = 1
+	Hero.counters["most_crowns"] = 1.0
+	_ok(Clan.waiting() == 1 and Clan.found("The Tested", 2), "then he can raise a banner")
+	_ok(Clan.members.size() == 2 and Clan.contracts.size() == 3 and Clan.marks > 0.0, "two dead, three contracts and some Marks to begin with")
+	for one: Dictionary in Clan.data["rooms"]:
+		_ok(not one.has("stat") or Hero.BASE.has(one["stat"]), "%s helps something there is" % one["name"])
+	for one: Dictionary in Clan.data["gods"]:
+		_ok(Content.monsters.has(one["kind"]) and MonsterView.portrait(one["kind"]) != null, "%s has a face" % one["name"])
+	for one: Dictionary in Clan.data["contracts"]:
+		_ok(String(one["stat"]) in Achievements.known_stats() and not Clan.contract_words({"what": one["stat"], "need": 3.0}).contains("%"),
+			"contract '%s' can be counted" % one["stat"])
+	# --- people
+	Clan.marks = 1.0e6
+	Clan.dig()
+	_ok(Clan.members.size() == 3 and Clan.dig().is_empty(), "three places, and no fourth without the Barrows")
+	var one := Clan.members[0]
+	var was := Clan.strength(one)
+	Clan.train(one["uid"], 0)
+	_ok(one["level"] == Clan.most_training() and Clan.strength(one) > was and not Clan.train(one["uid"]), "trained as far as the clan allows, and stronger for it")
+	# --- hunts
+	_ok(Clan.send("grave") and not Clan.send("grave"), "a party goes out once")
+	_ok(Clan.is_away(Clan.hunts[0]["who"][0]) and Clan.welcome("grave").is_empty(), "it is away, and brings nothing yet")
+	Clan.clock += 899.0
+	_ok(Clan.welcome("grave").is_empty(), "nor a second too soon")
+	Clan.clock += 2.0
+	var bones := Clan.bones
+	var brought := Clan.welcome("grave")
+	_ok(float(brought.get("bones", 0.0)) > 0.0 and is_equal_approx(Clan.bones, bones + float(brought["bones"])) and Clan.hunts.is_empty(), "then it is back with Bones")
+	Clan.send("grave")
+	Clan.clock -= 5.0e8
+	Clan.look()
+	Clan.clock += 1000.0
+	_ok(not Clan.welcome("grave").is_empty(), "a clock set back does not keep them out for years")
+	# --- contracts
+	Clan.contracts[0]["opens"] = 0.0
+	var asked := Clan.contracts[0]
+	_ok(Clan.contract_has(asked) == 0.0 and not Clan.finish_contract(0), "a contract begins at nothing")
+	Hero.bump(asked["what"], asked["need"])
+	_ok(Clan.finish_contract(0) and Clan.contracts[0]["opens"] > Clan.now() and not Clan.finish_contract(0), "is paid once, and the next takes a while")
+	# --- hall
+	Clan.level = 20
+	Clan.bones = 1.0e30
+	var hit := Hero.stat("damage")
+	_ok(Clan.build("forge") and is_equal_approx(Hero.stat("damage"), hit * 1.04), "the Forge is damage at once")
+	for _i in 30:
+		Clan.build("barracks")
+	_ok(Clan.places() == 12, "twelve places at most (%d)" % Clan.places())
+	while Clan.build("vault"):
+		pass
+	_ok(Clan.room_level("vault") == 20, "no room outgrows the clan (%d)" % Clan.room_level("vault"))
+	# --- god
+	Clan.tries = 3
+	var hp := Clan.god_hp
+	_ok(Clan.wake_god() and not Clan.wake_god() and Clan.tries == 2, "the god wakes once at a time")
+	Clan._fight_on(1.0)
+	var alone := hp - Clan.god_hp
+	_ok(alone > 0.0 and Clan.strike_god() > 0.0 and Clan.god_hp < hp - alone, "the clan hurts it, and so does a tap")
+	Clan.god_hp = 1.0
+	hit = Hero.stat("damage")
+	Clan.strike_god()
+	_ok(Clan.god == 2 and Clan.fight == 0.0 and Clan.god_hp == Clan.god_full() and Hero.stat("damage") > hit, "it falls, the next is there, and he is stronger")
+	Clan.tries = 0
+	Clan.next_try = Clan.now() + 10.0
+	Clan.clock += 9.0
+	Clan.look()
+	_ok(Clan.tries == 0 and not Clan.wake_god(), "without a try left it sleeps on")
+	Clan.clock += 1.0 + Clan.number("god_wait") * 5.0
+	Clan.look()
+	_ok(Clan.tries == 3, "tries come back by themselves, three at most")
+	# --- war
+	_ok(Clan.declare_war() and not Clan.declare_war() and Clan.posts.size() == Clan.members.size(), "war, one at a time, and everyone has a post")
+	Clan.war["fronts"] = [1.0, 1.0, 1.0e9]
+	Clan.post_all()
+	_ok(Clan.fronts_won() == 2, "they are posted where it can be won")
+	Hero.bump("bosses", 10.0)
+	_ok(is_equal_approx(Clan.war_spirit(), 1.1), "bosses he kills help them")
+	# --- saving, half way through everything
+	Clan.send("smoke")
+	var kept := JSON.stringify(Clan.to_dict())
+	Clan.reset_all()
+	_ok(not Clan.founded and Clan.members.is_empty() and Clan.to_dict().is_empty(), "a new game has no clan")
+	Clan.from_dict(JSON.parse_string(kept))
+	var again := JSON.stringify(Clan.to_dict())
+	_ok(JSON.parse_string(again) == JSON.parse_string(kept), "all of it is saved")
+	Clan.clock += Clan.number("war_seconds") + 1.0
+	Clan.look()
+	_ok(Clan.war.is_empty() and Clan.league == 2 and Hero.counter_of("clan_wars") == 1.0, "the war is won while nobody looks")
+	Clan.declare_war()
+	Clan.war["fronts"] = [1.0e9, 1.0e9, 1.0e9]
+	Clan.clock += Clan.number("war_seconds") + 1.0
+	Clan.look()
+	_ok(Clan.league == 1 and Clan.war.is_empty(), "and one can be lost")
+	Hero.crowns = 4
+	Hero.deepest = 400
+	Hero.ascend()
+	Hero.deepest = 400
+	Hero.embers_ever = 1.0e6
+	Hero.transcend()
+	_ok(Hero.counter_of("transcensions") == 1.0 and Clan.founded and Clan.members.size() == 3, "ascending and transcending leave the clan alone")
+	Clan.from_dict({"title": "x", "members": 3, "hunts": [4, {"id": "no"}], "rooms": [], "war": 1, "god": -4, "level": 900, "posts": "?"})
+	_ok(Clan.level == 100 and Clan.god == 1 and Clan.contracts.size() == 3, "a broken save does not break it")
+	Clan.clock = -1.0
+	_fresh(1)
+	_ok(not Clan.founded, "starting over is starting over")
 
 
 func _check_worlds() -> void:

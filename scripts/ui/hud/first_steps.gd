@@ -19,6 +19,7 @@ const TIPS: Array[Dictionary] = [
 	{"id": "point", "keep": 30.0},
 	{"id": "autopilot", "keep": 16.0},
 	{"id": "cost", "keep": 12.0},
+	{"id": "clan", "keep": 20.0},
 	{"id": "ascend", "keep": 20.0},
 ]
 const PAUSE := 1.6  ## Between one and the next.
@@ -117,6 +118,8 @@ func _wanted(id: String) -> bool:
 			return _tired and Hero.energy < 12.0
 		"cost":
 			return Hero.counter_of("skills") >= 6.0 and Hero.known_skills().size() >= 2
+		"clan":
+			return Clan.can_found() and not Clan.founded
 		"ascend":
 			return Hero.can_ascend() and Hero.counter_of("ascensions") <= 0.0 and _escaped
 	return false
@@ -145,9 +148,16 @@ func _done(id: String) -> bool:
 			return Hero.energy > 20.0
 		"cost":
 			return hud.skills.is_asked()
+		"clan":
+			return Clan.founded or _at_clan()
 		"ascend":
 			return Hero.counter_of("seen_ascension") > 0.0
 	return true
+
+
+func _at_clan() -> bool:
+	var panels := get_tree().get_first_node_in_group("panels") as PanelHost
+	return panels != null and panels.is_open("clan")
 
 
 func _words(id: String) -> String:
@@ -168,6 +178,8 @@ func _words(id: String) -> String:
 		"cost":
 			return "Keep a finger on a skill to see what it would cost." if Platform.touch \
 				else "Point at a skill to see what it would cost."
+		"clan":
+			return "The dead would follow him now. He can raise a banner of his own."
 		"ascend":
 			return "Stuck? He can ascend now, and the guardians will answer. It is in Worlds."
 		"boss":
@@ -196,6 +208,8 @@ func _spot(id: String) -> Rect2:
 			return hud.skills.energy_spot()
 		"cost":
 			return hud.skills.spot_of(Hero.known_skills()[0])
+		"clan":
+			return hud.dock_spot("clan")
 		"ascend":
 			return hud.dock_spot("worlds")
 		"gear", "level", "point":

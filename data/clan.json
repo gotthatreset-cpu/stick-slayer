@@ -1,0 +1,71 @@
+{
+	"_comment": ["The clan: who joins, where they hunt, what the hall is good for. The rules are autoload/clan.gd.",
+		"Tune against tools/clan_years.gd: all of it is meant to last ten thousand hours.",
+		"rooms: op as in spirits.json; a room with no stat is for the clan itself. The next level costs",
+		"base x (level + 1) ^ climb Bones, and no room rises above the clan's own level.",
+		"trade: whoever has it counts half as much again there."],
+	"opens": {"hunts": 1, "contracts": 1, "hall": 2, "god": 4, "war": 7},
+	"renown_first": 45, "renown_climb": 1.9, "renown_more": 0.10,
+	"strength": 10, "strength_level": 2, "train_first": 14, "train_climb": 2.4,
+	"dig_first": 30, "dig_climb": 1.3, "places": 3, "parties": 2, "party": 3,
+	"god_hp": 3000, "god_climb": 1.9, "god_seconds": 30, "god_tries": 3, "god_wait": 14400, "god_tap": 0.04, "god_trophy": 0.03,
+	"war_seconds": 28800, "war_first": 120, "war_climb": 0.85, "war_boss": 0.01, "war_boss_most": 50,
+	"contract_wait": 1800,
+	"ranks": [
+		{"name": "Nameless", "times": 1.0, "chance": 0.70, "colour": "#8f8579"},
+		{"name": "Sworn", "times": 1.4, "chance": 0.22, "colour": "#6f9a6a"},
+		{"name": "Dread", "times": 2.0, "chance": 0.07, "colour": "#8d7ebc"},
+		{"name": "Undying", "times": 3.0, "chance": 0.01, "colour": "#cfa542"}
+	],
+	"trades": [
+		{"id": "reaver", "name": "Reaver", "icon": "t_reaver", "colour": "#b0483a"},
+		{"id": "digger", "name": "Digger", "icon": "t_digger", "colour": "#a5885a"},
+		{"id": "tracker", "name": "Tracker", "icon": "t_tracker", "colour": "#6f9a6a"},
+		{"id": "hexer", "name": "Hexer", "icon": "t_hexer", "colour": "#7f6caf"}
+	],
+	"hunts": [
+		{"id": "grave", "name": "Rob a Grave", "seconds": 900, "trade": "digger", "words": "It is fresh. Nobody will miss it."},
+		{"id": "smoke", "name": "Follow the Smoke", "seconds": 3600, "trade": "tracker", "words": "Something burned there."},
+		{"id": "toll", "name": "Hold the Bridge", "seconds": 10800, "trade": "reaver", "words": "Whoever crosses pays."},
+		{"id": "bells", "name": "The Drowned Bells", "seconds": 28800, "trade": "hexer", "words": "They still ring at night."},
+		{"id": "maps", "name": "Where Maps End", "seconds": 86400, "trade": "tracker", "words": "A day out. Perhaps a day back."}
+	],
+	"rooms": [
+		{"id": "forge", "name": "The Black Forge", "icon": "gdmg", "colour": "#b0483a", "stat": "damage", "op": "mult", "value": 1.04, "base": 16, "climb": 2.6, "most": 100, "words": "%s damage"},
+		{"id": "vault", "name": "The Vault", "icon": "ggold", "colour": "#cfa542", "stat": "gold", "op": "mult", "value": 1.04, "base": 16, "climb": 2.6, "most": 100, "words": "%s gold"},
+		{"id": "barracks", "name": "The Barrows", "icon": "tab_clan", "colour": "#8f8579", "base": 60, "climb": 2.4, "most": 9, "value": 1, "words": "Room for %s"},
+		{"id": "kennels", "name": "The Kennels", "icon": "run", "colour": "#a5885a", "base": 400, "climb": 4.0, "most": 3, "value": 1, "words": "%s parties out at once"},
+		{"id": "tower", "name": "The Watchtower", "icon": "t_tracker", "colour": "#6f9a6a", "base": 20, "climb": 2.6, "most": 100, "value": 0.03, "words": "Hunts bring %s as much"},
+		{"id": "yard", "name": "The Killing Yard", "icon": "t_reaver", "colour": "#b0483a", "base": 20, "climb": 2.6, "most": 100, "value": 0.02, "words": "Everyone is %s as strong"},
+		{"id": "gate", "name": "The Gatehouse", "icon": "lock", "colour": "#8d7ebc", "base": 80, "climb": 2.4, "most": 20, "value": 0.15, "words": "Better dead come to it: %s the luck"},
+		{"id": "library", "name": "The Dead Library", "icon": "gmind", "colour": "#7f6caf", "stat": "xp", "op": "mult", "value": 1.02, "base": 18, "climb": 2.6, "most": 100, "words": "%s experience"},
+		{"id": "wall", "name": "The Trophy Wall", "icon": "boss", "colour": "#b6a580", "stat": "boss_damage", "op": "mult", "value": 1.02, "base": 18, "climb": 2.6, "most": 100, "words": "%s damage to bosses"},
+		{"id": "shrine", "name": "The Ember Shrine", "icon": "ember", "colour": "#ca7c44", "stat": "embers", "op": "mult", "value": 1.025, "base": 24, "climb": 2.6, "most": 100, "words": "%s Embers for every ascension"},
+		{"id": "watch", "name": "The Night Watch", "icon": "rewind", "colour": "#5585bc", "stat": "offline", "op": "add", "value": 0.01, "base": 30, "climb": 2.6, "most": 50, "words": "+%s of the pace while you are away"}
+	],
+	"contracts": [
+		{"stat": "kills", "need": 300, "words": "Kill %s monsters"},
+		{"stat": "bosses", "need": 12, "words": "Kill %s bosses"},
+		{"stat": "skills", "need": 50, "words": "Use %s skills"},
+		{"stat": "clicks", "need": 400, "words": "Tap %s times"},
+		{"stat": "elites", "need": 12, "words": "Kill %s dread monsters"},
+		{"stat": "treasures", "need": 6, "words": "Open %s cursed chests"},
+		{"stat": "gear_levels", "need": 80, "words": "Make gear better %s times"},
+		{"stat": "crits", "need": 250, "words": "Land %s critical hits"},
+		{"stat": "clan_hunts", "need": 2, "words": "Bring %s hunts home"}
+	],
+	"gods": [
+		{"name": "The First Hunger", "kind": "comet_dragon"}, {"name": "Mother of Worms", "kind": "glacier_worm"}, {"name": "The Drowned Saint", "kind": "cloud_whale"},
+		{"name": "He Who Was Bricked In", "kind": "boulder_golem"}, {"name": "The Tallow King", "kind": "void_king"}, {"name": "The Thing Under the Bell", "kind": "elder_shroom"},
+		{"name": "The Blind Judge", "kind": "tempest"}, {"name": "The Last Winter", "kind": "frost_giant"}
+	],
+	"fronts": [
+		{"name": "The Gate", "trade": "digger"}, {"name": "The Field", "trade": "reaver"}, {"name": "The Altar", "trade": "hexer"}
+	],
+	"leagues": ["Ditch", "Ash", "Bone", "Iron", "Blood", "Frost", "Storm", "Void", "Crown", "Last"],
+	"clan_first": ["Hollow", "Ashen", "Sunken", "Pale", "Crooked", "Nameless", "Black Salt", "Rusted", "Moonless", "Bitter", "Thirteenth", "Wormwood", "Broken Bell", "Cold Hearth", "Red Mire", "Last"],
+	"clan_last": ["Company", "Wake", "Kin", "Choir", "Pack", "Procession", "Order", "Hand", "Brood", "Watch", "March", "Host"],
+	"first": ["Old", "Sour", "Blind", "Long", "Quiet", "Black", "Limping", "Cold", "Mad", "Thin", "Grey", "Hollow", "Red", "Late", "Lesser", "Smiling"],
+	"last": ["Marrow", "Tobb", "Hesk", "Wenna", "Grist", "Orla", "Pike", "Dreg", "Sable", "Morrow", "Fenn", "Ash", "Corvin", "Nettle", "Brack", "Ilse", "Rook", "Tallow", "Vesper", "Mould", "Hag", "Yarrow", "Crake", "Sexton"],
+	"banners": ["#8a1e22", "#2f5878", "#4a5c34", "#6a4a86", "#b8561e", "#4f4a4c", "#b88a2c", "#2f6a62"]
+}

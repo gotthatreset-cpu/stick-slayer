@@ -53,6 +53,12 @@ func _ready() -> void:
 		for one: Dictionary in Content.guardians.slice(0, 8):
 			Hero.guardians[one["id"]] = mini(int(o["guard"]), int(one.get("most", 999)))
 		Hero.elders["flame"] = 3
+	if o.has("clan"):  # a file from clan_years.gd, or anything else for a new one
+		if FileAccess.file_exists(String(o["clan"])):
+			Clan.from_dict(JSON.parse_string(FileAccess.get_file_as_string(String(o["clan"]))))
+		else:
+			Hero.counters["most_crowns"] = 1.0
+			Clan.found("The Hollow Company", 0)
 	Hero.recompute()
 	var game := (load("res://scenes/game/game.tscn") as PackedScene).instantiate()
 	get_tree().root.add_child.call_deferred(game)
@@ -74,14 +80,14 @@ func _ready() -> void:
 			shown.call("open")
 		if o.has("do"):  # e.g. do=page:tree.go_to:blade_2b, or do=close
 			await get_tree().create_timer(0.3).timeout
-			var parts := String(o["do"]).split(".")
-			var on: Object = shown
-			for part: String in parts:
-				var said := part.split(":")
-				var told: Array = []
-				for word: String in said.slice(1):
-					told.append(int(word) if word.is_valid_int() else word)
-				on = on.callv(said[0], told) as Object
+			for doing: String in String(o["do"]).split("+"):  # one after the other
+				var on: Object = shown
+				for part: String in doing.split("."):
+					var said := part.split(":")
+					var told: Array = []
+					for word: String in said.slice(1):
+						told.append(int(word) if word.is_valid_int() else word)
+					on = on.callv(said[0], told) as Object
 		await get_tree().create_timer(0.6).timeout
 	if o.has("scroll"):
 		for one: Node in get_tree().root.find_children("*", "ScrollContainer", true, false):

@@ -1167,6 +1167,87 @@ def e_road():
     star((0.0, 0.58), 0.26, GOLD, y=-0.05, thick=0.12)
 
 
+# --- the clan ------------------------------------------------------------------
+
+def bones(at, size, y=0.0, colour=BONE):
+    """Two of them, crossed."""
+    for a in (42, -42):
+        ends = turned([(0, -0.62), (0, 0.62)], at, math.radians(a), size)
+        rod((ends[0][0], y, ends[0][1]), (ends[1][0], y, ends[1][1]), 0.085 * size, colour)
+        for k in (-1, 1):
+            for s in (-1, 1):
+                p = turned([(s * 0.09, k * 0.66)], at, math.radians(a), size)[0]
+                ball((p[0], y, p[1]), 0.12 * size, colour)
+
+
+def tab_clan():
+    rod((-0.50, 0.05, -0.78), (-0.50, 0.05, 0.80), 0.055, "7a4a2a")
+    ball((-0.50, 0.05, 0.84), 0.10, GOLD)
+    rod((-0.56, 0.0, 0.66), (0.60, 0.0, 0.66), 0.045, "7a4a2a")
+    slab([(-0.42, -0.44), (-0.14, -0.26), (0.08, -0.52), (0.30, -0.26), (0.56, -0.44), (0.56, 0.62), (-0.42, 0.62)], RED, 0.10, 0.0)
+    skull((0.07, 0.22), 0.72, -0.16)
+
+
+def mark():
+    wheel((0, 0, 0), 0.62, 0.16, "6a4a3a", 0.4, 20)
+    wheel((0, -0.06, 0), 0.50, 0.12, "a06a48", 0.35, 20)
+    skull((0, 0.03), 0.92, -0.14)
+
+
+def bone():
+    bones((0, 0), 1.0)
+
+
+def t_reaver():
+    for s in (-1, 1):
+        rod((s * 0.46, 0.05 * s, -0.62), (-s * 0.34, 0.05 * s, 0.44), 0.055, "7a4a2a")
+        at = (-s * 0.36, 0.46)
+        shape = [(-0.06, -0.20), (0.34, -0.34), (0.44, 0.0), (0.34, 0.34), (-0.06, 0.20)]
+        shape = [(at[0] - s * x, at[1] + z * 0.9) for x, z in shape]
+        slab(shape if s < 0 else shape[::-1], BLADE if s < 0 else BLADE_DARK, 0.11, 0.05 * s - 0.05)
+
+
+def t_digger():
+    rod((0.38, 0, 0.66), (-0.12, 0, -0.10), 0.06, "7a4a2a")
+    rod((0.22, 0, 0.78), (0.54, 0, 0.56), 0.055, "7a4a2a")
+    slab(turned([(-0.24, 0.24), (-0.27, -0.12), (0.0, -0.50), (0.27, -0.12), (0.24, 0.24)], (-0.24, -0.28), math.radians(-34)), STEEL, 0.10, -0.05)
+    for x, z, r in ((0.30, -0.56, 0.20), (0.54, -0.60, 0.13), (0.08, -0.64, 0.12)):
+        ball((x, 0.05, z), r, "6b5138", (1.2, 0.8, 0.8))
+
+
+def t_tracker():
+    ball((0, 0, -0.16), 0.34, "7f9a5a", (1.12, 0.5, 0.92))
+    for x, z, r in ((-0.44, 0.18, 0.145), (-0.17, 0.42, 0.155), (0.17, 0.42, 0.155), (0.44, 0.18, 0.145)):
+        ball((x, 0, z), r, "7f9a5a", (0.95, 0.5, 1.2))
+        rod((x, -0.05, z + 0.12), (x * 1.12, -0.05, z + 0.38), 0.05, BONE, 0.006)
+
+
+def t_hexer():
+    rod((0, 0, -0.76), (0, 0, -0.02), 0.20, "d8cdb4", 0.17, 12)
+    for x, z in ((-0.16, -0.24), (0.14, -0.36), (0.02, -0.18)):
+        rod((x, -0.08, z), (x, -0.08, z - 0.20), 0.055, "efe6d0", 0.035)
+    flame((0.0, 0.36), 0.62, "5a3ad0", "9a7aff", "f0e8ff")
+    for s in (-1, 1):
+        ball((s * 0.46, 0.05, -0.60), 0.15, "d8cdb4", (1, 1, 1.4))
+        flame((s * 0.46, -0.20), 0.26, "5a3ad0", "9a7aff", "f0e8ff")
+
+
+def god():
+    wheel((0, 0.05, 0), 0.72, 0.16, "4a4046", 0.4, 10)
+    wheel((0, -0.05, 0), 0.56, 0.12, "0c080c", 0.35, 18)
+    for s in (-1, 1):
+        lit(slab([(s * 0.10, -0.02), (s * 0.40, 0.10), (s * 0.34, 0.24), (s * 0.10, 0.10)][::s], "ff4a1e", 0.05, -0.14), "ff4a1e", 1.5)
+    for k in range(5):
+        x = -0.26 + k * 0.13
+        slab([(x - 0.055, -0.20), (x, -0.38), (x + 0.055, -0.20)], BONE, 0.05, -0.15)
+
+
+def war():
+    blade((-0.40, -0.44), -42, 1.18, 0.05)
+    blade((0.40, -0.44), 42, 1.18, -0.10)
+    ball((0, -0.24, 0.02), 0.12, RED)
+
+
 ICONS = (
     dmg, dmg2, boss, btime, click, click2, cc, cd,
     gold, gold2, chest, chestg, elite, en, enhit, enreg,
@@ -1183,6 +1264,7 @@ ICONS = (
     ember, sun, rush,
     g_bear, g_owl, g_magpie, g_ram, g_cat, g_hare, g_tortoise, g_mouse, g_fox, g_ant, g_whale, g_moth,
     e_flame, e_mountain, e_moon, e_weaver, e_tide, e_road,
+    tab_clan, mark, bone, t_reaver, t_digger, t_tracker, t_hexer, god, war,
 )
 
 

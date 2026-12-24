@@ -155,6 +155,8 @@ func read_stat(stat: String) -> float:
 			for kind: String in Content.monsters:
 				met += int(Hero.counters.has("kills_" + kind))
 			return float(met)
+		"clan_level":
+			return float(Clan.level) if Clan.founded else 0.0
 		"cosmetics_owned":
 			return float(Cosmetics.owned_count())
 		"achievements_earned":
@@ -173,6 +175,8 @@ func known_stats() -> Array[String]:
 		"clicks", "crits", "kills", "elites", "treasures", "bosses",
 		"bosses_escaped", "best_stage", "gold", "stardust", "gear_levels",
 		"gear_bought", "skills", "ascensions", "transcensions", "spirits_raised",
+		"clan_level", "clan_dug", "clan_trained", "clan_hunts", "clan_contracts",
+		"clan_gods", "clan_wars", "clan_built", "clan_league",
 	]
 
 

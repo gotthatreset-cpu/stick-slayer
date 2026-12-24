@@ -4,7 +4,7 @@ extends DockPage
 
 const COLOURS := {
 	"fight": Color("#c8562c"), "road": Color("#4c8a84"), "gear": Color("#c9952e"),
-	"learn": Color("#8478a8"), "silly": Color("#a84a5c"),
+	"learn": Color("#8478a8"), "clan": Color("#8a3a3a"), "silly": Color("#a84a5c"),
 }
 
 var _head: Control

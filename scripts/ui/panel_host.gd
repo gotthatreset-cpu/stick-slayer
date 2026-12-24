@@ -1,6 +1,6 @@
 class_name PanelHost
 extends CanvasLayer
-## The dock: one solid panel with eight pages in it and a row of tabs to choose
+## The dock: one solid panel with nine pages in it and a row of tabs to choose
 ## from. Upright it is always there, under the fight, the tabs along the foot of
 ## it where a thumb is. Wide it is a sheet on the right that slides in and out
 ## (Tab, or the handle on its edge), the tabs along the top.
@@ -11,10 +11,10 @@ extends CanvasLayer
 signal changed(which: String)
 
 const PANELS: Array[String] = [
-	"gear", "tree", "skills", "worlds", "bazaar", "looks", "deeds", "stats"]
+	"gear", "tree", "skills", "worlds", "clan", "bazaar", "looks", "deeds", "stats"]
 const NAMES := {
 	"gear": "Gear", "tree": "Tree", "skills": "Skills", "worlds": "Worlds",
-	"bazaar": "Bazaar", "looks": "Looks", "deeds": "Deeds", "stats": "Stats",
+	"clan": "Clan", "bazaar": "Bazaar", "looks": "Looks", "deeds": "Deeds", "stats": "Stats",
 }
 const KEYS := {
 	"open_gear": "gear", "open_tree": "tree", "open_skills": "skills",
@@ -146,6 +146,7 @@ func page(which: String) -> DockPage:
 		"tree": made = TreePage.new()
 		"skills": made = SkillsPage.new()
 		"worlds": made = WorldsPage.new()
+		"clan": made = ClanPage.new()
 		"bazaar": made = BazaarPage.new()
 		"looks": made = LooksPage.new()
 		"deeds": made = DeedsPage.new()
@@ -282,6 +283,8 @@ func _refresh_tabs() -> void:
 	(_tabs["skills"] as Tab).say(str(unseen) if unseen > 0 else "", true)
 	(_tabs["worlds"] as Tab).say("!" if Hero.crowns + 1 > _seen_world
 		or WorldsPage.news(1) or WorldsPage.news(2) else "", false)
+	var waiting := Clan.waiting()
+	(_tabs["clan"] as Tab).say("" if waiting <= 0 else str(waiting) if Clan.founded else "!", false)
 	(_tabs["deeds"] as Tab).say(str(mini(_new_deeds, 99)) if _new_deeds > 0 else "", false)
 
 

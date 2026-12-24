@@ -38,7 +38,14 @@ looks like a known character.
   go he can **transcend**: Embers and guardians go too, for **Suns**, for six
   elders. `data/spirits.json`, `RebirthPage`. Level and tree are never taken.
 - There is no last world. From world 13 on each is a smaller step than the ones
-  before (`far_hp`): the road goes on instead of stalling, with deeds up to 25.
+  before (`far_hp`): the road goes on instead of stalling, with deeds up to 35.
+- After the first world he can raise a **clan** (`Clan`, `data/clan.json`,
+  `ClanPage`): dead he digs up and trains, hunts that go by the clock on the wall
+  and go on while the game is shut, contracts, a hall of eleven rooms, a god under
+  it for half a minute of tapping, and wars of eight hours with other clans. The
+  others are made up by the game: there is no server. Nothing resets it. It earns
+  Renown, and is meant to last: level 100 after about 9,700 hours.
+  `scenes/test/clan_years.tscn` plays ten thousand hours of it in half a minute.
 - **Stardust** (bosses the first time, deeds) buys brews in the Bazaar, and looks.
 - Away, he goes on at half pace, for up to eight hours.
 
@@ -47,6 +54,7 @@ looks like a known character.
 | | |
 |---|---|
 | `Content` | data/*.json: monsters, gear, skills, tree, bazaar, spirits, balance |
+| `Clan` | the clan: members, hunts, hall, god, war. Saved; adds to his stats |
 | `Hero` | everything he has and is: `stat(key)`, gold, gear, tree, worlds. Saved |
 | `Battle` (`scripts/battle/`) | the fight, in numbers: `step`, `click`, `use_skill`, `go_to_stage`, `set_auto_advance`, `monsters`, `boss_clock`, `target()`. Group "battle" |
 | `EventBus` | every signal, with what each means |

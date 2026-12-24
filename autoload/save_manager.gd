@@ -192,6 +192,7 @@ func save_game() -> bool:
 		"version": Hero.SAVE_VERSION,
 		"saved_unix": int(Time.get_unix_time_from_system()),
 		"hero": Hero.to_dict(),
+		"clan": Clan.to_dict(),
 		"achievements": Achievements.to_dict(),
 		"cosmetics": Cosmetics.to_dict(),
 	}
@@ -317,6 +318,10 @@ func _read(path: String) -> Dictionary:
 
 
 func _apply(data: Dictionary) -> void:
+	# The clan first: what it does for him is part of his stats.
+	var clan: Variant = data.get("clan", {})
+	if typeof(clan) == TYPE_DICTIONARY:
+		Clan.from_dict(clan)
 	var hero: Variant = data.get("hero", {})
 	if typeof(hero) == TYPE_DICTIONARY:
 		Hero.from_dict(hero)

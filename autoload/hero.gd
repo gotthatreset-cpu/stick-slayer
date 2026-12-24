@@ -121,6 +121,7 @@ func recompute() -> void:
 		_bless(now, Content.spirit(id), int(guardians[id]))
 	for id: String in elders:
 		_bless(now, Content.spirit(id), int(elders[id]))
+	Clan.bless(now)
 	now["damage"] *= level_power()
 	now["damage"] *= pow(Content.number("damage_per_crown", 1.5), crowns)
 	now["crit_chance"] = clampf(now["crit_chance"], 0.0, 1.0)
@@ -752,6 +753,7 @@ func land_of(which: int = -1) -> int:
 # ------------------------------------------------------------------- saving
 
 func reset_all() -> void:
+	Clan.reset_all()
 	level = 1
 	xp = 0.0
 	head_start = 0

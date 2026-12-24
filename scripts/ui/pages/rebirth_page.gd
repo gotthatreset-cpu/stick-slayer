@@ -80,12 +80,12 @@ func go() -> void:
 	if higher:
 		var won := Hero.suns_due()
 		host.ask("Transcend for %d Sun%s?" % [won, "" if won == 1 else "s"],
-			["Comes along", "level %d and the tree" % Hero.level, "Suns and elders", "Stardust and looks"],
+			["Comes along", "level %d and the tree" % Hero.level, "Suns and elders", "Stardust, looks, the clan" if Clan.founded else "Stardust and looks"],
 			["Stays behind", "all Embers", "all guardians", "crowns, gold, gear"],
 			"Transcend", "Not yet", _do_it)
 		return
 	host.ask("Ascend for %s Embers?" % Num.format(Hero.embers_for()),
-		["Comes along", "level %d and the tree" % Hero.level, "Embers, guardians", "Stardust and looks"],
+		["Comes along", "level %d and the tree" % Hero.level, "Embers, guardians", "Stardust, looks, the clan" if Clan.founded else "Stardust and looks"],
 		["Stays behind", "%d crown%s" % [Hero.crowns, "" if Hero.crowns == 1 else "s"], "%s gold" % Num.format(Hero.gold),
 			"all his gear"],
 		"Ascend", "Not yet", _do_it)

@@ -33,6 +33,8 @@ func _ready() -> void:
 		Content.balance.merge(JSON.parse_string(
 			FileAccess.get_file_as_string(String(_o["tune"]))), true)
 		Hero.reset_all()
+	if _o.has("clan"):  # one that clan_years.gd has kept; it stays as it is
+		Clan.from_dict(JSON.parse_string(FileAccess.get_file_as_string(String(_o["clan"]))))
 	if _o.has("from"):
 		Hero.from_dict(JSON.parse_string(FileAccess.get_file_as_string(String(_o["from"]))))
 		_deep = Hero.deepest

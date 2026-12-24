@@ -175,6 +175,88 @@ func _fight_spot() -> Vector2:
 	return Layout.fight(get_viewport().get_visible_rect().size).get_center() + Vector2(30.0, 60.0)
 
 
+# ------------------------------------------------------------------- the clan
+
+## All of it by finger. The clan's clock is put forward for what takes hours.
+func _clan() -> void:
+	var there := Time.get_unix_time_from_system()
+	await _tab("clan")
+	await _shot("clan_founding")
+	await _press(_button("Another name"), "Another name")
+	await _press(_button("Raise the banner"), "Raise the banner")
+	await _wait(0.5)
+	_ok(Clan.founded and Clan.members.size() == 2, "%s is founded" % Clan.title)
+	await _shot("clan_new")
+	var page := _panels().page("clan") as ClanPage
+	# --- a third
+	await _press(page._tabs[1], "the clan's Dead")
+	await _wait(0.4)
+	await _press(page._rows[1][0]._act, "Dig")
+	await _wait(0.4)
+	_ok(Clan.members.size() == 3, "one is dug up")
+	Clan.marks += 200.0
+	await _press(page._rows[1][1]._act, "Train them all")
+	_ok(int(Clan.members[0]["level"]) > 0, "they are trained")
+	await _wait(0.4)
+	await _shot("clan_dead")
+	# --- out and home again
+	await _press(page._tabs[2], "the clan's Hunts")
+	await _wait(0.4)
+	await _press(page._rows[2][1]._act, "Send")
+	_ok(Clan.hunts.size() == 1, "a party is out")
+	await _wait(0.4)
+	await _shot("clan_hunt")
+	Clan.clock = there + 1000.0
+	await _wait(1.2)
+	await _press(page._rows[2][1]._act, "Let them in")
+	_ok(Clan.hunts.is_empty() and Clan.bones > 0.0, "and home again with %d Bones" % Clan.bones)
+	# --- the rest of it needs a name
+	Clan.level = 8
+	Clan.bones += 500.0
+	await _press(page._tabs[3], "the clan's Hall")
+	await _wait(0.6)
+	await _press(page._rows[3][0]._act, "Build")
+	_ok(Clan.room_level("forge") == 1, "the Forge stands")
+	await _wait(0.4)
+	await _shot("clan_hall")
+	await _press(page._tabs[4], "the clan's God")
+	await _wait(0.6)
+	Clan.god_hp = Clan.strength_of_all("reaver") * 3.0
+	await _press(page._pit._wake, "Wake it")
+	await _wait(0.4)
+	_ok(Clan.fight > 0.0, "the god is awake")
+	for i in 40:
+		if Clan.god > 1:
+			break
+		await _press(page._pit._hit, "the god")
+		if i == 4:
+			await _shot("clan_god")
+	_ok(Clan.god == 2 and Clan.fight <= 0.0, "and dead again")
+	await _wait(0.6)
+	await _press(page._tabs[5], "the clan's War")
+	await _wait(0.6)
+	await _press(page._rows[5][0]._act, "To war")
+	await _wait(0.6)
+	_ok(not Clan.war.is_empty(), "war with %s" % Clan.war.get("title", "?"))
+	await _shot("clan_war")
+	var uid := int(Clan.members[0]["uid"])
+	var was := int(Clan.posts[uid])
+	await _press(page._rows[5][4]._act, "another post")
+	_ok(int(Clan.posts[uid]) == (was + 1) % 3, "%s is posted elsewhere" % Clan.members[0]["name"])
+	Clan.clock = there + 1000.0 + 9.0 * 3600.0
+	await _wait(1.5)
+	_ok(Clan.war.is_empty(), "the war is over: %s" % Clan.news[0])
+	await _press(page._tabs[0], "the clan")
+	await _wait(0.5)
+	await _shot("clan_after")
+	Clan.clock = -1.0
+	var kept := JSON.stringify(Clan.to_dict())
+	SaveManager.save_game()
+	Clan.reset_all()
+	SaveManager.load_game()
+	_ok(JSON.parse_string(JSON.stringify(Clan.to_dict())) == JSON.parse_string(kept), "the clan is in the save")
+
+
 # ---------------------------------------------------------- the first half hour
 
 func _start() -> void:
@@ -320,6 +402,7 @@ func _worlds() -> void:
 	_ok(Hero.world == 2 and Hero.stage == 1 and Hero.gear.is_empty(), "he is in world 2, with nothing")
 	await _wait(2.0)
 	await _shot("world_2")
+	await _clan()
 	# --- he gets through two more
 	for world in [2, 3]:
 		await _to_the_last_boss()
@@ -382,7 +465,7 @@ func _worlds() -> void:
 	_ok(Hero.spirit_level("flame") == 1 and Hero.suns < suns, "an elder is with him")
 	await _shot("elder")
 	# --- the other pages
-	for which: String in ["tree", "skills", "bazaar", "looks", "deeds", "stats", "gear"]:
+	for which: String in ["tree", "skills", "clan", "bazaar", "looks", "deeds", "stats", "gear"]:
 		await _tab(which)
 		await _wait(0.4)
 		_ok(_panels().is_open(which), "%s opens" % which)
