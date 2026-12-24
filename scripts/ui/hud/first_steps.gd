@@ -113,7 +113,7 @@ func _wanted(id: String) -> bool:
 		"escaped":
 			return _escaped and Hero.stage < Hero.best_stage
 		"autopilot":
-			return Hero.has_autopilot() and Hero.auto_skills.is_empty()
+			return Hero.has_autopilot() and Hero.counter_of("seen_automator") <= 0.0
 		"tired":
 			return _tired and Hero.energy < 12.0
 		"cost":
@@ -143,7 +143,7 @@ func _done(id: String) -> bool:
 		"escaped":
 			return Hero.stage >= Hero.best_stage
 		"autopilot":
-			return not Hero.auto_skills.is_empty()
+			return Hero.counter_of("seen_automator") > 0.0
 		"tired":
 			return Hero.energy > 20.0
 		"cost":
@@ -187,8 +187,7 @@ func _words(id: String) -> String:
 		"escaped":
 			return "It got away. Get a little stronger, then try again."
 		"autopilot":
-			return "Hold a skill for a moment, and he uses it by himself." if Platform.touch \
-				else "Right-click a skill, and he uses it by himself."
+			return "He can follow a plan by himself now. Write it in Skills, under Automator."
 	return ""
 
 
@@ -228,7 +227,7 @@ func _spot(id: String) -> Rect2:
 					return hud.skills.spot_of(one)
 			return Rect2()
 		"autopilot":
-			return hud.skills.spot_of(Hero.known_skills()[0])
+			return hud.dock_spot("skills")
 		"boss":
 			return hud.clock_spot()
 		"escaped":

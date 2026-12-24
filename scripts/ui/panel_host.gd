@@ -137,6 +137,21 @@ func show_node(id: String) -> void:
 	(page("tree") as TreePage).go_to(id)
 
 
+## The Automator's plans, or its tree: at a node, or as he left it.
+func show_automator() -> void:
+	open("skills")
+	(page("skills") as SkillsPage).look_at_view(1)
+	page("skills").refresh()
+
+
+func show_auto_tree(id: String = "") -> void:
+	open("tree")
+	if id.is_empty():
+		(page("tree") as TreePage).turn_to(true)
+	else:
+		(page("tree") as TreePage).go_to(id)
+
+
 func page(which: String) -> DockPage:
 	if _pages.has(which):
 		return _pages[which]
@@ -280,7 +295,8 @@ func _refresh_tabs() -> void:
 	var unseen := 0
 	for id: String in Hero.known_skills():
 		unseen += 0 if _seen_skills.has(id) else 1
-	(_tabs["skills"] as Tab).say(str(unseen) if unseen > 0 else "", true)
+	var cogs := Automator.points()
+	(_tabs["skills"] as Tab).say(str(unseen) if unseen > 0 else str(mini(cogs, 99)) if cogs > 0 else "", unseen > 0)
 	(_tabs["worlds"] as Tab).say("!" if Hero.crowns + 1 > _seen_world
 		or WorldsPage.news(1) or WorldsPage.news(2) else "", false)
 	var waiting := Clan.waiting()

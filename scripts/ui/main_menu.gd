@@ -70,6 +70,9 @@ func _ready() -> void:
 	_layout_pages()
 	Account.save_replaced.connect(_on_save_replaced)
 	Account.changed.connect(_on_account_changed)
+	if Account.page_wanted and _account_host != null:
+		_show_account()
+	Account.page_wanted = false
 
 
 ## The fight behind the words. Flat or solid, it goes in right over the
@@ -319,6 +322,7 @@ func _build_settings() -> void:
 
 	_settings = SettingsPanel.new()
 	_settings.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_settings.want_account.connect(_show_account)
 	scroll.add_child(_settings)
 
 	_button(_settings_host, "Back", "back", _show_menu)

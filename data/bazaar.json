@@ -5,6 +5,7 @@
 		{"id": "xp_potion", "name": "Dead Scholar's Ink", "cost": 12, "seconds": 1200, "blurb": "Twice the experience for 20 minutes."},
 		{"id": "hourglass", "name": "Stolen Hour", "cost": 25, "hours": 1, "blurb": "One hour of gold and experience, now."},
 		{"id": "chests", "name": "Grave Robbery", "cost": 15, "count": 10, "blurb": "The next ten things on the road are all cursed chests."},
-		{"id": "forget", "name": "Cup of Oblivion", "cost": 5, "blurb": "Gives back every skill point, to spend again."}
+		{"id": "forget", "name": "Cup of Oblivion", "cost": 5, "blurb": "Gives back every skill point, to spend again."},
+		{"id": "cog", "name": "Brass Cog", "cost": 20, "climb": 10, "blurb": "One more Automator point. Each costs 10 more than the last."}
 	]
 }

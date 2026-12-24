@@ -55,6 +55,7 @@ const WORDS := {
 	"more_dust": ["more Stardust from new bosses", "number"],
 	"offline": ["more while you are away", "percent"],
 	"points": ["more skill points", "number"],
+	"auto_points": ["Automator points", "number"],
 	"embers": ["Embers", "times"],
 	"guardian_cost": ["price of guardians", "percent"],
 	"flurry_power": ["strength of Flurry", "times"],

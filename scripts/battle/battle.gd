@@ -46,7 +46,6 @@ var _since_tap: float = 99.0
 var rush: float = 0.0
 ## Seconds before he says again that he is out of breath.
 var _moan: float = 0.0
-var _auto: float = 0.0
 var _rng := RandomNumberGenerator.new()
 
 
@@ -84,7 +83,7 @@ func step(delta: float) -> void:
 	if _since_tap > 1.1 or Hero.is_boss_stage() and in_reach() != null:
 		rush = maxf(rush - delta * 1.3, 0.0)
 	_tick_skills(delta)
-	_autopilot(delta)
+	Automator.step(self, delta)
 	Hero.energy = minf(Hero.energy + Hero.stat("energy_regen") * delta, Hero.stat("energy_max"))
 	Hero.mana = minf(Hero.mana + Hero.stat("mana_regen") * delta, Hero.stat("mana_max"))
 
@@ -178,6 +177,13 @@ func _tap() -> void:
 			EventBus.skill_refused.emit("", "energy")
 		return
 	Hero.energy -= cost
+	_hit("click", Hero.click_damage())
+
+
+## One the Automator gives in his place. It is no help in a rush, and counts as
+## nobody's.
+func tap_for_him() -> void:
+	Hero.energy -= Hero.stat("tap_cost")
 	_hit("click", Hero.click_damage())
 
 
@@ -573,45 +579,3 @@ func _tick_skills(delta: float) -> void:
 		if _storm <= 0.0:
 			_storm += 1.0 / (Hero.skill_number("storm", "rate") + Hero.stat("storm_rate"))
 			_hit("storm", Hero.click_damage())
-
-
-## Presses what he has been told to, and spends his gold if asked.
-func _autopilot(delta: float) -> void:
-	_auto -= delta
-	if _auto > 0.0 or not Hero.has_autopilot():
-		return
-	_auto = 0.5
-	if Hero.auto_gear:
-		_buy_something()
-	if in_reach() == null:
-		return
-	for one: Dictionary in Content.skills:
-		var id := String(one["id"])
-		if not bool(Hero.auto_skills.get(id, false)) or Hero.active.has(id):
-			continue
-		if id == "breath" and Hero.energy > Hero.stat("energy_max") * 0.5:
-			continue
-		if id == "rewind" and float(Hero.cooldowns.get(Hero.last_skill, 0.0)) < 10.0:
-			continue
-		if id == "storm" and Hero.energy < Hero.stat("energy_max") * 0.6:
-			continue
-		if id == "heavy" and Hero.heavy_hits > 0:
-			continue
-		if why_not(id).is_empty():
-			use_skill(id)
-			return
-
-
-## The new piece if he can have it, else the cheapest level.
-func _buy_something() -> void:
-	if Hero.gold >= Hero.offer_cost():
-		Hero.buy_offer(0)
-		return
-	var cheapest := ""
-	var price := Hero.gold * 0.5
-	for slot_id: String in Hero.gear:
-		if Hero.level_cost(slot_id) < price:
-			price = Hero.level_cost(slot_id)
-			cheapest = slot_id
-	if not cheapest.is_empty():
-		Hero.level_gear(cheapest)

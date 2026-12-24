@@ -9,7 +9,7 @@ extends Control
 ## monster.
 
 ## Held this long the touch is a question and no longer a press, and held this
-## long it is an order to Autopilot.
+## long it opens the Automator.
 const LONG_PRESS := 0.35
 const VERY_LONG := 1.1
 const ENERGY := Color("#ffb43a")
@@ -79,7 +79,7 @@ func asking() -> bool:
 	return known and visible and (_hover and not Platform.is_handheld() or _held >= 0.0 and _over_it)
 
 
-## 0 to 1: how near a finger that stays is to calling Autopilot.
+## 0 to 1: how near a finger that stays is to calling up the Automator.
 func ordering() -> float:
 	if not Hero.has_autopilot() or _held < LONG_PRESS:
 		return 0.0
@@ -115,7 +115,7 @@ func _gui_input(event: InputEvent) -> void:
 		if click.button_index == MOUSE_BUTTON_LEFT:
 			_press(click.pressed)
 		elif click.button_index == MOUSE_BUTTON_RIGHT and click.pressed:
-			_toggle_auto()
+			_to_automator()
 
 
 func _press(down: bool) -> void:
@@ -136,14 +136,13 @@ func _press(down: bool) -> void:
 			bar.use(id)
 
 
-func _toggle_auto() -> void:
+func _to_automator() -> void:
 	if not known or not Hero.has_autopilot():
 		return
-	Hero.auto_skills[id] = not bool(Hero.auto_skills.get(id, false))
-	AudioManager.click()
+	_held = -1.0
 	_pop = 1.0
-	_state = -1
-	EventBus.stats_changed.emit()
+	AudioManager.click()
+	bar.want_automator.emit()
 
 
 func refuse() -> void:
@@ -170,7 +169,7 @@ func _process(delta: float) -> void:
 		if not Hero.has_autopilot():
 			_held = minf(_held, LONG_PRESS)
 		elif before < VERY_LONG and _held >= VERY_LONG and _over_it:
-			_toggle_auto()
+			_to_automator()
 	var moving := _pop > 0.0 or _shake > 0.0 or _ready_flash > 0.0
 	_pop = maxf(_pop - delta * 4.5, 0.0)
 	_shake = maxf(_shake - delta * 3.2, 0.0)
@@ -188,7 +187,7 @@ func _look_now() -> int:
 	var left := float(Hero.cooldowns.get(id, 0.0))
 	var on := _running()
 	return hash([ceili(left * 12.0), roundi(on * 40.0), _can_pay(),
-		bool(Hero.auto_skills.get(id, false)) and Hero.has_autopilot(), _count()])
+		Automator.minds(id), _count()])
 
 
 ## How much of its work is still to come, 0 to 1. A storm has no end but the
@@ -271,7 +270,7 @@ func _draw() -> void:
 		_price_tag(box, not pays)
 	if _ready_flash > 0.0:
 		HudDraw.block(self, box.grow(-2.0), Color(1.0, 1.0, 1.0, _ready_flash * 0.75), 11.0)
-	if bool(Hero.auto_skills.get(id, false)) and Hero.has_autopilot():
+	if Automator.minds(id):
 		_draw_badge(box)
 	if not key.is_empty():
 		_draw_key(box)

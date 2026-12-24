@@ -5,11 +5,11 @@ extends DockPage
 
 const ICONS := {
 	"gold_potion": "gold_potion", "xp_potion": "xp_potion", "hourglass": "btime",
-	"chests": "chest", "forget": "forget",
+	"chests": "chest", "forget": "forget", "cog": "autopilot",
 }
 const COLOURS := {
 	"gold_potion": Color("#ffc23d"), "xp_potion": Color("#8f7bff"), "hourglass": Color("#ff8a3c"),
-	"chests": Color("#d99a5a"), "forget": Color("#4fc9b8"),
+	"chests": Color("#d99a5a"), "forget": Color("#4fc9b8"), "cog": Color("#ada8c1"),
 }
 
 var _purse: Control
@@ -100,14 +100,20 @@ class Good:
 		custom_minimum_size = Vector2(0.0, TALL)
 
 	func can_have() -> bool:
-		if Hero.stardust < int(data["cost"]):
+		if Hero.stardust < Hero.good_cost(data):
 			return false
 		match String(data["id"]):
 			"forget":
 				return not Hero.nodes.is_empty()
 			"hourglass":
 				return Hero.income().x > 0.0
+			"cog":
+				return Hero.has_autopilot() and not _enough()
 		return true
+
+	## Points for everything in the Automator's tree, without this one.
+	func _enough() -> bool:
+		return Automator.points_ever() + Automator.gifts.size() >= Content.automator["nodes"].size()
 
 	## What it would do, or how long it is still at it.
 	func _now() -> String:
@@ -127,10 +133,16 @@ class Good:
 			"forget":
 				if Hero.nodes.is_empty():
 					return "Nothing to forget yet."
+			"cog":
+				if not Hero.has_autopilot():
+					return "He has to learn the Automator first."
+				if _enough():
+					return "He has all he needs."
+				return "%d to spend now" % Automator.points() if Automator.points() > 0 else ""
 		return ""
 
 	func refresh() -> void:
-		tell([_now(), can_have(), mini(Hero.stardust, int(data["cost"]))])
+		tell([_now(), can_have(), mini(Hero.stardust, Hero.good_cost(data))])
 
 	func _draw() -> void:
 		var id := String(data["id"])
@@ -149,5 +161,5 @@ class Good:
 			15, UiTheme.TEXT_DIM)
 		PageArt.line(self, more, Rect2(80.0, 57.0 + down, across, 20.0), 14,
 			UiTheme.GOOD if working else accent.lightened(0.3))
-		PricePill.paint(self, Rect2(size.x - 102.0, 27.0 + down, 90.0, 32.0), str(int(data["cost"])), "stardust",
-			PricePill.share_of(Hero.stardust, float(data["cost"])) if ready or Hero.stardust < int(data["cost"]) else 0.0)
+		PricePill.paint(self, Rect2(size.x - 102.0, 27.0 + down, 90.0, 32.0), str(Hero.good_cost(data)), "stardust",
+			PricePill.share_of(Hero.stardust, float(Hero.good_cost(data))) if ready or Hero.stardust < Hero.good_cost(data) else 0.0)

@@ -20,13 +20,14 @@ tablets (either way).
 - **Android tablet:** download the `.apk` on it and tap it. See
   [docs/ANDROID.md](docs/ANDROID.md).
 
-**The same game on all of them:** make an account on the title screen, log in with
-it on the others, and the five saves follow. It is not needed to play. What is
+**The same game on all of them:** make an account on the title screen, or from
+Settings or the pause menu, log in with it on the others, and the five saves follow. It is not needed to play. What is
 kept, and where: [docs/PRIVACY.md](docs/PRIVACY.md).
 
 Tap to hit (it takes energy), buy gear with gold, spend skill points in a tree
-of 774 stars, and beat the boss of stage 100 to finish a world. Then ascend, and
-let the guardians help with the next time round. Hold a finger on a skill, or
+of 792 stars, and beat the boss of stage 100 to finish a world. Then ascend, and
+let the guardians help with the next time round. The **Automator**, a node of the
+tree, plays by a plan you write: when, and what, line by line. Hold a finger on a skill, or
 the mouse over it, to see what it costs. On a phone, tap the open tab at the bottom
 to fold the menu away.
 

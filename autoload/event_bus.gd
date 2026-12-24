@@ -44,6 +44,12 @@ signal node_bought(id: String)
 ## Any number that depends on gear, the tree or a running skill has changed.
 signal stats_changed
 
+# --- The Automator ---
+## He has carried out this line of his plan.
+signal automator_did(line: int)
+## Another plan, or the same with something else in it, or switched on or off.
+signal automator_changed
+
 # --- Skills ---
 signal skill_unlocked(id: String)
 signal skill_used(id: String)

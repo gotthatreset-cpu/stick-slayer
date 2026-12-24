@@ -28,6 +28,7 @@ const NARROW_CONTROL_WIDTH := 250.0
 
 const KEY_NAMES := {
 	"attack": "Hit harder", "pause": "Pause", "auto_advance": "Go on by himself, or stay",
+	"automator": "Automator on or off",
 	"open_gear": "Gear", "open_tree": "The tree", "open_skills": "Skills",
 	"open_worlds": "Worlds", "open_bazaar": "The bazaar",
 }
@@ -39,15 +40,20 @@ var _binding_buttons: Dictionary = {}  # action -> Button
 var _conflict_label: Label
 
 signal closed
+## To the account page, wherever that is from here.
+signal want_account
 
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 4)
 	_build()
 	Settings.bindings_changed.connect(_refresh_bindings)
+	Account.changed.connect(_on_account_changed)
 
 
 func _exit_tree() -> void:
+	if Account.changed.is_connected(_on_account_changed):
+		Account.changed.disconnect(_on_account_changed)
 	if Settings.bindings_changed.is_connected(_refresh_bindings):
 		Settings.bindings_changed.disconnect(_refresh_bindings)
 
@@ -110,6 +116,9 @@ func _build() -> void:
 		child.queue_free()
 	_binding_buttons.clear()
 
+	if Account.available():
+		_heading("Account", "away")
+		_build_account_row()
 	_heading("Display", "screen")
 	# A phone has one window, one size and no keyboard, so it is not offered
 	# settings for them.
@@ -157,6 +166,33 @@ func _build() -> void:
 		_build()
 	)
 	add_child(reset_all)
+
+
+## Where most people look for it first.
+func _build_account_row() -> void:
+	var words := UiTheme.small(Account.words() if Account.is_in()
+		else "Log in, and your saves follow you to every device.")
+	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	add_child(words)
+	var go := Button.new()
+	go.text = "Account" if Account.is_in() else "Log in or make an account"
+	go.focus_mode = Control.FOCUS_NONE
+	go.custom_minimum_size = Vector2(0.0, ROW_HEIGHT + 6.0)
+	go.pressed.connect(func() -> void:
+		AudioManager.click()
+		want_account.emit())
+	add_child(go)
+	_account_words = words
+	_account_button = go
+
+
+var _account_words: Label
+var _account_button: Button
+func _on_account_changed() -> void:
+	if is_instance_valid(_account_button):
+		_account_words.text = Account.words() if Account.is_in() \
+			else "Log in, and your saves follow you to every device."
+		_account_button.text = "Account" if Account.is_in() else "Log in or make an account"
 
 
 func _build_window_rows() -> void:

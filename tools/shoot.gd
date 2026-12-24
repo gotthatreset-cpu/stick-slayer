@@ -87,7 +87,7 @@ func _ready() -> void:
 					var told: Array = []
 					for word: String in said.slice(1):
 						told.append(int(word) if word.is_valid_int() else word)
-					on = on.callv(said[0], told) as Object
+					on = (on.callv(said[0], told) if on.has_method(said[0]) else on.get(said[0])) as Object
 		await get_tree().create_timer(0.6).timeout
 	if o.has("scroll"):
 		for one: Node in get_tree().root.find_children("*", "ScrollContainer", true, false):

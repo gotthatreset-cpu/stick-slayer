@@ -58,7 +58,7 @@ B = {
  "heavy": ("Heavy Hands", sk("heavy"), "New skill: six hits, three times as hard"),
  "storm": ("Blade Storm", sk("storm"), "New skill: taps by itself until his energy is gone"),
  "fortune": ("Fortune", sk("fortune"), "New skill: three times the gold for a while"),
- "autopilot": ("Autopilot", sk("autopilot"), "He can use skills and buy gear by himself"),
+ "autopilot": ("Automator", sk("autopilot") + ad(auto_points=6), "He follows a list of orders by himself, from a tree of its own"),
  "breath": ("Second Breath", sk("breath"), "New skill: turns mana into energy"),
  "rewind": ("Rewind", sk("rewind"), "New skill: the last skill is ready again"),
  "quickstep": ("Quickstep", sk("quickstep"), "New skill: runs and swings twice as fast"),
@@ -397,6 +397,39 @@ for arm, (aid, aname, colour, _) in enumerate(ARMS):
         off = lambda m: (math.degrees(math.atan2(m["y"], m["x"])) - angle + 180) % 360 - 180
         path([(m, top) for m in own if off(m) * side > 0], aid, colour, smalls.split(), 2, f"{aid}_l{'ab'[k]}_", 13)
     groups.append({"name": name, "x": top["x"], "y": top["y"], "colour": colour, "legend": True})
+
+# --------------------------------------------------------- the Automator's points
+# Three small nodes to an arm, each a dead end off whatever is nearest to it:
+# one before the first belt, one before the second and one before the third.
+COG = 2
+for arm, (aid, aname, colour, _) in enumerate(ARMS):
+    for belt, out in enumerate((15.2, 24.2, 33.8)):
+        names = {n["id"]: n for n in nodes}
+        lines = [(xy(n), xy(names[o])) for n in nodes for o in n["links"] if n["id"] < o]
+        spots = sorted(((abs(a) / 30 + abs(r) / 2.4, 60 * arm - 60 + a, out + r)
+                        for a in range(-27, 28, 1) for r in (0, .4, -.4, .8, -.8, 1.2, -1.2, 1.6, -1.6, 2, -2)))
+        done = False
+        for _, angle, far in spots:
+            at = place(angle, far, 0, 0)
+            near = sorted((math.dist(at, xy(n)), n["id"]) for n in nodes)
+            if near[0][0] < 1.6 or any(far_from(at, p, q) < 1.1 for p, q in lines):
+                continue
+            for d, id_ in near[:8]:
+                to = names[id_]
+                if d > 2.6 or to["arm"] != aid or to["big"] \
+                        or any(far_from(xy(n), at, xy(to)) < .9 for n in nodes if n is not to) \
+                        or any(cross(at, xy(to), p, q) for p, q in lines if xy(to) not in (p, q)):
+                    continue
+                n = {"id": f"{aid}_au{belt + 1}", "arm": aid, "ring": 7 + belt * 2, "x": at[0], "y": at[1],
+                     "colour": colour, "links": [], "name": "Brass Cog", "icon": "autopilot", "big": False,
+                     "blurb": f"{COG} Automator points", "effects": ad(auto_points=COG)}
+                nodes.append(n)
+                link(to, n)
+                done = True
+                break
+            if done:
+                break
+        assert done, ("no room for a cog", aid, belt)
 
 # ------------------------------------------------------------ is it any good
 names = {n["id"]: n for n in nodes}

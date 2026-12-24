@@ -5,7 +5,11 @@ extends DockPage
 
 const STRIP := 78.0
 
+var book := TreeBook.new()
 var _canvas: TreeCanvas
+## Where he was looking in the other one, and from how near.
+var _left: Array = [Vector2.ZERO, 0.42]
+var _turn: DockButton
 var _points: Control
 var _strip: Control
 var _learn: Button
@@ -33,6 +37,13 @@ func build() -> void:
 		tool.pushed.connect(_on_tool.bind(which).unbind(1))
 		add_child(tool)
 		_tools.append(tool)
+	_turn = DockButton.new()
+	_turn.mouse_filter = Control.MOUSE_FILTER_STOP
+	_turn.draw.connect(_draw_turn)
+	_turn.pushed.connect(func(_again: bool) -> void:
+		AudioManager.click()
+		turn_to(not book.auto))
+	add_child(_turn)
 	_map = Control.new()
 	_map.mouse_filter = Control.MOUSE_FILTER_STOP
 	_map.draw.connect(_draw_map)
@@ -76,6 +87,8 @@ func _lay() -> void:
 	var across := 132.0 if roomy() else 84.0
 	_map.size = Vector2(across, across)
 	_map.position = Vector2(0.0, 42.0)
+	_turn.size = Vector2(maxf(across, 116.0), 44.0)
+	_turn.position = Vector2(0.0, 42.0 + across + 8.0)
 	_strip.size = Vector2(size.x, STRIP)
 	_strip.position = Vector2(0.0, size.y - STRIP)
 	_learn.size = Vector2(112.0, 50.0)
@@ -91,10 +104,29 @@ func shown() -> void:
 			else TreeCanvas.spot(String(Hero.nodes.keys().back())))
 
 
+## To the Automator's tree, or back to the great one.
+func turn_to(auto: bool) -> void:
+	if auto == book.auto:
+		return
+	_choose("")
+	var here := [_canvas.looks_at(), _canvas.zoom]
+	book = TreeBook.of(auto)
+	_canvas.open_book(book, _left[0], _left[1])
+	_left = here
+	_seen_nodes = -1
+	refresh()
+	_turn.queue_redraw()
+
+
 func refresh() -> void:
-	var points := Hero.skill_points()
-	if Hero.nodes.size() != _seen_nodes:
-		_seen_nodes = Hero.nodes.size()
+	if book.auto and not Hero.has_autopilot():
+		turn_to(false)  # He has forgotten it.
+		return
+	_turn.visible = Hero.has_autopilot()
+	_turn.tell([book.auto, TreeBook.of(not book.auto).points()])
+	var points := book.points()
+	if book.mine().size() != _seen_nodes:
+		_seen_nodes = book.mine().size()
 		_map.queue_redraw()
 		_canvas.redraw()
 		if not _canvas.chosen.is_empty():
@@ -107,6 +139,8 @@ func refresh() -> void:
 
 
 func go_to(id: String) -> void:
+	_seen_once = true
+	turn_to(id.begins_with("au_"))
 	_choose(id)
 	_canvas.fly_to(TreeCanvas.spot(id) + Vector2(0.0, STRIP * 0.5 / _canvas.zoom), 0.8)
 
@@ -114,7 +148,7 @@ func go_to(id: String) -> void:
 # ------------------------------------------------------------------ choosing
 
 func _on_picked(id: String) -> void:
-	if not id.is_empty() and id == _canvas.chosen and Hero.can_buy_node(id):
+	if not id.is_empty() and id == _canvas.chosen and book.can_buy(id):
 		_on_learn()
 		return
 	if not id.is_empty():
@@ -138,10 +172,10 @@ func _choose(id: String) -> void:
 
 ## What he would have to learn to get to `id`, in order, `id` itself last and
 ## the one it starts from (already his) first if there is one.
-static func way_to(id: String) -> Array[String]:
+func way_to(id: String) -> Array[String]:
 	var way: Array[String] = []
 	var data := Content.tree_node(id)
-	if data.is_empty() or Hero.has_node_bought(id) or String(data.get("needs", "")) == "all":
+	if data.is_empty() or book.has(id) or String(data.get("needs", "")) == "all":
 		return [id]
 	var from := _ways()
 	if not from.has(id):
@@ -154,23 +188,23 @@ static func way_to(id: String) -> Array[String]:
 	return way
 
 
-static var _from: Dictionary = {}
-static var _from_key: int = 0
+var _from: Dictionary = {}
+var _from_key: int = 0
 
 
 ## For every node the one before it on the shortest way there from what he
 ## knows, and how many that way has. Worked out once for each thing he learns.
-static func _ways() -> Dictionary:
-	var key := Hero.nodes.hash()
+func _ways() -> Dictionary:
+	var key := book.mine().hash() + int(book.auto)
 	if key == _from_key and not _from.is_empty():
 		return _from
 	_from_key = key
 	_from = {}
 	var queue: Array[String] = []
-	for id: String in Hero.nodes:
+	for id: String in book.mine():
 		_from[id] = ["", 0]
 		queue.append(id)
-	for node: Dictionary in Content.tree:
+	for node: Dictionary in book.nodes():
 		if node.get("start", false) and not _from.has(node["id"]):
 			_from[node["id"]] = ["", 1]
 			queue.append(String(node["id"]))
@@ -189,7 +223,7 @@ static func _ways() -> Dictionary:
 func _missing() -> Array[String]:
 	var lacking: Array[String] = []
 	for id: String in _canvas.way:
-		if not Hero.has_node_bought(id) or bool(Content.tree_node(id).get("repeats", false)):
+		if not book.has(id) or bool(Content.tree_node(id).get("repeats", false)):
 			lacking.append(id)
 	return lacking
 
@@ -198,7 +232,7 @@ func _on_learn() -> void:
 	var id := _canvas.chosen
 	var learnt := 0
 	for step: String in _missing():
-		if not Hero.buy_node(step):
+		if not book.buy(step):
 			break
 		learnt += 1
 	if learnt == 0:
@@ -242,13 +276,13 @@ func _on_tool(which: String) -> void:
 func _next_big() -> String:
 	var all: Array[Array] = []
 	var ways := _ways()
-	for data: Dictionary in Content.tree:
+	for data: Dictionary in book.nodes():
 		var id := String(data["id"])
-		if not data["big"] or Hero.has_node_bought(id) or data.get("repeats", false):
+		if not data["big"] or book.has(id) or data.get("repeats", false):
 			continue
 		all.append([int(ways[id][1]), id])
 	if all.is_empty():
-		return "mastery"
+		return "" if book.auto else "mastery"
 	all.sort()
 	for i in all.size():
 		if all[i][1] == _canvas.chosen:
@@ -262,10 +296,10 @@ func _draw_map() -> void:
 	_map.draw_style_box(PageArt.flat(Color("#171112", 0.88), 14.0, UiTheme.BORDER, 2),
 		Rect2(Vector2.ZERO, _map.size))
 	var middle := _map.size * 0.5
-	var step := (across - 10.0) * 0.5 / Content.tree_reach
-	for data: Dictionary in Content.tree:
-		var mine := Hero.has_node_bought(String(data["id"]))
-		var r := (1.5 if data["big"] else 0.9) * across / 100.0 * (1.35 if mine else 1.0)
+	var step := (across - 10.0) * 0.5 / book.reach()
+	for data: Dictionary in book.nodes():
+		var mine := book.has(String(data["id"]))
+		var r := (1.5 if data["big"] else 0.9) * (2.4 if book.auto else 1.0) * across / 100.0 * (1.35 if mine else 1.0)
 		var colour := Color(String(data["colour"]))
 		_map.draw_rect(Rect2(middle + Vector2(float(data["x"]), float(data["y"])) * step - Vector2(r, r),
 			Vector2(r, r) * 2.0), colour.lightened(0.45) if mine else Color(colour.darkened(0.15), 0.62))
@@ -285,7 +319,7 @@ func _on_map(event: InputEvent) -> void:
 			or drag != null and drag.button_mask & MOUSE_BUTTON_MASK_LEFT):
 		return
 	_map.accept_event()
-	var step := (_map.size.x - 10.0) * 0.5 / Content.tree_reach
+	var step := (_map.size.x - 10.0) * 0.5 / book.reach()
 	_canvas.look_from((event.position - _map.size * 0.5) / step * TreeCanvas.STEP, 0.42 if press != null else -1.0)
 
 
@@ -307,11 +341,25 @@ func _draw_tool(tool: DockButton, which: String) -> void:
 				tool.draw_rect(Rect2(middle - Vector2(2.5, 9.0), Vector2(5.0, 18.0)), white)
 
 
+## The way over to the other tree, and how many points wait there.
+func _draw_turn() -> void:
+	_turn.face(UiTheme.BUTTON, UiTheme.BUTTON.lightened(0.28), UiTheme.BUTTON.darkened(0.5), 12.0, 4.0)
+	var down := 4.0 * _turn.sunk()
+	TreeIcons.paint(_turn, "tab_tree" if book.auto else "autopilot", Rect2(5.0, 5.0 + down, 30.0, 30.0))
+	PageArt.line(_turn, "Skill tree" if book.auto else "Automator", Rect2(37.0, down, _turn.size.x - 42.0, 40.0), 15,
+		Color.WHITE)
+	var waiting := TreeBook.of(not book.auto).points()
+	if waiting > 0:
+		var at := Vector2(_turn.size.x - 6.0, 4.0)
+		_turn.draw_circle(at, 11.0, UiTheme.BACKDROP, true, -1.0, true)
+		_turn.draw_circle(at, 9.5, UiTheme.ACCENT, true, -1.0, true)
+		PageArt.line(_turn, str(mini(waiting, 99)), Rect2(at - Vector2(9.0, 9.0), Vector2(18.0, 18.0)), 13,
+			UiTheme.INK, HORIZONTAL_ALIGNMENT_CENTER)
+
+
 func _draw_points() -> void:
-	var points := Hero.skill_points()
-	var words := "Next point at level %d" % (Hero.level + 1)
-	if points > 0:
-		words = "%d point%s to spend" % [points, "" if points == 1 else "s"]
+	var points := book.points()
+	var words := book.points_words()
 	var wide := PageArt.width(words, 16) + 28.0
 	_points.draw_style_box(PageArt.flat(UiTheme.ACCENT if points > 0 else Color(UiTheme.BACKDROP, 0.85), 17.0),
 		Rect2(0.0, 0.0, wide, 34.0))
@@ -327,12 +375,12 @@ func _dress() -> void:
 		return
 	var again := bool(Content.tree_node(id).get("repeats", false))
 	var lacking := _missing().size()
-	_learn.visible = again or not Hero.has_node_bought(id)
+	_learn.visible = again or not book.has(id)
 	_learn.text = "Learn"
 	if lacking > 1:
 		_learn.text = "Learn %d" % lacking
-	_learn.disabled = not (Hero.can_buy_node(id) or (
-		not again and lacking <= Hero.skill_points() and lacking > 0))
+	_learn.disabled = not (book.can_buy(id) or (
+		not again and lacking <= book.points() and lacking > 0))
 	_strip.queue_redraw()
 
 
@@ -342,25 +390,23 @@ func _draw_strip() -> void:
 		return
 	var data := Content.tree_node(id)
 	var colour := Color(String(data["colour"]))
-	var mine := Hero.has_node_bought(id)
+	var mine := book.has(id)
 	_strip.draw_style_box(PageArt.flat(Color("#171112"), 18.0), Rect2(Vector2.ZERO, _strip.size).grow(3.0))
 	_strip.draw_style_box(PageArt.block(UiTheme.PANEL_RAISED, colour, UiTheme.BACKDROP, 16.0, 4.0),
 		Rect2(Vector2.ZERO, _strip.size))
 	PageArt.plate(_strip, TreeCanvas.picture(data), Rect2(10.0, 9.0, 56.0, 56.0), colour)
 	var across := size.x - 76.0 - (130.0 if _learn.visible else 96.0)
 	var title := String(data["name"])
-	if int(Hero.nodes.get(id, 0)) > 1:
-		title += "  x%d" % int(Hero.nodes[id])
+	if int(book.mine().get(id, 0)) > 1:
+		title += "  x%d" % int(book.mine()[id])
 	PageArt.line(_strip, title, Rect2(76.0, 6.0, across, 24.0), 18, UiTheme.TEXT)
 	var lines := [String(data["blurb"])]
 	var lacking := _missing().size()
-	if String(data.get("needs", "")) == "all" and not Hero.tree_done():
+	if String(data.get("needs", "")) == "all" and not book.done():
 		lines = ["+6% damage, as often as you like.",
-			"Opens when the rest is learnt: %d to go." % _left()]
-	elif not mine and lacking > 1:
-		lines.append("%d points to get here." % lacking)
-	elif not mine and Hero.skill_points() == 0:
-		lines.append("The next point comes at level %d." % (Hero.level + 1))
+			"Opens when the rest is learnt: %d to go." % _to_go()]
+	elif not mine and book.points() == 0:
+		lines.append(book.next_point())
 	if lines.size() == 1:
 		PageArt.lines(_strip, lines[0], Rect2(76.0, 30.0, across, 40.0), 15, UiTheme.TEXT_DIM)
 	else:
@@ -372,9 +418,9 @@ func _draw_strip() -> void:
 		PageArt.tag(_strip, "Learnt", Vector2(size.x - 12.0, 26.0), 15, UiTheme.GOOD, UiTheme.INK, true)
 
 
-func _left() -> int:
+func _to_go() -> int:
 	var count := 0
-	for data: Dictionary in Content.tree:
-		if not data.get("repeats", false) and not Hero.has_node_bought(String(data["id"])):
+	for data: Dictionary in book.nodes():
+		if not data.get("repeats", false) and not book.has(String(data["id"])):
 			count += 1
 	return count

@@ -10,6 +10,7 @@ const PATHS := {
 	"bazaar": "res://data/bazaar.json",
 	"balance": "res://data/balance.json",
 	"spirits": "res://data/spirits.json",
+	"automator": "res://data/automator.json",
 }
 
 var monsters: Dictionary = {}
@@ -23,6 +24,9 @@ var tree: Array[Dictionary] = []
 ## The constellations: name, colour, middle. And how far out it goes.
 var tree_groups: Array[Dictionary] = []
 var tree_reach: float = 7.0
+## What he can do by himself: "omens", "orders", and the "nodes" they are bought
+## as. The ids of those begin with "au_", and tree_node() knows them too.
+var automator: Dictionary = {}
 var bazaar: Array[Dictionary] = []
 ## Who takes Embers, and who takes Suns. See data/spirits.json.
 var guardians: Array[Dictionary] = []
@@ -33,6 +37,7 @@ var balance: Dictionary = {}
 var _skill: Dictionary = {}
 var _node: Dictionary = {}
 var _slot: Dictionary = {}
+var _line: Dictionary = {}
 var _spirit: Dictionary = {}
 var _errors: Array[String] = []
 
@@ -55,6 +60,12 @@ func _ready() -> void:
 	tree_reach = float(sky.get("reach", 7.0))
 	for one: Dictionary in tree:
 		_node[String(one["id"])] = one
+	automator = _read("automator")
+	for one: Dictionary in automator["nodes"]:
+		_node[String(one["id"])] = one
+	for what: String in ["omens", "orders"]:
+		for one: Dictionary in automator[what]:
+			_line[what.trim_suffix("s") + " " + String(one["id"])] = one
 	bazaar.assign(_read("bazaar").get("goods", []))
 	balance = _read("balance")
 	found = _read("spirits")
@@ -91,6 +102,11 @@ func skill(id: String) -> Dictionary:
 
 func tree_node(id: String) -> Dictionary:
 	return _node.get(id, {})
+
+
+## An "omen" or an "order" of the Automator's.
+func line_part(what: String, id: String) -> Dictionary:
+	return _line.get(what + " " + id, {})
 
 
 ## A guardian or an elder.

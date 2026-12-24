@@ -4,7 +4,9 @@ One account, the same five saves on every device. `autoload/account.gd` does it,
 over plain HTTPS to Google Firebase: Authentication for the e-mail address and
 password, Firestore for the saves. Nothing to install, and no server of our own.
 
-Until `data/online.json` names a project, there is no "Log in" on the title.
+Until `data/online.json` names a project, there is no "Log in" anywhere. With one,
+it is on the title, in Settings and in the pause menu; all lead to the page on the
+title, as another device's save must not take the place of one that is being played.
 
 ## Setting it up, once
 

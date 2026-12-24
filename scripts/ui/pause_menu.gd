@@ -190,21 +190,38 @@ func _build_menu_page(layout: VBoxContainer) -> void:
 	)
 
 	_button(_menu_page, "Resume", "play", close, true)
-	_button(_menu_page, "Settings", "settings", _show_settings)
-	_button(_menu_page, "Saves", "saves", _show_slots)
-	_button(_menu_page, "Main menu", "home", func() -> void:
-		SaveManager.save_game()
-		get_tree().paused = false
-		Hero.ui_blocking = false
-		Account.on_leaving_the_fight()
-		get_tree().change_scene_to_file(MENU_SCENE)
-	)
+	var pair := HBoxContainer.new()
+	pair.add_theme_constant_override("separation", 10)
+	_menu_page.add_child(pair)
+	_button(pair, "Settings", "settings", _show_settings)
+	_button(pair, "Saves", "saves", _show_slots)
+	if Account.available():
+		var account := _button(_menu_page, "Log in", "lock", _to_account)
+		_menu_page.visibility_changed.connect(func() -> void:
+			account.text = "Account" if Account.is_in() else "Log in"
+			account.icon = UiIcons.of("away" if Account.is_in() else "lock"))
+	_button(_menu_page, "Main menu", "home", _to_title)
 	# Phones have no desktop, and apps there are not meant to close themselves.
 	if not Platform.is_handheld():
 		_button(_menu_page, "Save and quit", "leave", func() -> void:
 			SaveManager.save_game()
 			Account.leave()
 		)
+
+
+func _to_title() -> void:
+	SaveManager.save_game()
+	get_tree().paused = false
+	Hero.ui_blocking = false
+	Account.on_leaving_the_fight()
+	get_tree().change_scene_to_file(MENU_SCENE)
+
+
+## The account page is on the title: another device's save may take the place of
+## this one there, and that must not happen under a fight.
+func _to_account() -> void:
+	Account.page_wanted = true
+	_to_title()
 
 
 func _build_settings_page(layout: VBoxContainer) -> void:
@@ -221,6 +238,7 @@ func _build_settings_page(layout: VBoxContainer) -> void:
 
 	_settings = SettingsPanel.new()
 	_settings.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_settings.want_account.connect(_to_account)
 	scroll.add_child(_settings)
 
 	_button(_settings_page, "Back", "back", _show_menu)
@@ -265,9 +283,10 @@ func _on_slot_chosen(index: int) -> void:
 
 func _button(
 	parent: Node, text: String, icon: String, action: Callable, main: bool = false
-) -> void:
+) -> Button:
 	var button := Button.new()
 	button.text = text
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if main:
 		UiTheme.primary(button)
 	UiTheme.give_icon(button, UiIcons.of(icon), 30 if main else 26)
@@ -282,3 +301,4 @@ func _button(
 	)
 	button.mouse_entered.connect(AudioManager.hover)
 	parent.add_child(button)
+	return button

@@ -26,9 +26,6 @@ var nodes: Dictionary = {}
 var crowns: int = 0  ## Worlds finished, each once.
 var counters: Dictionary = {}
 var play_time: float = 0.0
-## Skill id -> whether Autopilot presses it.
-var auto_skills: Dictionary = {}
-var auto_gear: bool = false
 var auto_advance: bool = true
 
 # --- kept until he ascends, or transcends ---
@@ -90,7 +87,7 @@ const BASE := {
 	"rush_speed": 0.0, "rush_gain": 1.0, "double_hit": 0.0, "first_blow": 1.0,
 	"finish": 0.0, "kills_less": 0.0, "boss_hp": 1.0, "boss_gold": 1.0,
 	"elite_chance": 0.0, "more_dust": 0.0, "offline": 0.0,
-	"points": 0.0, "embers": 1.0, "guardian_cost": 1.0,
+	"points": 0.0, "auto_points": 0.0, "embers": 1.0, "guardian_cost": 1.0,
 	"treasure_chance": 0.02, "treasure_gold": 1.0, "elite_gold": 1.0,
 	"gear_cost": 1.0, "cooldown": 1.0,
 	"flurry_hits": 0.0, "flurry_power": 1.0, "storm_power": 1.0, "heavy_hits": 0.0, "heavy_power": 0.0,
@@ -525,6 +522,7 @@ func known_skills() -> Array[String]:
 	return mine
 
 
+## Whether he has learnt to follow a plan: see Automator.
 func has_autopilot() -> bool:
 	return knows("autopilot")
 
@@ -540,11 +538,16 @@ func skill_cost(id: String, fuel: String) -> float:
 
 # ------------------------------------------------------------------- bazaar
 
+## Some get dearer with every one he has had.
+func good_cost(good: Dictionary) -> int:
+	return int(good["cost"]) + int(good.get("climb", 0)) * (Automator.bought if good["id"] == "cog" else 0)
+
+
 func buy_good(id: String) -> bool:
 	for good: Dictionary in Content.bazaar:
 		if good["id"] != id:
 			continue
-		if not spend_stardust(int(good["cost"])):
+		if not spend_stardust(good_cost(good)):
 			return false
 		match id:
 			"gold_potion", "xp_potion":
@@ -557,6 +560,8 @@ func buy_good(id: String) -> bool:
 				chest_party += int(good["count"])
 			"forget":
 				forget_tree()
+			"cog":
+				Automator.bought += 1
 		EventBus.bazaar_bought.emit(id)
 		EventBus.stats_changed.emit()
 		return true
@@ -762,8 +767,7 @@ func reset_all() -> void:
 	crowns = 0
 	counters.clear()
 	play_time = 0.0
-	auto_skills.clear()
-	auto_gear = false
+	Automator.reset_all()
 	auto_advance = true
 	potions.clear()
 	chest_party = 0
@@ -782,7 +786,7 @@ func to_dict() -> Dictionary:
 	return {
 		"level": level, "xp": xp, "head_start": head_start, "stardust": stardust, "nodes": nodes,
 		"crowns": crowns, "counters": counters, "play_time": play_time,
-		"auto_skills": auto_skills, "auto_gear": auto_gear,
+		"automator": Automator.to_dict(),
 		"auto_advance": auto_advance, "world": world, "stage": stage,
 		"best_stage": best_stage, "kills": kills, "gold": gold, "gear": gear,
 		"gear_count": gear_count, "offers": offers, "cooldowns": cooldowns,
@@ -801,7 +805,7 @@ func from_dict(data: Dictionary) -> void:
 	stardust = maxi(0, int(data.get("stardust", 0)))
 	nodes.clear()
 	for id: String in _dict(data, "nodes"):
-		if not Content.tree_node(id).is_empty():
+		if not Content.tree_node(id).is_empty() and not id.begins_with("au_"):
 			nodes[id] = int(data["nodes"][id])
 	crowns = maxi(0, int(data.get("crowns", 0)))
 	embers = maxf(0.0, float(data.get("embers", 0.0)))
@@ -817,8 +821,6 @@ func from_dict(data: Dictionary) -> void:
 			elders[id] = maxi(int(data["elders"][id]), 0)
 	counters = _dict(data, "counters").duplicate()
 	play_time = maxf(0.0, float(data.get("play_time", 0.0)))
-	auto_skills = _dict(data, "auto_skills").duplicate()
-	auto_gear = bool(data.get("auto_gear", false))
 	auto_advance = bool(data.get("auto_advance", true))
 	world = clampi(int(data.get("world", 1)), 1, crowns + 1)
 	best_stage = clampi(int(data.get("best_stage", 1)), 1, STAGES)
@@ -846,6 +848,7 @@ func from_dict(data: Dictionary) -> void:
 	var rate: Array = data.get("income", [0.0, 0.0])
 	_remembered = Vector2(float(rate[0]), float(rate[1]))
 	recompute()
+	Automator.from_dict(data)
 	energy = clampf(float(data.get("energy", 100.0)), 0.0, stat("energy_max"))
 	mana = clampf(float(data.get("mana", 100.0)), 0.0, stat("mana_max"))
 	restock(offers.size() != 3)

@@ -277,19 +277,120 @@ func _check_skills() -> void:
 
 
 func _check_autopilot() -> void:
-	print("\n-- autopilot --")
+	print("\n-- the automator --")
 	_fresh()
-	Hero.auto_gear = true
 	_run(10.0)
-	_ok(Hero.gear.is_empty(), "nothing by itself before it is learnt")
-	for node: Dictionary in Content.tree:
-		for effect: Dictionary in node["effects"]:
-			if effect["stat"] == "autopilot":
-				Hero.nodes[node["id"]] = 1
+	_ok(Hero.gear.is_empty() and Hero.counter_of("skills") <= 0 and Automator.points() == 0, "nothing by itself before it is learnt")
+	Hero.nodes[StatWords.teacher("autopilot")] = 1
 	Hero.recompute()
-	Hero.auto_skills["flurry"] = true
-	_run(30.0)
-	_ok(not Hero.gear.is_empty() and Hero.counter_of("skills") > 0, "then it buys and uses skills")
+	_ok(Automator.points() == 6, "learning it brings six points")
+	_ok(not Automator.add_line("always", "flurry"), "no order he has not got")
+	_ok(not Automator.buy("au_hands_1") and Automator.buy("au_hands_0") and Automator.buy("au_hands_1"), "its tree is walked from the middle")
+	_ok(Automator.buy("au_road_0") and Automator.points() == 3 and Hero.skill_points() < 1, "with its own points")
+	var energy := Hero.energy
+	_run(20.0)
+	_ok(Hero.counter_of("clicks") <= 0.0 and Hero.energy < energy and Hero.energy >= 19.0, "the first plan taps, and leaves some energy (%d)" % Hero.energy)
+	Automator.move_line(0, 1)
+	_ok(Automator.add_line("always", "buy_new") and Automator.add_line("every_10", "flurry"), "lines are added")
+	_run(5.0)
+	_ok(Hero.gear.size() > 0, "while one rests, those beneath it have their turn")
+	Hero.gear.clear()
+	Hero.gear_count = 0
+	Hero.counters.erase("skills")
+	Hero.gold = 0.0
+	Hero.energy = 0.0
+	Automator.move_line(1, -1)
+	Automator.move_line(2, -1)
+	_ok(Automator.lines().map(func(l: Dictionary) -> String: return l["order"]) == ["buy_new", "flurry", "tap"], "and moved")
+	Hero.mana = 100.0
+	_run(0.5)
+	_ok(Hero.gear.size() == 1, "what stands first goes first")
+	_run(9.0)
+	_ok(Hero.counter_of("skills") == 1.0, "every 10 seconds is every 10 seconds (%d)" % Hero.counter_of("skills"))
+	_run(60.0)
+	_ok(absf(Hero.counter_of("skills") - 7.0) <= 1.0, "and goes on (%d)" % Hero.counter_of("skills"))
+	Automator.add_line("every_10", "heavy")
+	_ok(Automator.lines().size() == 4 and not Automator.add_line("always", "tap"), "four lines to begin with")
+	Automator.choose_plan(1)
+	_ok(Automator.active == 0, "and one plan")
+	Automator.switch(false)
+	var skills := Hero.counter_of("skills")
+	_run(25.0)
+	_ok(Hero.counter_of("skills") == skills and not Automator.minds("flurry"), "switched off, he does nothing")
+	Automator.switch(true)
+	Automator.drop_line(3)
+	_ok(Automator.lines().size() == 3, "a line can go")
+	# Everything there is, at least once.
+	_check_automator_tree()
+	Hero.level = 2000
+	for node: Dictionary in Content.tree:
+		Hero.nodes[node["id"]] = 1
+	Hero.recompute()
+	_ok(int(Hero.stat("auto_points")) == 42, "the great tree has 42 points for it (%d)" % int(Hero.stat("auto_points")))
+	var odd: Array[String] = []
+	for omen: Dictionary in Content.automator["omens"]:
+		for order: Dictionary in Content.automator["orders"]:
+			Automator.plans = [[{"omen": omen["id"], "order": order["id"]}], [{"omen": "always", "order": "tap"}], []]
+			Automator.active = 0
+			Hero.energy = Hero.stat("energy_max")
+			_run(0.3)
+		if omen["id"] in ["foe_fresh", "always"] and not Automator.holds(omen["id"], _battle) and _battle.in_reach() != null:
+			odd.append(omen["id"])
+	_ok(odd.is_empty(), "every omen with every order")
+	_fresh(5)
+	_teach_all()
+	Hero.gear["weapon"] = {"slot": "weapon", "name": "x", "rank": 0, "look": 0, "level": 0, "damage": 0.001, "cost": 1e30}
+	Hero.nodes = {StatWords.teacher("autopilot"): 1}
+	Hero.recompute()
+	Automator.plans = [[{"omen": "escaped", "order": "push"}, {"omen": "escaped", "order": "plan"}], [{"omen": "boss_late", "order": "plan"}], []]
+	Hero.gear_count = 60
+	_run(45.0)
+	_ok(not Hero.auto_advance and Hero.stage == 4 and Automator.active == 1, "a boss got away: over to the other plan")
+	_run(45.0)
+	Automator.choose_plan(0)
+	_run(1.0)
+	_ok(Hero.auto_advance and Hero.stage == 5, "and half a minute later on to it again")
+	_run(27.0)
+	_ok(Automator.active == 0 and _battle.boss_clock > 0.0, "and there it stands once more")
+	Hero.best_stage = 100
+	Hero.stage = 100
+	Hero.crowns = 1
+	Automator.plans[0] = [{"omen": "always", "order": "world"}]
+	_run(1.0)
+	_ok(Hero.world == 2 and Hero.stage == 1, "on to the next world")
+
+
+func _teach_all() -> void:
+	for node: Dictionary in Content.automator["nodes"]:
+		Automator.nodes[node["id"]] = 1
+	Automator._count()
+
+
+func _check_automator_tree() -> void:
+	var lonely: Array[String] = []
+	var undrawn: Array[String] = []
+	for node: Dictionary in Content.automator["nodes"]:
+		for next: String in node["links"]:
+			if not (Content.tree_node(next)["links"] as Array).has(node["id"]):
+				lonely.append(node["id"])
+	for one: Dictionary in Content.automator["nodes"] + Content.automator["omens"] + Content.automator["orders"]:
+		if TreeCanvas.picture(one) == null:
+			undrawn.append(one["id"])
+	_ok(lonely.is_empty() and undrawn.is_empty(), "its tree holds together, with a picture for each (%s %s)" % [lonely, undrawn])
+	Automator.bought = 100
+	var going := true
+	while going:
+		going = false
+		for node: Dictionary in Content.automator["nodes"]:
+			going = Automator.buy(node["id"]) or going
+	_ok(Automator.nodes.size() == Content.automator["nodes"].size(), "every node of it can be had")
+	var lacking: Array[String] = []
+	for part: String in ["omen", "order"]:
+		for one: Dictionary in Content.automator[part + "s"]:
+			if not Automator.owns(part, one["id"]):
+				lacking.append(one["id"])
+	_ok(lacking.is_empty(), "and with it every omen and order (%s)" % [lacking])
+	_ok(Automator.most_lines() == 12 and Automator.most_plans() == 3, "twelve lines, three plans")
 
 
 func _check_energy() -> void:
@@ -665,7 +766,10 @@ func _check_saving() -> void:
 	Hero.gold = 1.5e44
 	Hero.buy_offer(0)
 	Hero.buy_node("blade_1a")
-	Hero.auto_skills["flurry"] = true
+	Hero.nodes[StatWords.teacher("autopilot")] = 1
+	Hero.recompute()
+	Automator.buy("au_hands_0")
+	Automator.add_line("every_10", "flurry")
 	_run(5.0)
 	var before := JSON.stringify(Hero.to_dict())
 	_ok(SaveManager.save_game(), "the game saves")
@@ -674,9 +778,26 @@ func _check_saving() -> void:
 	_ok(SaveManager.load_game(), "and loads")
 	var after: Dictionary = Hero.to_dict()
 	var was: Dictionary = JSON.parse_string(before)
-	for key: String in ["level", "stage", "best_stage", "gear_count", "nodes", "auto_skills"]:
+	for key: String in ["level", "stage", "best_stage", "gear_count", "nodes", "automator"]:
 		_ok(JSON.stringify(JSON.parse_string(JSON.stringify(after[key]))) == JSON.stringify(was[key]), "%s comes back" % key)
 	_ok(Hero.gold >= 1.4e44, "large numbers too (%s)" % Num.format(Hero.gold))
+	# From the days of the Autopilot.
+	var old := {"level": 60, "nodes": {StatWords.teacher("autopilot"): 1}, "auto_gear": true,
+		"auto_skills": {"flurry": true, "heavy": true, "storm": true, "titan": false, "breath": true, "warcry": true, "autopilot": true}}
+	Hero.from_dict(old)
+	_ok(Automator.lines().map(func(l: Dictionary) -> String: return l["omen"] + ":" + l["order"]) == [
+		"always:buy_new", "always:level_cheap", "always:flurry", "always:heavy", "energy_50:storm", "always:warcry", "energy_30:breath"],
+		"what the Autopilot did becomes a plan")
+	_ok(Automator.points() == 6 and Automator.most_lines() == 7, "and costs him nothing")
+	var kept: Variant = JSON.parse_string(JSON.stringify(Hero.to_dict()))
+	Hero.from_dict(kept)
+	_ok(Automator.points() == 6 and Automator.lines().size() == 7, "nor when it is saved")
+	old["auto_skills"] = {}
+	old["auto_gear"] = false
+	Hero.from_dict(old)
+	_ok(Automator.points() == 6 and Automator.gifts.is_empty() and Automator.lines().size() == 1, "one that was off starts afresh")
+	Hero.from_dict({"nodes": {"au_hands_0": 1}, "automator": {"plans": [3, [{"omen": "x"}], "y"], "nodes": {"blade_1a": 1, "au_z": 2}, "active": 9, "bought": -4}})
+	_ok(Hero.nodes.is_empty() and Automator.nodes.is_empty() and Automator.lines().is_empty() and Automator.active == 0, "a damaged plan does no harm")
 	Hero.from_dict({"level": "x", "gear": [], "nodes": {"nonsense": 3}, "stage": 900, "world": 50})
 	_ok(Hero.stage <= 100 and Hero.world == 1 and Hero.nodes.is_empty(), "a damaged save does no harm")
 

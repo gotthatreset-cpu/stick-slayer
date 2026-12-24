@@ -6,6 +6,7 @@ extends Node
 ##
 ## clicks   taps a second while there is something to tap
 ## every    seconds between looks at the shop and the tree
+## auto     yes: with the whole Automator from the start, and a plan of everything
 ## keep     FILE to write the hero to when the hours are over
 ## from     such a FILE to go on from, to try the far end without playing up to it
 ## tune     a JSON object of balance.json numbers to try instead
@@ -38,6 +39,16 @@ func _ready() -> void:
 	if _o.has("from"):
 		Hero.from_dict(JSON.parse_string(FileAccess.get_file_as_string(String(_o["from"]))))
 		_deep = Hero.deepest
+	if _o.has("auto"):
+		Hero.nodes[StatWords.teacher("autopilot")] = 1
+		for data: Dictionary in Content.automator["nodes"]:
+			Automator.nodes[data["id"]] = 1
+		Hero.recompute()
+		Automator._count()
+		Automator.plans[0] = []
+		for line: String in ["always:warcry", "cry_on:titan", "always:heavy", "always:flurry", "always:quickstep",
+				"always:fortune", "energy_30:breath", "energy_90:storm", "always:rewind", "always:tap", "escaped:push"]:
+			Automator.add_line(line.get_slice(":", 0), line.get_slice(":", 1))
 	var battle := Battle.new()
 	battle.set_physics_process(false)
 	add_child(battle)

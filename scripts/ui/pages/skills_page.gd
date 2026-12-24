@@ -1,17 +1,32 @@
 class_name SkillsPage
 extends DockPage
 ## Every skill: what it does now, what it costs, how long it makes him wait,
-## and where in the tree to find it. With Autopilot, a switch for each.
+## and where in the tree to find it. Beside it, as a second view, the Automator.
 
+const VIEWS: Array[String] = ["Skills", "Automator"]
+const TABS_TALL := 50.0
+
+var view: int = 0
+var automator: AutomatorPage
+var _tabs: Array[DockButton] = []
+var _list: Control
 var _rows: Dictionary = {}  # skill id -> Row
-var _auto: AutoCard
+var _find: FindCard
 
 
 func build() -> void:
-	var column := list()
-	_auto = AutoCard.new()
-	_auto.page = self
-	column.add_child(_auto)
+	for i in VIEWS.size():
+		var tab := DockButton.new()
+		tab.mouse_filter = Control.MOUSE_FILTER_STOP
+		tab.draw.connect(_draw_tab.bind(tab, i))
+		tab.pushed.connect(_on_tab.bind(i).unbind(1))
+		add_child(tab)
+		_tabs.append(tab)
+	var column := list(TABS_TALL)
+	_list = column.get_parent() as Control
+	_find = FindCard.new()
+	_find.page = self
+	column.add_child(_find)
 	for data: Dictionary in Content.skills:
 		if data["kind"] == "passive":
 			continue
@@ -21,78 +36,102 @@ func build() -> void:
 		column.add_child(row)
 		_rows[row.id] = row
 	foot(column)
+	automator = AutomatorPage.new()
+	automator.host = host
+	add_child(automator)
+	automator.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	automator.offset_top = TABS_TALL
+	automator.build()
+	automator.built = true
+	resized.connect(_lay)
+	_lay()
+	look_at_view(0)
+
+
+func _lay() -> void:
+	var across := (size.x + 6.0) / VIEWS.size()
+	for i in _tabs.size():
+		_tabs[i].position = Vector2(across * i, 0.0)
+		_tabs[i].size = Vector2(across - 6.0, TABS_TALL - 8.0)
+
+
+func look_at_view(which: int) -> void:
+	view = which if Hero.has_autopilot() else 0
+	_list.visible = view == 0
+	automator.visible = view == 1
+	if view == 1:
+		Hero.counters["seen_automator"] = 1.0
+	for tab: DockButton in _tabs:
+		tab.queue_redraw()
+
+
+func _on_tab(which: int) -> void:
+	AudioManager.click()
+	if which == 1 and not Hero.has_autopilot():
+		host.show_node(StatWords.teacher("autopilot"))
+		return
+	look_at_view(which)
+	refresh()
 
 
 func refresh() -> void:
-	_auto.refresh()
+	if view == 1 and not Hero.has_autopilot():
+		look_at_view(0)
+	for tab: DockButton in _tabs:
+		tab.queue_redraw()
+	if view == 1:
+		automator.refresh()
+		return
+	_find.visible = not Hero.has_autopilot()
 	for id: String in _rows:
 		(_rows[id] as Row).refresh()
 
 
-static func switch() -> CheckButton:
-	var made := CheckButton.new()
-	made.focus_mode = Control.FOCUS_NONE
-	made.mouse_filter = Control.MOUSE_FILTER_PASS
-	made.size = Vector2(72.0, 48.0)
-	return made
+func _draw_tab(tab: DockButton, which: int) -> void:
+	var on := view == which
+	var open := which == 0 or Hero.has_autopilot()
+	tab.draw_style_box(PageArt.flat(UiTheme.BUTTON if on else Color(UiTheme.BACKDROP, 0.85), 12.0,
+		UiTheme.BORDER_BRIGHT if on else UiTheme.BORDER, 2), Rect2(Vector2.ZERO, tab.size))
+	var from := (tab.size.x - PageArt.width(VIEWS[which], 16) - 30.0) * 0.5
+	TreeIcons.paint(tab, "lock" if not open else "tab_skills" if which == 0 else "autopilot",
+		Rect2(from - 4.0, tab.size.y * 0.5 - 14.0, 28.0, 28.0))
+	PageArt.line(tab, VIEWS[which], Rect2(from + 28.0, 0.0, tab.size.x - from - 30.0, tab.size.y), 16,
+		Color.WHITE if on else UiTheme.TEXT_DIM)
+	if which == 1 and Automator.points() > 0:
+		tab.draw_circle(Vector2(tab.size.x - 9.0, 9.0), 6.0, UiTheme.ACCENT, true, -1.0, true)
 
 
-## The first card: Autopilot, or where it is.
-class AutoCard:
+## While he has no Automator: where to get it.
+class FindCard:
 	extends Control
 
 	var page: SkillsPage
-	var _find: Button
-	var _gear: CheckButton
-	var _has: int = -1
+	var _go: Button
 
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_PASS
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		custom_minimum_size = Vector2(0.0, 88.0)
-		_find = DockPage.button("Show me", UiTheme.BUTTON, 104.0)
-		_find.pressed.connect(func() -> void:
+		_go = DockPage.button("Show me", UiTheme.BUTTON, 104.0)
+		_go.pressed.connect(func() -> void:
 			page.host.show_node(StatWords.teacher("autopilot")))
-		add_child(_find)
-		_gear = SkillsPage.switch()
-		_gear.toggled.connect(_on_gear)
-		add_child(_gear)
+		add_child(_go)
 		resized.connect(_lay)
 		_lay()
-		refresh()
 
 	func _lay() -> void:
-		_find.size = Vector2(104.0, 48.0)
-		_find.position = Vector2(size.x - 116.0, 18.0)
-		_gear.position = Vector2(size.x - 78.0, 20.0)
-
-	func refresh() -> void:
-		var has := Hero.has_autopilot()
-		if int(has) != _has:
-			_has = int(has)
-			_find.visible = not has
-			_gear.visible = has
-			queue_redraw()
-		_gear.set_pressed_no_signal(Hero.auto_gear)
-
-	func _on_gear(on: bool) -> void:
-		AudioManager.click()
-		Hero.auto_gear = on
+		_go.size = Vector2(104.0, 48.0)
+		_go.position = Vector2(size.x - 116.0, 18.0)
 
 	func _draw() -> void:
-		var accent := UiTheme.ACCENT if _has == 1 else UiTheme.BORDER_BRIGHT
+		var accent := UiTheme.BORDER_BRIGHT
 		draw_style_box(PageArt.block(UiTheme.PANEL_RAISED.lerp(accent, 0.12), accent, Color("#201819")),
 			Rect2(Vector2.ZERO, size))
 		PageArt.plate(self, PageArt.skill("autopilot"), Rect2(10.0, 12.0, 58.0, 58.0), accent)
 		var across := size.x - 78.0 - 124.0
-		if _has == 1:
-			PageArt.line(self, "Autopilot", Rect2(78.0, 9.0, across, 24.0), 18, UiTheme.TEXT)
-			PageArt.lines(self, "He uses the skills you switch on. This one lets him buy gear as well.",
-				Rect2(78.0, 33.0, across + 30.0, 42.0), 14, UiTheme.TEXT_DIM)
-		else:
-			PageArt.line(self, "Tired of pressing?", Rect2(78.0, 9.0, across, 24.0), 18, UiTheme.TEXT)
-			PageArt.lines(self, "Learn Autopilot in the tree, and he does this by himself.",
-				Rect2(78.0, 33.0, across, 42.0), 14, UiTheme.TEXT_DIM)
+		PageArt.line(self, "Tired of pressing?", Rect2(78.0, 9.0, across, 24.0), 18, UiTheme.TEXT)
+		PageArt.lines(self, "Learn the Automator in the tree, and he does it by himself.",
+			Rect2(78.0, 33.0, across, 42.0), 14, UiTheme.TEXT_DIM)
 
 
 class Row:
@@ -103,7 +142,6 @@ class Row:
 	var page: SkillsPage
 	var id: String = ""
 	var _find: Button
-	var _auto: CheckButton
 	var _told: Array = []
 
 	func _ready() -> void:
@@ -113,9 +151,6 @@ class Row:
 		_find = DockPage.button("Find it", UiTheme.BUTTON, 84.0)
 		_find.pressed.connect(func() -> void: page.host.show_node(StatWords.teacher(id)))
 		add_child(_find)
-		_auto = SkillsPage.switch()
-		_auto.toggled.connect(_on_auto)
-		add_child(_auto)
 		resized.connect(_lay)
 		_lay()
 		refresh()
@@ -123,25 +158,18 @@ class Row:
 	func _lay() -> void:
 		_find.size = Vector2(84.0, 48.0)
 		_find.position = Vector2(size.x - 94.0, 20.0)
-		_auto.position = Vector2(size.x - 76.0, 18.0)
 
 	func refresh() -> void:
 		var known := Hero.knows(id)
-		var now := [known, Hero.has_autopilot(), StatWords.skill(id), _wait()]
+		var now := [known, Automator.minds(id), StatWords.skill(id), _wait()]
 		if now == _told:
 			return
 		_told = now
 		_find.visible = not known
-		_auto.visible = known and Hero.has_autopilot()
-		_auto.set_pressed_no_signal(bool(Hero.auto_skills.get(id, false)))
 		queue_redraw()
 
 	func _wait() -> float:
 		return Battle.cooldown_of(id)
-
-	func _on_auto(on: bool) -> void:
-		AudioManager.click()
-		Hero.auto_skills[id] = on
 
 	func _draw() -> void:
 		var data := Content.skill(id)
@@ -152,7 +180,7 @@ class Row:
 			Rect2(Vector2.ZERO, size))
 		PageArt.plate(self, PageArt.skill(id), Rect2(10.0, 13.0, 60.0, 60.0), colour,
 			Color.WHITE if known else Color(0.62, 0.49, 0.52))
-		var right := 102.0 if not known else 84.0 if _auto.visible else 12.0
+		var right := 102.0 if not known else 12.0
 		var across := size.x - 80.0 - right
 		var wide := PageArt.line(self, String(data["name"]), Rect2(80.0, 8.0, across * 0.62, 24.0), 18,
 			UiTheme.TEXT if known else UiTheme.TEXT_DIM)
@@ -163,6 +191,9 @@ class Row:
 			if much > 0.0:
 				x += _chip(String(one[0]), StatWords.number(much), x) + 8.0
 		_chip("cool", "%s s" % StatWords.number(_wait()), x)
+		if known and Automator.minds(id):
+			# He looks after this one himself.
+			TreeIcons.paint(self, "autopilot", Rect2(size.x - 38.0, 6.0, 28.0, 28.0))
 		PageArt.lines(self, StatWords.skill(id), Rect2(80.0, 33.0, across, 46.0), 15,
 			UiTheme.TEXT_DIM if known else UiTheme.TEXT_FAINT)
 

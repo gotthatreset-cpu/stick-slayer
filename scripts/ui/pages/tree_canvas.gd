@@ -21,6 +21,7 @@ const TOO_FAR := 0.22
 ## A finger may wander this far and still have meant to tap.
 const WANDER := 10.0
 
+var book := TreeBook.new()
 var chosen: String = ""
 ## The way to the chosen node, through the ones he lacks.
 var way: Array[String] = []
@@ -80,6 +81,24 @@ static func spot(id: String) -> Vector2:
 	return Vector2(float(data["x"]), float(data["y"])) * STEP
 
 
+## The other tree, seen from where he left it.
+func open_book(which: TreeBook, where: Vector2, how_near: float) -> void:
+	book = which
+	chosen = ""
+	way.clear()
+	_glide = Vector2.ZERO
+	if _flight != null:
+		_flight.kill()
+	_look_at = where
+	zoom = how_near
+	_place()
+	redraw()
+
+
+func looks_at() -> Vector2:
+	return _look_at
+
+
 ## Something has been learnt, or forgotten.
 func redraw() -> void:
 	for one: Node2D in [_links, _halos, _route, _nodes]:
@@ -95,7 +114,7 @@ func choose(id: String, through: Array[String]) -> void:
 # ------------------------------------------------------------------- moving
 
 func furthest() -> float:
-	return minf(size.x, size.y) / (STEP * Content.tree_reach * 2.06)
+	return minf(size.x, size.y) / (STEP * book.reach() * 2.06)
 
 
 func fly_to(where: Vector2, to_zoom: float = -1.0) -> void:
@@ -141,7 +160,7 @@ func _place() -> void:
 	if size.x < 8.0:
 		return
 	zoom = maxf(zoom, furthest())
-	_look_at = _look_at.limit_length(Content.tree_reach * STEP)
+	_look_at = _look_at.limit_length(book.reach() * STEP)
 	for one: Node2D in [_links, _halos, _route, _nodes]:
 		one.position = size * 0.5 - _look_at * zoom
 		one.scale = Vector2(zoom, zoom)
@@ -236,7 +255,7 @@ func _under(at: Vector2) -> String:
 	var where := _look_at + (at - size * 0.5) / zoom
 	var found := ""
 	var least := maxf(54.0, 24.0 / zoom)
-	for data: Dictionary in Content.tree:
+	for data: Dictionary in book.nodes():
 		var far := where.distance_to(Vector2(float(data["x"]), float(data["y"])) * STEP)
 		if far < least:
 			least = far
@@ -264,10 +283,10 @@ func _draw_sky() -> void:
 
 
 ## Their names and colours, and which way from the middle each of them lies.
-static func _arms() -> Array[Dictionary]:
+func _arms() -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
 	var seen := {}
-	for data: Dictionary in Content.tree:
+	for data: Dictionary in book.nodes():
 		var arm := String(data["arm"])
 		if arm.is_empty() or seen.has(arm):
 			continue
@@ -281,10 +300,10 @@ func _draw_links() -> void:
 	var font := UiTheme.heavy
 	# A mist of its colour behind each constellation, and its name under it.
 	for arm: Dictionary in _arms():
-		var r := 1500.0
-		_links.draw_texture_rect(_glow, Rect2(Vector2.from_angle(float(arm["turn"])) * 900.0
+		var r := 700.0 if book.auto else 1500.0
+		_links.draw_texture_rect(_glow, Rect2(Vector2.from_angle(float(arm["turn"])) * r * 0.6
 			- Vector2(r, r), Vector2(r, r) * 2.0), false, Color(arm["colour"], 0.20))
-	for group: Dictionary in Content.tree_groups:
+	for group: Dictionary in book.groups():
 		var at := Vector2(float(group["x"]), float(group["y"])) * STEP
 		var colour := Color(String(group["colour"]))
 		var legend := bool(group.get("legend", false))
@@ -303,12 +322,12 @@ func _draw_links() -> void:
 		var lean := a + PI * 0.5
 		if absf(wrapf(lean, -PI, PI)) > PI * 0.5:
 			lean += PI
-		_links.draw_set_transform(Vector2.from_angle(a) * 1270.0, lean)
+		_links.draw_set_transform(Vector2.from_angle(a) * book.names_at(), lean)
 		var wide := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 120).x
 		_links.draw_string(font, Vector2(-wide * 0.5, 42.0), words, HORIZONTAL_ALIGNMENT_LEFT, -1.0,
 			120, Color(arm["colour"], 0.80))
 	_links.draw_set_transform(Vector2.ZERO)
-	for data: Dictionary in Content.tree:
+	for data: Dictionary in book.nodes():
 		var id := String(data["id"])
 		var from := spot(id)
 		var colour := Color(String(data["colour"]))
@@ -316,9 +335,9 @@ func _draw_links() -> void:
 			if next < id:
 				continue  # Once each.
 			_join(from, spot(next), colour, Color(String(Content.tree_node(next)["colour"])),
-				int(Hero.has_node_bought(id)) + int(Hero.has_node_bought(next)))
+				int(book.has(id)) + int(book.has(next)))
 		if bool(data.get("start", false)):
-			_join(Vector2.ZERO, from, colour, colour, 2 if Hero.has_node_bought(id) else 1)
+			_join(Vector2.ZERO, from, colour, colour, 2 if book.has(id) else 1)
 
 
 ## `lit` is how many of its two ends are learnt.
@@ -335,9 +354,9 @@ func _join(a: Vector2, b: Vector2, one: Color, other: Color, lit: int) -> void:
 
 
 func _draw_halos() -> void:
-	for data: Dictionary in Content.tree:
+	for data: Dictionary in book.nodes():
 		var id := String(data["id"])
-		if Hero.has_node_bought(id) and not data.get("repeats", false) or not Hero.can_reach(id):
+		if book.has(id) and not data.get("repeats", false) or not book.can_reach(id):
 			continue
 		var r := (BIG if data["big"] else SMALL) * 2.1
 		_halos.draw_texture_rect(_glow, Rect2(spot(id) - Vector2(r, r), Vector2(r, r) * 2.0), false,
@@ -359,16 +378,16 @@ func _draw_route() -> void:
 
 func _draw_nodes() -> void:
 	# All the plates, then all the pictures, so that they go out in few batches.
-	for data: Dictionary in Content.tree:
+	for data: Dictionary in book.nodes():
 		var id := String(data["id"])
 		var at := spot(id)
 		var colour := Color(String(data["colour"]))
-		if bool(data.get("repeats", false)) and Hero.tree_done():
+		if bool(data.get("repeats", false)) and book.done():
 			colour = UiTheme.ACCENT
 		var big := bool(data["big"])
 		var r := (BIG if big else SMALL) * 1.10
-		var mine := Hero.has_node_bought(id)
-		var near := Hero.can_reach(id)
+		var mine := book.has(id)
+		var near := book.can_reach(id)
 		if mine:
 			_nodes.draw_texture_rect(_glow, Rect2(at - Vector2(r, r) * 1.7, Vector2(r, r) * 3.4), false,
 				Color(colour, 0.55))
@@ -377,18 +396,32 @@ func _draw_nodes() -> void:
 		else:
 			TreeIcons.paint(_nodes, "plate_big" if big else "plate", Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0),
 				colour.darkened(0.25) if near else Color("#57494b").lerp(colour, 0.18))
-	for data: Dictionary in Content.tree:
+	for data: Dictionary in book.nodes():
 		var id := String(data["id"])
-		var lit := Hero.has_node_bought(id) or Hero.can_reach(id)
+		var lit := book.has(id) or book.can_reach(id)
 		var r := (BIG if data["big"] else SMALL) * 0.72
 		if picture(data) != TreeIcons.of(String(data["icon"])):
 			r *= 0.84  # The HUD's pictures of skills fill their tile to the edge.
 		PageArt.picture(_nodes, picture(data), Rect2(spot(id) - Vector2(r, r), Vector2(r, r) * 2.0),
 			Color.WHITE if lit else Color(0.62, 0.59, 0.55, 0.80))
+		if data.has("tag"):
+			_draw_tag(String(data["tag"]), spot(id) + Vector2(0.0, BIG if data["big"] else SMALL), lit)
+
+
+## A word or a number on the foot of a node, for those that share a picture.
+func _draw_tag(words: String, at: Vector2, lit: bool) -> void:
+	var wide := maxf(PageArt.width(words, 22) + 18.0, 34.0)
+	var plate := Rect2(at.x - wide * 0.5, at.y - 17.0, wide, 30.0)
+	_nodes.draw_style_box(PageArt.flat(Color("#171112"), 11.0), plate)
+	PageArt.line(_nodes, words, plate, 22, UiTheme.ACCENT_GLOW if lit else UiTheme.TEXT_DIM,
+		HORIZONTAL_ALIGNMENT_CENTER, false)
 
 
 ## A node that teaches a skill shows the skill.
 static func picture(data: Dictionary) -> Texture2D:
+	var icon := String(data["icon"])
+	if icon.begins_with("skill:"):
+		return PageArt.skill(icon.trim_prefix("skill:"))
 	for effect: Dictionary in data.get("effects", []):
 		if String(effect.get("op", "")) == "skill":
 			return PageArt.skill(String(effect["stat"]))

@@ -42,6 +42,8 @@ func _ready() -> void:
 	add_child(boss)
 	skills = SkillBar.new(battle)
 	skills.want_tree.connect(open_panel.bind("tree"))
+	skills.want_automator.connect(func() -> void:
+		(get_tree().get_first_node_in_group("panels") as PanelHost).show_automator())
 	add_child(skills)
 	_pause = HudButton.make("pause", "Pause", _on_pause)
 	add_child(_pause)
@@ -224,7 +226,7 @@ func dock_spot(which: String) -> Rect2:
 	var view := get_viewport().get_visible_rect().size
 	var dock := Layout.dock(view)
 	# Upright the dock is always out; wide, its handle will do if it is not.
-	var page := which if which in ["tree", "worlds"] else "gear"
+	var page := which if which in ["tree", "worlds", "clan", "skills"] else "gear"
 	if page != "gear" or (host != null and host.showing != "gear"):
 		# Another page: at its tab, if the dock has such a thing.
 		var tabs: Variant = host.get("_tabs") if host != null else null
@@ -300,6 +302,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("auto_advance"):
 		AudioManager.click()
 		battle.set_auto_advance(not Hero.auto_advance)
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("automator") and Hero.has_autopilot():
+		AudioManager.click()
+		Automator.switch(not Automator.on)
 		get_viewport().set_input_as_handled()
 		return
 	for i in 9:

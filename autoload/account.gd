@@ -30,7 +30,7 @@ signal save_replaced(index: int)
 const CONFIG_PATH := "res://data/online.json"
 ## Goes up with the version: a save from a newer game is left alone, or this one
 ## would throw away what it does not know.
-const BUILD := 10500
+const BUILD := 10600
 ## Seconds of play between two copies sent.
 const EVERY := 300.0
 ## Coming back sooner than this is not worth asking for news.
@@ -567,6 +567,11 @@ func _notification(what: int) -> void:
 ## To the title, or another save: what he has done goes online now.
 func on_leaving_the_fight() -> void:
 	_send_what_is_new()
+
+
+## Somebody asked for the account page from inside the game. It is on the title,
+## where no fight is going on that another device's save could take the place of.
+var page_wanted: bool = false
 
 
 ## Out of the game, with the save sent first if that takes no longer than a

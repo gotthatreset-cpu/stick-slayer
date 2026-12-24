@@ -6,6 +6,8 @@ extends Control
 
 ## A locked one was pressed.
 signal want_tree
+## One was held down, or pressed with the other button.
+signal want_automator
 
 const ENERGY_LIGHT := Color("#ffb937")
 const ENERGY_DEEP := Color("#c2500c")
@@ -263,8 +265,8 @@ func _draw_card() -> void:
 		last = "Not enough %s" % why
 	elif Hero.has_autopilot():
 		last = ("Hold on" if Platform.is_handheld() else "Right-click") + (
-			": he stops using it by himself" if Hero.auto_skills.get(_asked, false)
-			else ": he uses it by himself")
+			": the Automator, who has it in hand" if Automator.minds(_asked)
+			else ": the Automator")
 	var lines := PageArt.tall(words, across - 28.0, 15)
 	var tall := 46.0 + lines + (24.0 if not last.is_empty() else 8.0)
 	var middle := slot.position.x + slot.size.x * 0.5

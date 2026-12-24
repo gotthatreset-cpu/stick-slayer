@@ -19,7 +19,7 @@ looks like a known character.
   against a 30 s clock. Lose, and he is put back a stage with auto-advance off.
 - Monsters drop **gold** (gear: 8 slots, three offers at a time, levels, every
   10th level a jump) and **experience** (levels: one skill point each).
-- The **tree** (774 nodes, `tools/design/make_tree.py`) has the numbers and the
+- The **tree** (792 nodes, `tools/design/make_tree.py`) has the numbers and the
   skills: six arms of a hexagon, then three belts of constellations, then six
   legends. Inner nodes add, outer ones multiply. `Hero.tree_sums()` adds it all
   up once for each change.
@@ -30,7 +30,13 @@ looks like a known character.
 - The **rush**: every monster that falls to one blow while he is being tapped
   along adds to `Battle.rush`, 0 to 1, up to 2.7 times his pace, with his heels on
   fire. A tap between two monsters waits and lands on the next.
-- **Autopilot** (a node) uses chosen skills and can buy gear.
+- The **Automator** (a node, `autoload/automator.gd`) follows a plan: a list of
+  lines, each an *omen* (when) and an *order* (what). Ten times a second the
+  first line from the top whose omen holds and whose order is ready is carried
+  out. Omens, orders, more lines and two more plans are bought in a tree of its
+  own (48 nodes, `tools/design/make_automator.py`) with Automator points: 6 with
+  the node, 36 in the great tree, the rest as Brass Cogs in the Bazaar. All of
+  it stays through ascending and transcending.
 - Finishing a world opens the next. Gold and gear stay behind; level, tree,
   Stardust and looks go along, and each finished world is a Crown: more damage.
 - After the first world he can **ascend**: back to world 1 without Crowns, with

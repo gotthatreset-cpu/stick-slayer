@@ -137,7 +137,7 @@ func _go() -> void:
 		if arg.begins_with("size="):
 			var across := arg.trim_prefix("size=").split("x")
 			get_window().size = Vector2i(int(across[0]), int(across[1]))
-	for device: String in ["one", "two"]:
+	for device: String in ["zero", "one", "two"]:
 		var there := "user://screens_" + device
 		for file: String in DirAccess.get_files_at(there) if DirAccess.dir_exists_absolute(there) else PackedStringArray():
 			DirAccess.remove_absolute(there + "/" + file)
@@ -146,8 +146,25 @@ func _go() -> void:
 	var ann := "ann%d@example.com" % int(Time.get_unix_time_from_system() * 1000.0)
 	Account.use_emulators("http://127.0.0.1:9099", "http://127.0.0.1:8085")
 
-	await _title("one")
+	await _title("zero")
 	await _shot("title")
+	# Looked for where most would look: in the settings, and in the game itself.
+	await _press("Settings")
+	await _shot("settings")
+	await _press("Log in or make an account")
+	_ok(_page().is_visible_in_tree(), "the settings lead to it")
+	await _press("Back")
+	await _press("Play")
+	await _until(_fighting, "he plays, logged out")
+	await _rest(1.0)
+	await _pause()
+	await _shot("paused_out")
+	await _press("Log in")
+	await _until(func() -> bool: return not Account.is_playing() and not get_tree().root.find_children("*", "AccountPanel", true, false).is_empty(), "back to the title")
+	await _rest(0.6)
+	_ok(_page().is_visible_in_tree() and not Account.page_wanted, "and the pause menu does")
+	await _press("Back")
+	await _title("one")
 	await _press("Log in")
 	await _shot("log_in")
 	await _type(_page()._address, ann)
