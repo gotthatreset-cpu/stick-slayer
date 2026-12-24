@@ -5,7 +5,9 @@ extends RefCounted
 ## KEPT READABLE when twenty come a second: blows of one kind that follow close
 ## on each other are added up in the number that is already there, which jumps
 ## again; and the rest take turns in three lanes, where a new one pushes those
-## above it further up instead of being written over them.
+## above it further up instead of being written over them. And whatever is left of
+## one on top of another, apart() sorts out: the strongest and newest stay where
+## they are, and the others make room.
 
 const MOST := 26
 const LANES := 3
@@ -46,7 +48,11 @@ class Figure:
 	## Units it has been pushed up by others, and is on its way to.
 	var push: float = 0.0
 	var pushed: float = 0.0
+	## Units it stands aside for another, and is on its way to.
+	var aside: float = 0.0
 	var order: int = 0
+	## Since something was last added to it.
+	var still: float = 0.0
 
 
 ## Units to a text unit: a wide window is drawn on more of them.
@@ -92,7 +98,10 @@ func blow(at: Vector3, amount: float, kind: String, crit: bool) -> void:
 
 
 func gold(at: Vector3, amount: float) -> void:
-	_write("gold", at, amount, 0.8, false)
+	# In a rush it is one sum that goes on growing, not a pile of small ones.
+	var before: Figure = _open.get("gold")
+	var goes_on := before != null and before.on and before.share == "gold" and before.still < 0.7
+	_write("gold", at, amount, 6.0 if goes_on else 0.8, false)
 
 
 func dust(at: Vector3, amount: float) -> void:
@@ -109,6 +118,7 @@ func _write(
 		before.value += amount
 		before.text = _words(key, before.value, crit)
 		before.age = minf(before.age, 0.03)
+		before.still = 0.0
 		return
 	var one := _free()
 	one.on = true
@@ -126,6 +136,8 @@ func _write(
 	one.crit = crit
 	one.push = 0.0
 	one.pushed = 0.0
+	one.aside = 0.0
+	one.still = 0.0
 	_count += 1
 	one.order = _count
 	if key == "titan" or key == "gold" or key == "dust":
@@ -177,38 +189,69 @@ static func _risen(one: Figure) -> float:
 	return 74.0 * (1.0 - pow(1.0 - minf(t, 1.0), 2.4))
 
 
+## How far down each of these has to move (up is below 0) so that none lies on
+## another. The first stays, the next makes room for it, and so on: those that may
+## sink do, the rest rise, unless that would take them over `top`.
+static func apart(boxes: Array[Rect2], sinks: Array[bool], top: float) -> PackedFloat32Array:
+	var moved := PackedFloat32Array()
+	var put: Array[Rect2] = []
+	for i in boxes.size():
+		var box := boxes[i]
+		var down := sinks[i]
+		for _try in 24:
+			var other := Rect2()
+			for one: Rect2 in put:
+				if one.intersects(box):
+					other = one
+					break
+			if not other.has_area():
+				break
+			if not down and other.position.y - box.size.y - 1.0 < top:
+				down = true
+			box.position.y = other.end.y + 1.0 if down else other.position.y - box.size.y - 1.0
+		put.append(box)
+		moved.append(box.position.y - boxes[i].position.y)
+	return moved
+
+
 ## `camera` turns a place in the world into one on the screen.
 func paint(delta: float, batch: FxBatch, camera: Camera3D, room: Rect2) -> void:
 	_quiet += delta
 	if _quiet > 0.6:
 		_rate = 0.0
-	var top_row: Array[Figure] = []
+	var live_ones: Array[Figure] = []
 	for one: Figure in _figures:
 		if not one.on:
 			continue
 		one.age += delta
 		one.born += delta
+		one.still += delta
 		if one.age >= one.life:
 			one.on = false
 			continue
 		one.push = lerpf(one.push, one.pushed, minf(delta * 16.0, 1.0))
-		# The largest last, so that nothing is ever written across it.
-		if one.crit or one.kind == "titan":
-			top_row.append(one)
-		else:
-			_paint_one(one, batch, camera, room)
-	for one: Figure in top_row:
-		_paint_one(one, batch, camera, room)
+		live_ones.append(one)
+	# The strongest first and then the newest: that is who stays where he is.
+	live_ones.sort_custom(func(a: Figure, b: Figure) -> bool:
+		var strong_a := int(a.kind == "titan") * 2 + int(a.crit)
+		var strong_b := int(b.kind == "titan") * 2 + int(b.crit)
+		return strong_a > strong_b if strong_a != strong_b else a.order > b.order)
+	var boxes: Array[Rect2] = []
+	var sinks: Array[bool] = []
+	for one: Figure in live_ones:
+		boxes.append(_box(one, camera, room))
+		sinks.append(one.kind == "gold")
+	var moved := apart(boxes, sinks, room.position.y + 70.0 * scale)
+	for i in range(live_ones.size() - 1, -1, -1):
+		var one := live_ones[i]
+		# At once when it is new; afterwards it slides.
+		one.aside = moved[i] if one.born <= delta * 1.5 else lerpf(one.aside, moved[i], minf(delta * 18.0, 1.0))
+		_paint_one(one, batch, boxes[i].get_center() + Vector2(0.0, one.aside))
 
 
-func _paint_one(one: Figure, batch: FxBatch, camera: Camera3D, room: Rect2) -> void:
-	var look: Array = LOOKS[one.kind]
-	var size := float(look[1]) * scale
-	var t := one.age / one.life
-	# Arrives too large and settles; a hard blow more so.
-	var punch := 0.55 if one.kind == "attack" or one.kind == "click" or one.kind == "storm" else 1.0
-	var grown := 1.0 + punch * exp(-one.age * 17.0) - 0.45 * exp(-one.age * 60.0)
-	size *= grown * (1.0 - 0.18 * smoothstep(0.7, 1.0, t))
+## The room one takes up, before anybody stands aside.
+func _box(one: Figure, camera: Camera3D, room: Rect2) -> Rect2:
+	var size := float(LOOKS[one.kind][1]) * scale
 	if not one.placed:
 		one.placed = true
 		one.screen = camera.unproject_position(one.at)
@@ -230,6 +273,17 @@ func _paint_one(one: Figure, batch: FxBatch, camera: Camera3D, room: Rect2) -> v
 	at.x = clampf(at.x, room.position.x + half, maxf(room.end.x - half, room.position.x + half))
 	# Under the row where the Ceremony puts its plates.
 	at.y = maxf(at.y, room.position.y + 70.0 * scale + size * 0.5)
+	return Rect2(at - Vector2(half, size * 0.46), Vector2(half * 2.0, size * 0.92))
+
+
+func _paint_one(one: Figure, batch: FxBatch, at: Vector2) -> void:
+	var look: Array = LOOKS[one.kind]
+	var size := float(look[1]) * scale
+	var t := one.age / one.life
+	# Arrives too large and settles; a hard blow more so.
+	var punch := 0.55 if one.kind == "attack" or one.kind == "click" or one.kind == "storm" else 1.0
+	var grown := 1.0 + punch * exp(-one.age * 17.0) - 0.45 * exp(-one.age * 60.0)
+	size *= grown * (1.0 - 0.18 * smoothstep(0.7, 1.0, t))
 	var colour: Color = look[0]
 	# A blow is white for the instant it lands.
 	colour = colour.lerp(Color.WHITE, 0.85 * exp(-one.age * 26.0))

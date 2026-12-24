@@ -33,6 +33,7 @@ func _ready() -> void:
 	_check_bazaar()
 	_check_saving()
 	_check_numbers()
+	_check_figures()
 	_check_settings()
 	_check_signals()
 	SaveManager.wipe()
@@ -521,6 +522,33 @@ func _check_numbers() -> void:
 	Hero.crowns = 30
 	Hero.enter_world(31)
 	_ok(is_finite(_battle.stage_hp(100) * 1e6), "world 31 still fits in a number (%s)" % Num.format(_battle.stage_hp(100)))
+
+
+## The figures of a fight are to be read, however many there are.
+func _check_figures() -> void:
+	print("\n-- the figures --")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var clear := true
+	var first := true
+	var high := true
+	for _i in 200:
+		var boxes: Array[Rect2] = []
+		var sinks: Array[bool] = []
+		for k in rng.randi_range(2, 9):
+			boxes.append(Rect2(rng.randf_range(80.0, 260.0), rng.randf_range(210.0, 420.0),
+				rng.randf_range(40.0, 170.0), rng.randf_range(26.0, 60.0)))
+			sinks.append(k % 4 == 3)
+		var moved := FxNumbers.apart(boxes, sinks, 200.0)
+		first = first and moved[0] == 0.0
+		for a in boxes.size():
+			var one := Rect2(boxes[a].position + Vector2(0.0, moved[a]), boxes[a].size)
+			high = high and one.position.y >= 199.9
+			for b in a:
+				clear = clear and not one.intersects(Rect2(boxes[b].position + Vector2(0.0, moved[b]), boxes[b].size))
+	_ok(clear, "no figure lies on another")
+	_ok(first, "the most important one never moves")
+	_ok(high, "and none goes up behind the stage strip")
 
 
 ## A phone's window is the phone's. "Put every setting back" once made an iPhone

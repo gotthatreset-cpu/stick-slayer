@@ -677,8 +677,12 @@ func _shower(one: Moment) -> void:
 	var seen := _there(one)
 	for k in 10:
 		var a := k * TAU / 10.0 + one.age * 0.5
-		_batch.along(FxSheet.WEDGE, middle, middle + Vector2(cos(a), sin(a) * 0.6) * 250.0 * _by, 70.0 * _by,
-			Color(1.0, 0.82, 0.30, 0.42 * seen))
+		# From behind the words, which are under this: so it begins outside them.
+		var way := Vector2(cos(a), sin(a) * 0.6)
+		var clear := minf(140.0 / maxf(absf(way.x), 0.01), 62.0 / maxf(absf(way.y), 0.01))
+		if clear < 235.0:
+			_batch.along(FxSheet.WEDGE, middle + way * clear * _by, middle + way * 250.0 * _by, 70.0 * _by,
+				Color(1.0, 0.55, 0.22, 0.42 * seen))
 	var many := 12 if _calm else 26
 	for k in many:
 		var t := one.age - 0.5 * _chance(k, 1.0)
@@ -686,7 +690,9 @@ func _shower(one: Moment) -> void:
 			continue
 		var x := middle.x + (_chance(k, 2.0) - 0.5) * _room.size.x * 0.95
 		var y := middle.y - 70.0 * _by - 190.0 * _by * t + 560.0 * _by * t * t
-		if y > _room.end.y:
+		# Beside the words and not in front of them.
+		if y > _room.end.y or absf(x - middle.x) < 178.0 * _by \
+				and y > middle.y - 135.0 * _by and y < middle.y + 78.0 * _by:
 			continue
 		var size := (20.0 + 12.0 * _chance(k, 3.0)) * _by
 		_batch.sprite(FxSheet.COIN_0 + int(t * 20.0 + k) % 8, Vector2(x, y), size, size, 0.0,
