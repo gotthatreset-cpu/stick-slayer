@@ -18,6 +18,7 @@ var _settings_page: VBoxContainer
 var _settings: SettingsPanel
 var _slots_page: VBoxContainer
 var _slots: SaveSlotsPanel
+var _slots_words: Label
 
 var _open: bool = false
 
@@ -83,7 +84,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	get_viewport().set_input_as_handled()
 	if _open:
-		if not _menu_page.visible:
+		if _slots_page.visible:
+			_back_from_slots()
+		elif not _menu_page.visible:
 			_show_menu()
 		else:
 			close()
@@ -140,10 +143,8 @@ func _show_slots() -> void:
 	_settings_page.visible = false
 	_slots_page.visible = true
 	if _slots != null:
-		_slots.refresh()
-	_layout_panel()
-	# And again once its words have been given a width to wrap in.
-	get_tree().process_frame.connect(_layout_panel, CONNECT_ONE_SHOT)
+		_slots.open_list()
+	_layout_again()
 
 
 func _build_menu_page(layout: VBoxContainer) -> void:
@@ -252,9 +253,8 @@ func _build_slots_page(layout: VBoxContainer) -> void:
 	layout.add_child(_slots_page)
 
 	_slots_page.add_child(UiTheme.page_title("Saves", "saves"))
-	_slots_page.add_child(UiTheme.body(
-		"The one you are playing is kept safe first."
-	))
+	_slots_words = UiTheme.body("The one you are playing is kept safe first.")
+	_slots_page.add_child(_slots_words)
 
 	var scroll := UiTheme.scroller()
 	_slots_page.add_child(scroll)
@@ -262,9 +262,28 @@ func _build_slots_page(layout: VBoxContainer) -> void:
 	_slots = SaveSlotsPanel.new()
 	_slots.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_slots.slot_chosen.connect(_on_slot_chosen)
+	_slots.grew.connect(_on_slots_grew)
 	scroll.add_child(_slots)
 
-	_button(_slots_page, "Back", "back", _show_menu)
+	_button(_slots_page, "Back", "back", _back_from_slots)
+
+
+func _back_from_slots() -> void:
+	if not _slots.step_back():
+		_show_menu()
+
+
+## Now, and once more when its words have been given a width to wrap in.
+func _layout_again() -> void:
+	_layout_panel()
+	if not get_tree().process_frame.is_connected(_layout_panel):
+		get_tree().process_frame.connect(_layout_panel, CONNECT_ONE_SHOT)
+
+
+func _on_slots_grew() -> void:
+	_slots_words.visible = _slots.view == SaveSlotsPanel.View.LIST
+	if _slots_page != null and _slots_page.visible:
+		_layout_again()
 
 
 ## Another save: the one in play is written first, then the whole scene is made

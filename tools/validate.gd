@@ -35,6 +35,8 @@ func _ready() -> void:
 	_check_clan()
 	_check_bazaar()
 	_check_saving()
+	_check_late_income()
+	_check_save_file()
 	_check_account()
 	_check_numbers()
 	_check_time()
@@ -821,6 +823,62 @@ func _check_power_cut() -> void:
 
 
 ## Which of two saves is right, for every way they can differ.
+## What a monster is worth in world 36 does not fit the small kind of number.
+func _check_late_income() -> void:
+	_fresh()
+	Hero.gain_gold(1.0, "kill")
+	for _i in 30:
+		Hero.play_time += 1.0
+		Hero.gain_gold(2.0e60, "kill")
+		Hero._note(0.0, 3.0e60)
+	var rate := Hero.income()
+	_ok(is_finite(rate[1]) and rate[0] > 1.0e60 and rate[1] > 2.0e60, "income late in the game is a number")
+	SaveManager.save_game()
+	SaveManager.load_game()
+	_ok(absf(Hero.income()[0] / rate[0] - 1.0) < 0.01, "and is kept")
+	var broken := Hero.to_dict()
+	broken["income"] = [INF, INF]
+	Hero.from_dict(broken)
+	_ok(Hero.income()[0] == 0.0 and Hero.income()[1] == 0.0, "an infinite one from an older save is dropped")
+	SaveManager.wipe()
+
+
+func _check_save_file() -> void:
+	for index in SaveManager.SLOT_COUNT:
+		SaveManager.erase_slot(index)
+	Hero.level = 41
+	Hero.gold = 1.5e44
+	Hero.play_time = 5000.0
+	SaveManager.save_game()
+	var text := SaveManager.save_text(SaveManager.slot)
+	var file := SaveFile.lock(text)
+	_ok(SaveFile.unlock(file).get("save") == text, "a locked save opens again, the very same")
+	_ok(file != SaveFile.lock(text), "and is locked another way every time")
+	_ok(not file.contains("hero") and not file.contains("level"), "nobody can read it")
+	_ok(SaveFile.unlock("\ufeff" + file.replace("\n", "\r\n") + "\r\n\r\nsent from his grave").get("save") == text, "it comes through a mail")
+	_ok(SaveFile.unlock(file.replace("\n", " ")).get("save") == text, "and through a chat that drops the lines")
+	var bad := 0
+	var from := file.find(SaveFile.EDGE) + 6
+	for at in range(from, file.length() - 8, 37):
+		var other := "A" if file[at] != "A" else "B"
+		if file[at] != "\n" and SaveFile.unlock(file.substr(0, at) + other + file.substr(at + 1)).has("save"):
+			bad += 1
+	_ok(bad == 0, "one letter changed, anywhere, and it stays shut")
+	for wrong: String in ["", "hello", file.substr(0, file.length() / 2), SaveFile.TITLE + SaveFile.EDGE + "AAAA" + SaveFile.EDGE, SaveFile.TITLE + SaveFile.EDGE + "%%%%" + SaveFile.EDGE]:
+		_ok(SaveFile.unlock(wrong).has("wrong"), "what is no save is refused: %s" % wrong.left(24).c_escape())
+	var was := SaveManager.slot
+	var to := SaveManager.take_in(text)
+	_ok(to >= 0 and to != was and SaveManager.slot == was and SaveManager.slot_summary(to)["level"] == 41, "it goes into an empty one")
+	for _i in SaveManager.SLOT_COUNT:
+		to = SaveManager.take_in(text)
+	_ok(to == -1 and SaveManager.empty_slot() == -1, "and into none if all are taken")
+	SaveManager.erase_slot(was)
+	_ok(Hero.level == 1 and SaveManager.take_in("{}") == -1 and SaveManager.take_in(text) == was and Hero.level == 41 and Hero.gold == 1.5e44,
+		"into the one he is on, he has it at once")
+	for index in SaveManager.SLOT_COUNT:
+		SaveManager.erase_slot(index)
+
+
 func _check_account() -> void:
 	var nobody := {"exists": false, "play": 0.0, "level": 1}
 	var here := func(play: float, level: int = 5) -> Dictionary: return {"exists": true, "play": play, "level": level}

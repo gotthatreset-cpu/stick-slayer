@@ -106,7 +106,7 @@ class Good:
 			"forget":
 				return not Hero.nodes.is_empty()
 			"hourglass":
-				return Hero.income().x > 0.0
+				return Hero.income()[0] > 0.0
 			"cog":
 				return Hero.has_autopilot() and not _enough()
 		return true
@@ -123,10 +123,10 @@ class Good:
 				if left > 0.0:
 					return "Working: %s left" % StatWords.time_left(left)
 			"hourglass":
-				var rate := Hero.income() * float(data["hours"]) * 3600.0
-				if rate.x <= 0.0:
+				var rate := Hero.income(float(data["hours"]) * 3600.0)
+				if rate[0] <= 0.0:
 					return "Fight a little first."
-				return "Now: %s gold, %s experience" % [Num.format(rate.x), Num.format(rate.y)]
+				return "Now: %s gold, %s experience" % [Num.format(rate[0]), Num.format(rate[1])]
 			"chests":
 				if Hero.chest_party > 0:
 					return "%d chests still to come" % Hero.chest_party

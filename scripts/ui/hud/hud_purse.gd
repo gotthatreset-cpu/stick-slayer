@@ -113,7 +113,7 @@ func _refresh(delta: float) -> void:
 	_slow -= delta
 	if _slow <= 0.0:
 		_slow = 0.5
-		_rate = Hero.income().x
+		_rate = Hero.income()[0]
 	if _stale and (_slow > 0.45 or _slow < 0.2):
 		_stale = false
 		damage.tell(Num.format(Hero.damage_per_second()), "damage / s")

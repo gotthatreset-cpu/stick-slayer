@@ -194,7 +194,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	if not _layout.visible:
 		if _settings == null or not _settings.is_capturing():
-			_show_menu()
+			if _slots_host.visible:
+				_back_from_slots()
+			else:
+				_show_menu()
 			get_viewport().set_input_as_handled()
 	elif Platform.is_handheld():
 		get_tree().quit()
@@ -226,7 +229,7 @@ func _show_slots(words: String = "Five games side by side. Pick one to play it."
 	_settings_host.visible = false
 	_slots_host.visible = true
 	if _slots != null:
-		_slots.refresh()
+		_slots.open_list()
 	_layout_pages()
 	# And again once its words have been given a width to wrap in.
 	_layout_again()
@@ -343,9 +346,23 @@ func _build_slots() -> void:
 	_slots = SaveSlotsPanel.new()
 	_slots.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_slots.slot_chosen.connect(_on_slot_chosen)
+	_slots.grew.connect(_on_slots_grew)
+	_slots.taken_in.connect(_on_save_replaced.bind(0))
 	scroll.add_child(_slots)
 
-	_button(_slots_host, "Back", "back", _show_menu)
+	_button(_slots_host, "Back", "back", _back_from_slots)
+
+
+func _back_from_slots() -> void:
+	if not _slots.step_back():
+		_show_menu()
+
+
+func _on_slots_grew() -> void:
+	_slots_words.visible = _slots.view == SaveSlotsPanel.View.LIST
+	if _slots_host.visible:
+		_layout_pages()
+		_layout_again()
 
 
 ## Picking a slot in the main menu loads it and starts playing it. There is

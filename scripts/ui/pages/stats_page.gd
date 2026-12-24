@@ -86,7 +86,7 @@ func _riches() -> Array:
 
 
 func _road() -> Array:
-	var made := Hero.income() * 60.0
+	var made := Hero.income(60.0)
 	return [
 		_row("World and stage", "%d - %d" % [Hero.world, Hero.stage],
 			"furthest in this world: %d" % Hero.best_stage),
@@ -96,8 +96,8 @@ func _road() -> Array:
 		_row("Suns", str(Hero.suns), "transcended %s times" % Num.format(Hero.counter_of("transcensions"))),
 		_stat("Running speed", "run_speed"),
 		_stat("Top speed of a rush", "rush_speed", StatWords.times(2.7 + Hero.stat("rush_speed"))),
-		_row("Gold a minute", Num.format(made.x), "over the last two minutes"),
-		_row("Experience a minute", Num.format(made.y), "he earns half of both while you are away"),
+		_row("Gold a minute", Num.format(made[0]), "over the last two minutes"),
+		_row("Experience a minute", Num.format(made[1]), "he earns half of both while you are away"),
 	]
 
 

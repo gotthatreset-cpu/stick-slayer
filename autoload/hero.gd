@@ -66,7 +66,9 @@ var chest_party: int = 0
 var ui_blocking: bool = false
 
 var _stats: Dictionary = {}
-var _income: Array[Vector3] = []  ## (when, gold, xp)
+## [when, gold, xp] each. Not a Vector3: that is made of small numbers, and what
+## a monster is worth in world 33 is infinite to it.
+var _income: Array[PackedFloat64Array] = []
 
 
 func _ready() -> void:
@@ -273,7 +275,7 @@ func _from_cheaper_days(growth: float) -> void:
 
 
 func gain_xp(amount: float) -> void:
-	if amount <= 0.0:
+	if amount <= 0.0 or not is_finite(amount):  # Levels without end.
 		return
 	xp += amount
 	_note(0.0, amount)
@@ -304,23 +306,26 @@ func spend_stardust(amount: int) -> bool:
 
 
 func _note(some_gold: float, some_xp: float) -> void:
-	_income.append(Vector3(play_time, some_gold, some_xp))
-	while _income.size() > 600 or (not _income.is_empty() and _income[0].x < play_time - 120.0):
+	_income.append(PackedFloat64Array([play_time, some_gold, some_xp]))
+	while _income.size() > 600 or (not _income.is_empty() and _income[0][0] < play_time - 120.0):
 		_income.pop_front()
 
 
-## Gold and experience a second, over the last two minutes.
-func income() -> Vector2:
-	if _income.size() < 2:
-		return _remembered
-	var sum := Vector2.ZERO
-	for one: Vector3 in _income:
-		sum += Vector2(one.y, one.z)
-	return sum / maxf(play_time - _income[0].x, 10.0)
+## Gold and experience a second, over the last two minutes, or what `seconds` of
+## that come to.
+func income(seconds: float = 1.0) -> PackedFloat64Array:
+	var rate := _remembered
+	if _income.size() >= 2:
+		rate = PackedFloat64Array([0.0, 0.0])
+		var over := maxf(play_time - _income[0][0], 10.0)
+		for one: PackedFloat64Array in _income:
+			rate[0] += one[1] / over
+			rate[1] += one[2] / over
+	return PackedFloat64Array([rate[0] * seconds, rate[1] * seconds])
 
 
 ## What it was when the game was closed, until there is something newer.
-var _remembered := Vector2.ZERO
+var _remembered := PackedFloat64Array([0.0, 0.0])
 
 
 func bump(counter: String, amount: float = 1.0) -> void:
@@ -553,9 +558,9 @@ func buy_good(id: String) -> bool:
 			"gold_potion", "xp_potion":
 				potions[id] = float(potions.get(id, 0.0)) + float(good["seconds"])
 			"hourglass":
-				var rate := income() * float(good["hours"]) * 3600.0
-				gain_gold(rate.x, "bazaar")
-				gain_xp(rate.y)
+				var rate := income(float(good["hours"]) * 3600.0)
+				gain_gold(rate[0], "bazaar")
+				gain_xp(rate[1])
 			"chests":
 				chest_party += int(good["count"])
 			"forget":
@@ -738,7 +743,7 @@ func enter_world(which: int) -> void:
 	heavy_hits = 0
 	titan_hits = 0
 	_income.clear()
-	_remembered = Vector2.ZERO
+	_remembered = PackedFloat64Array([0.0, 0.0])
 	recompute()
 	energy = stat("energy_max")
 	mana = stat("mana_max")
@@ -791,7 +796,7 @@ func to_dict() -> Dictionary:
 		"best_stage": best_stage, "kills": kills, "gold": gold, "gear": gear,
 		"gear_count": gear_count, "offers": offers, "cooldowns": cooldowns,
 		"potions": potions, "chest_party": chest_party, "energy": energy, "mana": mana,
-		"income": [rate.x, rate.y], "deepest": deepest, "embers": embers,
+		"income": [rate[0], rate[1]], "deepest": deepest, "embers": embers,
 		"embers_ever": embers_ever, "guardians": guardians, "suns": suns, "elders": elders,
 	}
 
@@ -846,7 +851,9 @@ func from_dict(data: Dictionary) -> void:
 	titan_hits = 0
 	_income.clear()
 	var rate: Array = data.get("income", [0.0, 0.0])
-	_remembered = Vector2(float(rate[0]), float(rate[1]))
+	_remembered = PackedFloat64Array([0.0, 0.0])
+	for i in mini(rate.size(), 2):  # 1.6.0 could write "infinite" here.
+		_remembered[i] = float(rate[i]) if is_finite(float(rate[i])) else 0.0
 	recompute()
 	Automator.from_dict(data)
 	energy = clampf(float(data.get("energy", 100.0)), 0.0, stat("energy_max"))

@@ -339,15 +339,15 @@ func _award_offline_progress() -> void:
 		return
 	last_save_unix = int(Time.get_unix_time_from_system())  # Never the same hours twice.
 	var counted := mini(away, OFFLINE_CAP_SECONDS)
-	var earned := Hero.income() * counted * (OFFLINE_EFFICIENCY + Hero.stat("offline"))
-	if earned.x <= 0.0 and earned.y <= 0.0:
+	var earned := Hero.income(counted * (OFFLINE_EFFICIENCY + Hero.stat("offline")))
+	if earned[0] <= 0.0 and earned[1] <= 0.0:
 		return
-	Hero.gain_gold(floorf(earned.x), "offline")
-	Hero.gain_xp(floorf(earned.y))
-	last_offline = {"gold": floorf(earned.x), "xp": floorf(earned.y),
+	Hero.gain_gold(floorf(earned[0]), "offline")
+	Hero.gain_xp(floorf(earned[1]))
+	last_offline = {"gold": floorf(earned[0]), "xp": floorf(earned[1]),
 		"seconds": away, "capped": away > counted}
 	EventBus.offline_earnings.emit(
-		floorf(earned.x), floorf(earned.y), away, away > counted)
+		floorf(earned[0]), floorf(earned[1]), away, away > counted)
 
 
 func _read(path: String) -> Dictionary:
@@ -489,6 +489,30 @@ func folder() -> String:
 func save_text(index: int) -> String:
 	var path := _best_copy(index)
 	return "" if path.is_empty() else FileAccess.get_file_as_string(path)
+
+
+## The first empty one, or -1. The one in play is never empty, written yet or not.
+func empty_slot() -> int:
+	for index in SLOT_COUNT:
+		if not has_save(index) and not (index == slot and Account.is_playing()):
+			return index
+	return -1
+
+
+## A save from a file, into an empty one: nothing that is here is lost by it. As
+## if it had been written just now, or every loading of it would pay for the
+## hours since. Gives the slot, or -1.
+func take_in(text: String) -> int:
+	var to := empty_slot()
+	var data := _parse(text, "a save from a file")
+	if to < 0 or typeof(data.get("hero")) != TYPE_DICTIONARY:
+		return -1
+	data["saved_unix"] = int(Time.get_unix_time_from_system())
+	if not _write(to, JSON.stringify(data, "\t")):
+		return -1
+	if to == slot:
+		reload()  # Or he who has done nothing yet is written over it.
+	return to
 
 
 ## Put a save from elsewhere here. What was here is kept beside it.

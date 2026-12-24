@@ -12,10 +12,25 @@ extends VBoxContainer
 ## actually playing.
 
 signal slot_chosen(index: int)
+## It is another height now.
+signal grew
+## A save has come in from a file.
+signal taken_in
+
+enum View {LIST, OUT, IN}
 
 ## Set false in the main menu, where there is nothing to go back to.
 @export var show_current_marker: bool = true
 
+## An iPhone gives a game no window to choose a file in, but shows this folder of
+## it in Files, under "On My iPhone".
+const SHARED := "user://Save files"
+
+var view: View = View.LIST
+## The one being written to a file.
+var _out: int = 0
+var _said: String = ""
+var _said_well: bool = true
 var _confirming_erase: int = -1
 
 
@@ -24,13 +39,38 @@ func _ready() -> void:
 	refresh()
 
 
+## Back to the list, as when it is opened.
+func open_list() -> void:
+	view = View.LIST
+	_said = ""
+	_confirming_erase = -1
+	refresh()
+
+
+## For the Back button under it, and Esc: from the pages about files to the list.
+## False if it is on the list already.
+func step_back() -> bool:
+	if view == View.LIST:
+		return false
+	open_list()
+	return true
+
+
 func refresh() -> void:
 	for child: Node in get_children():
 		remove_child(child)
 		child.queue_free()
-
-	for i: int in SaveManager.SLOT_COUNT:
-		add_child(_build_row(i))
+	match view:
+		View.LIST:
+			_say()
+			for i: int in SaveManager.SLOT_COUNT:
+				add_child(_build_row(i))
+			_wide("Load a save from a file", "cache", _show.bind(View.IN))
+		View.OUT:
+			_build_out()
+		View.IN:
+			_build_in()
+	grew.emit()
 
 
 func _build_row(index: int) -> Control:
@@ -115,6 +155,15 @@ func _build_row(index: int) -> Control:
 		UiTheme.give_icon(erase, UiIcons.of("erase"), 20)
 		UiTheme.hug(erase)
 	erase.pressed.connect(_on_erase_pressed.bind(index))
+	var out := Button.new()
+	out.text = "To file"
+	out.focus_mode = Control.FOCUS_NONE
+	out.custom_minimum_size = Vector2(122.0 if portrait else 110.0, 44.0)
+	out.pressed.connect(func() -> void:
+		AudioManager.click()
+		_out = index
+		_show(View.OUT))
+	buttons.add_child(out)
 	buttons.add_child(erase)
 
 	return frame
@@ -143,6 +192,170 @@ func _row_style(is_current: bool, exists: bool) -> StyleBox:
 	return look.pad(12.0, 10.0)
 
 
+# --------------------------------------------------------------------- files
+
+func _show(which: View) -> void:
+	view = which
+	_said = ""
+	_confirming_erase = -1
+	refresh()
+
+
+func _build_out() -> void:
+	add_child(UiTheme.heading("Save %d as a text file" % (_out + 1)))
+	_words("Everything in this save, locked in a small text file. Keep it somewhere safe, or load it on another device.")
+	_say()
+	if Platform.has_file_window():
+		_wide("Save to a file", "saves", _ask_where, true)
+	elif Platform.shares_folder():
+		_wide("Save to a file", "saves", _write_shared, true)
+		_words("It goes to the Files app: On My iPhone, Stick Slayer, Save files.")
+	_wide("Copy it as text", "saves", _copy)
+
+
+func _build_in() -> void:
+	add_child(UiTheme.heading("Load a save from a file"))
+	var to := SaveManager.empty_slot()
+	if to < 0:
+		_words("All five saves are taken. Erase one first: a save from a file never takes the place of another.")
+		_say()
+		return
+	_words("It becomes Save %d, which is empty. The others stay as they are." % (to + 1))
+	_say()
+	if Platform.has_file_window():
+		_wide("Choose a file", "cache", _ask_which, true)
+	elif Platform.shares_folder():
+		var files := _shared_files()
+		for called: String in files:
+			_wide(called.trim_suffix(".txt").trim_prefix("Stick Slayer "), "cache", _load.bind(SHARED + "/" + called))
+		_words("Put more of them in the Files app, in On My iPhone, Stick Slayer, Save files." if not files.is_empty()
+			else "Put the file in the Files app, in On My iPhone, Stick Slayer, Save files, and come back here.")
+	_wide("Paste copied text", "saves", _paste)
+
+
+## The newest first, and no more than can be looked over.
+func _shared_files() -> Array[String]:
+	DirAccess.make_dir_recursive_absolute(SHARED)
+	var found: Array[String] = []
+	for called: String in DirAccess.get_files_at(SHARED):
+		if called.get_extension().to_lower() == "txt":
+			found.append(called)
+	found.sort_custom(func(a: String, b: String) -> bool:
+		return FileAccess.get_modified_time(SHARED + "/" + a) > FileAccess.get_modified_time(SHARED + "/" + b))
+	return found.slice(0, 12)
+
+
+func _locked() -> String:
+	if _out == SaveManager.slot and Account.is_playing():
+		SaveManager.save_game()
+	return SaveFile.lock(SaveManager.save_text(_out))
+
+
+func _ask_where() -> void:
+	_ask(DisplayServer.FILE_DIALOG_MODE_SAVE_FILE, "Save to a file", SaveFile.name_for(_out), _on_where)
+
+
+func _ask_which() -> void:
+	_ask(DisplayServer.FILE_DIALOG_MODE_OPEN_FILE, "Load a save", "", _on_which)
+
+
+func _ask(mode: DisplayServer.FileDialogMode, title: String, called: String, then: Callable) -> void:
+	# Where a file from a mail or a chat ends up too.
+	var how := DisplayServer.file_dialog_show(title, OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS),
+		called, false, mode, ["*.txt;Text file;text/plain"], then, get_window().get_window_id())
+	if how != OK:
+		_tell("The window to choose a file did not open. Use the text instead.", false)
+
+
+func _on_where(chosen: bool, paths: PackedStringArray, _filter: int) -> void:
+	if not chosen or paths.is_empty():
+		return
+	var path := paths[0]
+	# Android gives an address, which is not to be touched.
+	if not path.contains("://") and path.get_extension().to_lower() != "txt":
+		path += ".txt"
+	_wrote(SaveFile.write(path, _locked()))
+
+
+func _on_which(chosen: bool, paths: PackedStringArray, _filter: int) -> void:
+	if chosen and not paths.is_empty():
+		_load(paths[0])
+
+
+func _write_shared() -> void:
+	DirAccess.make_dir_recursive_absolute(SHARED)
+	_wrote(SaveFile.write(SHARED + "/" + SaveFile.name_for(_out), _locked()))
+
+
+func _wrote(wrong: String) -> void:
+	_tell("Save %d is in the file." % (_out + 1) if wrong.is_empty() else wrong, wrong.is_empty())
+
+
+func _copy() -> void:
+	DisplayServer.clipboard_set(_locked())
+	_tell("Copied. Paste it into a note or a message to yourself, all of it.", true)
+
+
+func _paste() -> void:
+	_take(SaveFile.unlock(DisplayServer.clipboard_get()))
+
+
+func _load(path: String) -> void:
+	_take(SaveFile.read(path))
+
+
+func _take(found: Dictionary) -> void:
+	if found.has("wrong"):
+		_tell(String(found["wrong"]), false)
+		return
+	if Account.is_playing():
+		SaveManager.save_game()
+	var to := SaveManager.take_in(String(found["save"]))
+	if to < 0:
+		_tell("That save cannot be read by this version of the game.", false)
+		return
+	view = View.LIST
+	_tell("Loaded: it is Save %d now." % (to + 1), true)
+	taken_in.emit()
+	Account.sync()
+
+
+func _tell(words: String, well: bool) -> void:
+	_said = words
+	_said_well = well
+	refresh()
+
+
+func _say() -> void:
+	if not _said.is_empty():
+		_words(_said, UiTheme.GOOD if _said_well else UiTheme.BAD)
+
+
+func _words(text: String, colour: Color = UiTheme.TEXT_DIM) -> void:
+	var label := UiTheme.body(text)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_color_override("font_color", colour)
+	add_child(label)
+
+
+func _wide(text: String, icon: String, action: Callable, main: bool = false) -> void:
+	var button := Button.new()
+	button.text = text
+	button.focus_mode = Control.FOCUS_NONE
+	button.clip_text = false
+	button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	button.custom_minimum_size = Vector2(0.0, 54.0)
+	if main:
+		UiTheme.primary(button)
+	UiTheme.give_icon(button, UiIcons.of(icon), 26)
+	UiTheme.hug(button)
+	button.pressed.connect(func() -> void:
+		AudioManager.click()
+		action.call())
+	button.mouse_entered.connect(AudioManager.hover)
+	add_child(button)
+
+
 # ------------------------------------------------------------------- actions
 
 func _on_play_pressed(index: int) -> void:
@@ -158,6 +371,7 @@ func _on_erase_pressed(index: int) -> void:
 		refresh()
 		return
 	_confirming_erase = -1
+	_said = ""
 	SaveManager.erase_slot(index)
 	refresh()
 

@@ -98,6 +98,17 @@ func is_handheld() -> bool:
 		or OS.has_feature("web_ios") or OS.has_feature("web_android")
 
 
+## Can the player choose a file in the device's own window? Not on an iPhone.
+func has_file_window() -> bool:
+	return DisplayServer.has_feature(DisplayServer.FEATURE_NATIVE_DIALOG_FILE) \
+		and not OS.get_cmdline_user_args().has("--iphone-files")
+
+
+## Or put one in a folder of the game that the Files app shows?
+func shares_folder() -> bool:
+	return OS.has_feature("ios") or OS.get_cmdline_user_args().has("--iphone-files")
+
+
 ## A handheld with a tablet's shape. Goes by the window, so that half a split
 ## screen is laid out as what it looks like.
 func is_tablet() -> bool:

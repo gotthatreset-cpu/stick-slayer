@@ -54,6 +54,12 @@ looks like a known character.
   `scenes/test/clan_years.tscn` plays ten thousand hours of it in half a minute.
 - **Stardust** (bosses the first time, deeds) buys brews in the Bazaar, and looks.
 - Away, he goes on at half pace, for up to eight hours.
+- A save can be a **text file** (`SaveFile`): squeezed, locked with AES-256 and
+  sealed, so that one changed letter keeps it shut. The key is in the game and the
+  source is public: it keeps out the curious, not the determined. Saves > To file,
+  and Load a save, which only ever fills an empty one. Windows and Android have
+  their own window for files; an iPhone shows the game's folder in the Files app.
+  All of them can copy and paste it.
 
 ## Who is who
 
@@ -104,4 +110,6 @@ functions meant for it. UI finds things by group, never by path.
 godot --headless --path . res://scenes/test/compile.tscn       every script loads
 godot --headless --path . res://scenes/test/playthrough.tscn   plays a world in seconds
 godot --path . res://scenes/test/shoot.tscn -- out.png 590 1280 stage=33 gear=9
+godot --headless --path . res://scenes/test/make_endgame.tscn -- out=FILE.txt clan=CLAN.json until=42   a save from the far end
+godot --path . res://scenes/test/look_at_save.tscn -- FOLDER size=390x844 file=FILE.txt   every page of a save
 ```

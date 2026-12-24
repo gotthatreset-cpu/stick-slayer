@@ -24,6 +24,9 @@ tablets (either way).
 Settings or the pause menu, log in with it on the others, and the five saves follow. It is not needed to play. What is
 kept, and where: [docs/PRIVACY.md](docs/PRIVACY.md).
 
+**A save as a text file:** Saves, To file; and Load a save on the other side. It is
+locked, and a changed one does not open.
+
 Tap to hit (it takes energy), buy gear with gold, spend skill points in a tree
 of 792 stars, and beat the boss of stage 100 to finish a world. Then ascend, and
 let the guardians help with the next time round. The **Automator**, a node of the
