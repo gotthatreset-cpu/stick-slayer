@@ -77,10 +77,6 @@ func _ready() -> void:
 	restock(true)
 
 
-func _process(delta: float) -> void:
-	play_time += delta
-
-
 # ------------------------------------------------------------------- stats
 
 ## What each is before anything is bought. Everything that adds to one, adds;

@@ -124,6 +124,20 @@ func _on_settings_changed() -> void:
 	_calm = Settings.get("calm") == true
 
 
+## A plate is up under the strip, or a banner across the fight.
+func has_plate() -> bool:
+	return _plate != null
+
+
+func has_banner() -> bool:
+	return _banner != null
+
+
+## Something that fills the whole fight.
+func covers_all() -> bool:
+	return _banner != null and _banner.sort == Sort.WORLD
+
+
 func is_showing() -> bool:
 	return _banner != null or _plate != null
 
@@ -254,12 +268,15 @@ func _on_deed_done(id: String, display_name: String, description: String) -> voi
 
 
 func _on_world_completed(world: int, first_time: bool) -> void:
+	if not first_time:
+		# He stays by the last boss until he is sent on, and it falls over and over.
+		return
 	_banners.clear()
 	_plates.clear()
 	_banner = null
 	var one := _moment(Sort.WORLD, "World %d is yours" % world,
 		"He can ascend from here. It is on the Worlds page." if Hero.counter_of("ascensions") <= 0.0
-			else "A crown, and more damage with it." if first_time else "Again. The dead never learn.", GOLD)
+			else "A crown, and more damage with it.", GOLD)
 	one.icon = CROWN
 	_celebrate(one)
 

@@ -68,6 +68,8 @@ func reseed(number: int) -> void:
 
 func _physics_process(delta: float) -> void:
 	if not Hero.ui_blocking:
+		# Here and nowhere else: time on the title screen is not time played.
+		Hero.play_time += delta
 		step(delta)
 
 
@@ -335,9 +337,19 @@ func _boss_beaten(foe: Monster) -> void:
 	_clear()
 
 
+## He gets away, but not with everything: what the player knocked out of him stays
+## on the road. A third of what half a minute among the small ones would bring, so
+## nobody gets rich by losing, but whoever keeps trying does get stronger.
 func _boss_escapes() -> void:
 	boss_clock = 0.0
 	var lost := Hero.stage
+	var foe := target()
+	if foe != null and foe.boss:
+		var kills := Content.number("boss_left", 16.0) * (0.5 + 0.5 * (1.0 - foe.share()))
+		var small := Monster.new()
+		small.stage = maxi(foe.stage - 1, 1)
+		Hero.gain_gold(ceilf(_gold_for(small) * kills), "kill", foe.at)
+		Hero.gain_xp(_xp_for(small) * kills)
 	Hero.bump("bosses_escaped")
 	Hero.auto_advance = false
 	winded = 1.5

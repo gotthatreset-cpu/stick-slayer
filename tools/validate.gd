@@ -33,6 +33,7 @@ func _ready() -> void:
 	_check_bazaar()
 	_check_saving()
 	_check_numbers()
+	_check_time()
 	_check_figures()
 	_check_settings()
 	_check_signals()
@@ -184,6 +185,20 @@ func _check_boss() -> void:
 	EventBus.boss_escaped.disconnect(count)
 	_ok(lost[0] == 1 and Hero.stage == 4, "too weak, the boss gets away and he is back at stage 4")
 	_ok(not Hero.auto_advance, "and does not run straight back into it")
+	# Whoever only ever tries again must get there too, if slowly.
+	_fresh(5)
+	Hero.buy_offer(0)
+	var tries := 0
+	while Hero.best_stage == 5 and tries < 40:
+		tries += 1
+		_battle.set_auto_advance(true)
+		_run(36.0)
+		while Hero.gold >= Hero.offer_cost():
+			Hero.buy_offer(0)
+		for slot_id: String in Hero.gear:
+			while Hero.level_gear(slot_id):
+				pass
+	_ok(Hero.best_stage > 5, "trying again and again gets him there in the end (%d times)" % tries)
 	_fresh(5)
 	Hero.gold = 1e12
 	for _i in 8:
@@ -522,6 +537,24 @@ func _check_numbers() -> void:
 	Hero.crowns = 30
 	Hero.enter_world(31)
 	_ok(is_finite(_battle.stage_hp(100) * 1e6), "world 31 still fits in a number (%s)" % Num.format(_battle.stage_hp(100)))
+
+
+## The title offers "Continue" to whoever has played, and only to them.
+func _check_time() -> void:
+	print("\n-- time played --")
+	_fresh()
+	var idle := Hero.play_time
+	Hero.propagate_call("_process", [5.0])
+	_ok(Hero.play_time == idle, "nothing counts on the title screen")
+	SaveManager.erase_slot(SaveManager.slot) if SaveManager.has_method("erase_slot") else SaveManager.wipe()
+	Hero.reset_all()
+	SaveManager.autosave_enabled = true
+	SaveManager._save_on_background()
+	_ok(not SaveManager.has_save(), "leaving the title without having played saves nothing")
+	SaveManager.autosave_enabled = false
+	idle = Hero.play_time
+	_battle._physics_process(1.0)
+	_ok(is_equal_approx(Hero.play_time, idle + 1.0), "and a second on the road is a second")
 
 
 ## The figures of a fight are to be read, however many there are.

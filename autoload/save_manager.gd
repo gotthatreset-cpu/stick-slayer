@@ -102,7 +102,8 @@ func _process(delta: float) -> void:
 	_timer += delta
 	if _timer >= AUTOSAVE_INTERVAL:
 		_timer = 0.0
-		save_game()
+		if not _nothing_yet():
+			save_game()
 
 
 func _notification(what: int) -> void:
@@ -140,11 +141,17 @@ func _notification(what: int) -> void:
 			_on_resumed()
 
 
+## He is still on the title and has never played: a save now would have the title
+## offer to go on with nothing, and take up one of the five.
+func _nothing_yet() -> bool:
+	return Hero.play_time <= 0.0 and not has_save()
+
+
 ## Backgrounded: write now, while we still can.
 func _save_on_background() -> void:
 	if not autosave_enabled:
 		return
-	if not is_instance_valid(Hero):
+	if not is_instance_valid(Hero) or _nothing_yet():
 		return
 	_timer = 0.0
 	save_game()
@@ -166,7 +173,7 @@ func _save_on_exit() -> void:
 	# already be gone. WM_CLOSE_REQUEST (the normal quit path) always arrives
 	# first and while everything is still alive, so this guard only ever bites
 	# on an abnormal shutdown - where skipping the save is the right answer.
-	if not is_instance_valid(Hero):
+	if not is_instance_valid(Hero) or _nothing_yet():
 		return
 	_saved_on_exit = true
 	save_game()

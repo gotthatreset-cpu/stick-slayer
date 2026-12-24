@@ -247,7 +247,8 @@ func _process(delta: float) -> void:
 		queue_redraw()
 		return
 	_wait -= delta
-	if _wait > 0.0 or hud.is_covered():
+	# One thing at a time: what a banner has just said is not to be written over it.
+	if _wait > 0.0 or hud.is_covered() or hud.ceremony() != null and hud.ceremony().has_banner():
 		return
 	_wait = 0.25
 	for tip: Dictionary in TIPS:

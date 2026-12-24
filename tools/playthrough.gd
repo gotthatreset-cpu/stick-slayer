@@ -110,7 +110,7 @@ func _think() -> void:
 		_deep_at = _clock
 	if _clock - _deep_at < float(_o["ascend"]) * 60.0 or not Hero.can_ascend():
 		return
-	var up := Hero.can_transcend() and Hero.suns_due() >= maxi(int(_opt("suns", "4")), int(counter("suns") * 0.25))
+	var up := Hero.can_transcend() and Hero.suns_due() >= maxi(int(_opt("suns", "4")), int(counter("suns") * float(_opt("share", "0.25"))))
 	var won := Hero.embers_for()
 	var first := Hero.counter_of("ascensions")
 	var said := "%9s  %s %2d: depth %4d after %8s (first hundred %8s)  level %3d  +%s Embers" % [

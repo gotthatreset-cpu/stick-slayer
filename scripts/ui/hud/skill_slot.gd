@@ -315,7 +315,12 @@ func _sweep(box: Rect2, share: float) -> void:
 		var way := Vector2(-sin(a), -cos(a))
 		var far := minf(half.x / maxf(absf(way.x), 0.0001), half.y / maxf(absf(way.y), 0.0001))
 		points.append(box.get_center() + way * far)
-	draw_colored_polygon(points, shade)
+	# A slice at a time: as one shape it could not always be cut into triangles.
+	var middle_ := box.get_center()
+	for k in range(1, points.size() - 1):
+		if absf((points[k] - middle_).cross(points[k + 1] - middle_)) > 0.05:
+			draw_primitive(PackedVector2Array([middle_, points[k], points[k + 1]]),
+				PackedColorArray([shade, shade, shade]), PackedVector2Array())
 
 
 ## A bright line round the edge, as long as there is time left.

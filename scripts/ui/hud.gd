@@ -129,7 +129,8 @@ func _put_strip(top_middle: Vector2, scale_by: float) -> void:
 func _place_again() -> void:
 	var under := HudStage.SIZE * stage.scale
 	_again.size = Vector2(262.0, 52.0)
-	_again.position = stage.position + Vector2((under.x - _again.size.x) * 0.5, under.y + 10.0)
+	_again.position = stage.position + Vector2((under.x - _again.size.x) * 0.5,
+		under.y + (76.0 if _made_room else 10.0))
 	_again.pivot_offset = _again.size * 0.5
 	if not _again.text.is_empty():
 		UiTheme.hug(_again)
@@ -145,22 +146,27 @@ func _process(_delta: float) -> void:
 
 
 func _refresh_again() -> void:
-	var behind := Hero.stage < Hero.best_stage and not boss.visible
+	var done := _world_is_done() and not is_covered()
+	var behind := Hero.stage < Hero.best_stage and not boss.visible or done
 	if behind != _again.visible:
 		_again.visible = behind
 		if behind:
 			UiTheme.pop(_again, 0.10)
 	if not behind:
 		return
-	var says := "Try the boss again" if Hero.is_boss_stage(Hero.best_stage) \
-		else "Back to stage %d" % Hero.best_stage
+	var plate := ceremony() != null and ceremony().has_plate()
+	if plate != _made_room:
+		_made_room = plate
+		_place_again()
+	var fights := Hero.is_boss_stage(Hero.best_stage) and not done
+	var says := "On to world %d" % (Hero.world + 1) if done \
+		else "Try the boss again" if fights else "Back to stage %d" % Hero.best_stage
 	if says != _again_says:
 		_again_says = says
 		_again.text = says
 		UiTheme.give_icon(_again, UiIcons.of(
-			"skull" if Hero.is_boss_stage(Hero.best_stage) else "ahead"), 30,
-			not Hero.is_boss_stage(Hero.best_stage))
-		if Hero.is_boss_stage(Hero.best_stage):
+			"skull" if fights else "ahead"), 30, not fights)
+		if fights:
 			for state: String in ["icon_normal_color", "icon_hover_color",
 					"icon_pressed_color", "icon_hover_pressed_color"]:
 				_again.remove_theme_color_override(state)
@@ -171,7 +177,25 @@ func _refresh_again() -> void:
 
 ## Something lies over the game that has to be dealt with first.
 func is_covered() -> bool:
-	return Hero.ui_blocking or is_instance_valid(_welcome)
+	return Hero.ui_blocking or is_instance_valid(_welcome) \
+		or ceremony() != null and ceremony().covers_all()
+
+
+## The big moments, or null in a test without any.
+func ceremony() -> Ceremony:
+	if _ceremony == null and get_parent() != null:
+		_ceremony = get_parent().get_node_or_null("Ceremony") as Ceremony
+	return _ceremony
+
+
+var _ceremony: Ceremony
+## Whether the button under the strip has made room for a plate.
+var _made_room: bool = false
+
+
+## This world is done and he is still in it: the way on is the thing to show.
+func _world_is_done() -> bool:
+	return Hero.crowns >= Hero.world and Hero.stage >= Hero.STAGES
 
 
 ## About where the monster in front of him is.
@@ -244,6 +268,14 @@ func _on_pause() -> void:
 
 func _on_again() -> void:
 	AudioManager.click()
+	if _world_is_done():
+		var host := get_tree().get_first_node_in_group("panels") as PanelHost
+		host.open("worlds")
+		var worlds := host.page("worlds") as WorldsPage
+		worlds.look_at_view(0)
+		worlds.refresh()
+		worlds.go_to(Hero.world + 1)
+		return
 	battle.set_auto_advance(true)
 
 

@@ -23,7 +23,7 @@
 	"kills_per_stage": 10, "hp_first": 12, "hp_growth": 1.23,
 	"world_hp": 65, "world_gold": 2,
 	"gold_share": 0.014, "gold_growth": 0.997,
-	"boss_seconds": 30, "boss_hp": 170, "boss_gold": 30, "boss_xp": 8, "boss_stardust": 2,
+	"boss_seconds": 30, "boss_hp": 170, "boss_gold": 30, "boss_left": 16, "boss_xp": 8, "boss_stardust": 2,
 	"world_boss_hp": 2, "world_stardust": 50,
 	"elite_chance": 0.06, "elite_hp": 3, "elite_gold": 4, "treasure_gold": 12,
 	"xp_first": 30, "xp_growth": 1.17, "xp_kill": 1, "xp_stage": 1.05, "xp_world": 14,

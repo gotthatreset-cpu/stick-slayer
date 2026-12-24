@@ -527,7 +527,9 @@ func _on_stage_cleared(stage: int, first_time: bool) -> void:
 		play("stage_clear")
 
 
-func _on_world_completed(_world: int, _first_time: bool) -> void:
+func _on_world_completed(_world: int, first_time: bool) -> void:
+	if not first_time:
+		return
 	play("world_done")
 	duck(0.10, 5.5)
 

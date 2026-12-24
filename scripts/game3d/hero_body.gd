@@ -73,6 +73,11 @@ var _caped: bool = false
 var _flap: float = 0.0
 
 
+func _init() -> void:
+	# Something to swing from, should the first blow come before the first frame.
+	HeroMoves.guard(0.0, now)
+
+
 func _ready() -> void:
 	skeleton = Skeleton3D.new()
 	add_child(skeleton)
