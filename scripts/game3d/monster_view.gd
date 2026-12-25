@@ -16,6 +16,8 @@ const DUST := Color("#d9c7a8")
 
 var world: GameWorld
 var models := MonsterModels.new()
+## Those who follow the gravecaller.
+var crew := PathCrew.new()
 
 var _standing: Dictionary[int, MonsterBody] = {}
 var _spare: Dictionary[String, Array] = {}
@@ -43,6 +45,8 @@ func _ready() -> void:
 		_corpses.append(corpse)
 		add_child(corpse)
 	add_child(_chips)
+	crew.setup(world, models)
+	add_child(crew)
 	_early = 6
 	var layer := CanvasLayer.new()
 	layer.layer = 0
@@ -233,5 +237,6 @@ func shift(by: float) -> void:
 	for corpse: MonsterCorpse in _corpses:
 		corpse.shift(by)
 	_chips.shift(by)
+	crew.shift(by)
 	for body: MonsterBody in _standing.values():
 		body.position += back

@@ -59,6 +59,23 @@ func _ready() -> void:
 		else:
 			Hero.counters["most_crowns"] = 1.0
 			Clan.found("The Hollow Company", 0)
+	if o.has("path"):  # reaper, or reaper:12 for so many steps along it
+		Hero.choose_path(String(o["path"]).get_slice(":", 0))
+		for _i in int(String(o["path"]).get_slice(":", 1)):
+			for node: Dictionary in Content.path(Hero.path)["nodes"]:
+				if Hero.buy_step(node["id"]):
+					break
+	if o.has("shards"):
+		Hero.shards = int(o["shards"])
+		Hero.counters["shards"] = 99.0
+		for one: Dictionary in Content.artifacts.slice(0, 5):
+			Hero.raise_artifact(one["id"])
+			Hero.wear_artifact(one["id"])
+	if o.has("plan"):
+		Hero.tree_plans[0] = Planner.ready_made(String(o["plan"]))
+		Hero.plan_on = true
+	if o.has("medals"):
+		Hero.medals = {"heads": 4, "giant": 2, "still": 1}
 	Hero.recompute()
 	var game := (load("res://scenes/game/game.tscn") as PackedScene).instantiate()
 	get_tree().root.add_child.call_deferred(game)
@@ -72,6 +89,10 @@ func _ready() -> void:
 		Hero.mana = 100.0
 		battle.use_skill(String(o["skill"]))
 		await get_tree().create_timer(0.15).timeout
+	if o.has("trial"):  # which one, and how many seconds into it
+		battle.start_trial(String(o["trial"]).get_slice(":", 0))
+		battle.trial.clock = float(String(o["trial"]).get_slice(":", 1))
+		await get_tree().create_timer(1.0).timeout
 	if o.has("open"):
 		var shown := get_tree().get_first_node_in_group(String(o["open"]))
 		if o.has("page"):

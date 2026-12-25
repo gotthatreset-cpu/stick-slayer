@@ -1,0 +1,2808 @@
+{
+	"_comment": [
+		"From tools/design/make_paths.py: change it there. battle.gd's PathArts says what each skill does."
+	],
+	"opens_at": 10,
+	"levels_a_point": 3,
+	"paths": [
+		{
+			"id": "frankenstein",
+			"name": "Frankenstein",
+			"title": "The Stitched One",
+			"art": "strength",
+			"colour": "#6fb3a8",
+			"weapon": "fists",
+			"words": "Slow, and every blow is an earthquake.",
+			"gift": "Weight",
+			"gift_words": "He swings slower and much harder. Every fourth swing is a slam that runs on to the next monster.",
+			"base": [
+				{
+					"op": "mult",
+					"stat": "haste",
+					"value": 0.62
+				},
+				{
+					"op": "mult",
+					"stat": "damage",
+					"value": 1.23
+				},
+				{
+					"op": "mult",
+					"stat": "click",
+					"value": 0.8
+				}
+			],
+			"skills": [
+				{
+					"id": "slam",
+					"name": "Ground Slam",
+					"kind": "instant",
+					"colour": "#6fb3a8",
+					"blurb": "One huge blow. Half of it runs down the road to the next two.",
+					"energy": 14,
+					"cooldown": 8,
+					"power": 7,
+					"hits": 2,
+					"share": 0.5
+				},
+				{
+					"id": "bolt",
+					"name": "Living Lightning",
+					"kind": "timed",
+					"colour": "#7fd4ff",
+					"blurb": "His blows throw lightning, and some of it leaps on to the next one.",
+					"mana": 30,
+					"cooldown": 40,
+					"seconds": 15,
+					"power": 0.45,
+					"share": 0.5
+				},
+				{
+					"id": "jolt",
+					"name": "Jolt",
+					"kind": "timed",
+					"colour": "#ffe06a",
+					"blurb": "The monster is stunned: a boss's clock stands still, and it takes more.",
+					"energy": 16,
+					"cooldown": 25,
+					"seconds": 5,
+					"power": 1.5
+				},
+				{
+					"id": "heart",
+					"name": "Second Heart",
+					"kind": "timed",
+					"colour": "#d8645a",
+					"blurb": "Taps cost nothing, and everything he does lands harder.",
+					"mana": 34,
+					"cooldown": 50,
+					"seconds": 10,
+					"power": 1.6
+				}
+			],
+			"nodes": [
+				{
+					"id": "pa_fran_01",
+					"column": 0,
+					"row": 1,
+					"name": "Thick neck",
+					"blurb": "+8% damage",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "damage",
+							"value": 0.08
+						}
+					],
+					"big": false,
+					"colour": "#6fb3a8",
+					"icon": "gift",
+					"after": 0,
+					"needs": ""
+				},
+				{
+					"id": "pa_fran_02",
+					"column": 0,
+					"row": 2,
+					"name": "Bigger fists",
+					"blurb": "Slams are 40% stronger",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "gift_power",
+							"value": 0.4
+						}
+					],
+					"big": false,
+					"colour": "#6fb3a8",
+					"icon": "gift",
+					"after": 0,
+					"needs": "pa_fran_01"
+				},
+				{
+					"id": "pa_fran_03",
+					"column": 0,
+					"row": 3,
+					"name": "Iron staples",
+					"blurb": "+10% boss damage",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "boss_damage",
+							"value": 0.1
+						}
+					],
+					"big": false,
+					"colour": "#6fb3a8",
+					"icon": "gift",
+					"after": 0,
+					"needs": "pa_fran_02"
+				},
+				{
+					"id": "pa_fran_04",
+					"column": 0,
+					"row": 4,
+					"name": "Heavier still",
+					"blurb": "Slams are 60% stronger",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "gift_power",
+							"value": 0.6
+						}
+					],
+					"big": false,
+					"colour": "#6fb3a8",
+					"icon": "gift",
+					"after": 0,
+					"needs": "pa_fran_03"
+				},
+				{
+					"id": "pa_fran_10",
+					"column": 1,
+					"row": 0,
+					"name": "Ground Slam",
+					"blurb": "One huge blow. Half of it runs down the road to the next two.",
+					"effects": [
+						{
+							"op": "skill",
+							"stat": "slam"
+						}
+					],
+					"big": true,
+					"colour": "#6fb3a8",
+					"icon": "slam",
+					"after": 0,
+					"needs": ""
+				},
+				{
+					"id": "pa_fran_11",
+					"column": 1,
+					"row": 1,
+					"name": "Broad hands",
+					"blurb": "+2 power for Ground Slam",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "slam_power",
+							"value": 2
+						}
+					],
+					"big": false,
+					"colour": "#6fb3a8",
+					"icon": "slam",
+					"after": 0,
+					"needs": "pa_fran_10"
+				},
+				{
+					"id": "pa_fran_12",
+					"column": 1,
+					"row": 2,
+					"name": "Long crack",
+					"blurb": "Ground Slam reaches one more",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "slam_hits",
+							"value": 1
+						}
+					],
+					"big": false,
+					"colour": "#6fb3a8",
+					"icon": "slam",
+					"after": 0,
+					"needs": "pa_fran_11"
+				},
+				{
+					"id": "pa_fran_13",
+					"column": 1,
+					"row": 3,
+					"name": "Both arms",
+					"blurb": "+3 power for Ground Slam",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "slam_power",
+							"value": 3
+						}
+					],
+					"big": false,
+					"colour": "#6fb3a8",
+					"icon": "slam",
+					"after": 0,
+					"needs": "pa_fran_12"
+				},
+				{
+					"id": "pa_fran_14",
+					"column": 1,
+					"row": 4,
+					"name": "Up again",
+					"blurb": "Ground Slam is back 30% sooner",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "slam_cool",
+							"value": -0.3
+						}
+					],
+					"big": false,
+					"colour": "#6fb3a8",
+					"icon": "slam",
+					"after": 0,
+					"needs": "pa_fran_13"
+				},
+				{
+					"id": "pa_fran_20",
+					"column": 2,
+					"row": 0,
+					"name": "Living Lightning",
+					"blurb": "His blows throw lightning, and some of it leaps on to the next one.",
+					"effects": [
+						{
+							"op": "skill",
+							"stat": "bolt"
+						}
+					],
+					"big": true,
+					"colour": "#6fb3a8",
+					"icon": "bolt",
+					"after": 3,
+					"needs": ""
+				},
+				{
+					"id": "pa_fran_21",
+					"column": 2,
+					"row": 1,
+					"name": "More sparks",
+					"blurb": "+20% lightning",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "bolt_power",
+							"value": 0.2
+						}
+					],
+					"big": false,
+					"colour": "#6fb3a8",
+					"icon": "bolt",
+					"after": 0,
+					"needs": "pa_fran_20"
+				},
+				{
+					"id": "pa_fran_22",
+					"column": 2,
+					"row": 2,
+					"name": "Copper veins",
+					"blurb": "+5 seconds of lightning",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "bolt_seconds",
+							"value": 5
+						}
+					],
+					"big": false,
+					"colour": "#6fb3a8",
+					"icon": "bolt",
+					"after": 0,
+					"needs": "pa_fran_21"
+				},
+				{
+					"id": "pa_fran_23",
+					"column": 2,
+					"row": 3,
+					"name": "Storm in him",
+					"blurb": "+30% lightning",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "bolt_power",
+							"value": 0.3
+						}
+					],
+					"big": false,
+					"colour": "#6fb3a8",
+					"icon": "bolt",
+					"after": 0,
+					"needs": "pa_fran_22"
+				},
+				{
+					"id": "pa_fran_24",
+					"column": 2,
+					"row": 4,
+					"name": "Never quite out",
+					"blurb": "Living Lightning is back 25% sooner",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "bolt_cool",
+							"value": -0.25
+						}
+					],
+					"big": false,
+					"colour": "#6fb3a8",
+					"icon": "bolt",
+					"after": 0,
+					"needs": "pa_fran_23"
+				},
+				{
+					"id": "pa_fran_30",
+					"column": 3,
+					"row": 0,
+					"name": "Jolt",
+					"blurb": "The monster is stunned: a boss's clock stands still, and it takes more.",
+					"effects": [
+						{
+							"op": "skill",
+							"stat": "jolt"
+						}
+					],
+					"big": true,
+					"colour": "#6fb3a8",
+					"icon": "jolt",
+					"after": 7,
+					"needs": ""
+				},
+				{
+					"id": "pa_fran_31",
+					"column": 3,
+					"row": 1,
+					"name": "Rattled",
+					"blurb": "It takes 25% more from Jolt",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "jolt_power",
+							"value": 0.25
+						}
+					],
+					"big": false,
+					"colour": "#6fb3a8",
+					"icon": "jolt",
+					"after": 0,
+					"needs": "pa_fran_30"
+				},
+				{
+					"id": "pa_fran_32",
+					"column": 3,
+					"row": 2,
+					"name": "Numb",
+					"blurb": "+2 seconds of Jolt",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "jolt_seconds",
+							"value": 2
+						}
+					],
+					"big": false,
+					"colour": "#6fb3a8",
+					"icon": "jolt",
+					"after": 0,
+					"needs": "pa_fran_31"
+				},
+				{
+					"id": "pa_fran_33",
+					"column": 3,
+					"row": 3,
+					"name": "Knocked silly",
+					"blurb": "It takes 25% more from Jolt",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "jolt_power",
+							"value": 0.25
+						}
+					],
+					"big": false,
+					"colour": "#6fb3a8",
+					"icon": "jolt",
+					"after": 0,
+					"needs": "pa_fran_32"
+				},
+				{
+					"id": "pa_fran_34",
+					"column": 3,
+					"row": 4,
+					"name": "Quick charge",
+					"blurb": "Jolt is back 25% sooner",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "jolt_cool",
+							"value": -0.25
+						}
+					],
+					"big": false,
+					"colour": "#6fb3a8",
+					"icon": "jolt",
+					"after": 0,
+					"needs": "pa_fran_33"
+				},
+				{
+					"id": "pa_fran_40",
+					"column": 4,
+					"row": 0,
+					"name": "Second Heart",
+					"blurb": "Taps cost nothing, and everything he does lands harder.",
+					"effects": [
+						{
+							"op": "skill",
+							"stat": "heart"
+						}
+					],
+					"big": true,
+					"colour": "#6fb3a8",
+					"icon": "heart",
+					"after": 12,
+					"needs": ""
+				},
+				{
+					"id": "pa_fran_41",
+					"column": 4,
+					"row": 1,
+					"name": "Loud beat",
+					"blurb": "Second Heart is 20% stronger",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "heart_power",
+							"value": 0.2
+						}
+					],
+					"big": false,
+					"colour": "#6fb3a8",
+					"icon": "heart",
+					"after": 0,
+					"needs": "pa_fran_40"
+				},
+				{
+					"id": "pa_fran_42",
+					"column": 4,
+					"row": 2,
+					"name": "Long beat",
+					"blurb": "+4 seconds of Second Heart",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "heart_seconds",
+							"value": 4
+						}
+					],
+					"big": false,
+					"colour": "#6fb3a8",
+					"icon": "heart",
+					"after": 0,
+					"needs": "pa_fran_41"
+				},
+				{
+					"id": "pa_fran_43",
+					"column": 4,
+					"row": 3,
+					"name": "Two at once",
+					"blurb": "Second Heart is 30% stronger",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "heart_power",
+							"value": 0.3
+						}
+					],
+					"big": false,
+					"colour": "#6fb3a8",
+					"icon": "heart",
+					"after": 0,
+					"needs": "pa_fran_42"
+				},
+				{
+					"id": "pa_fran_44",
+					"column": 4,
+					"row": 4,
+					"name": "Hard to stop",
+					"blurb": "Second Heart is back 25% sooner",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "heart_cool",
+							"value": -0.25
+						}
+					],
+					"big": false,
+					"colour": "#6fb3a8",
+					"icon": "heart",
+					"after": 0,
+					"needs": "pa_fran_43"
+				},
+				{
+					"id": "pa_fran_end",
+					"column": 0,
+					"row": 5,
+					"name": "It is alive",
+					"blurb": "Every third swing is a slam, and slams run on in full",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "gift_often",
+							"value": 1
+						},
+						{
+							"op": "add",
+							"stat": "gift_share",
+							"value": 0.5
+						}
+					],
+					"big": true,
+					"colour": "#6fb3a8",
+					"icon": "end",
+					"after": 20,
+					"needs": ""
+				}
+			]
+		},
+		{
+			"id": "vampire",
+			"name": "Vampire",
+			"title": "The Night Guest",
+			"art": "speed",
+			"colour": "#c23a55",
+			"weapon": "claws",
+			"words": "Faster than anything that bleeds.",
+			"gift": "Thirst",
+			"gift_words": "He runs and swings faster, and every blow gives back energy.",
+			"base": [
+				{
+					"op": "mult",
+					"stat": "haste",
+					"value": 1.55
+				},
+				{
+					"op": "mult",
+					"stat": "run_speed",
+					"value": 1.25
+				},
+				{
+					"op": "mult",
+					"stat": "damage",
+					"value": 0.81
+				},
+				{
+					"op": "mult",
+					"stat": "click",
+					"value": 0.59
+				},
+				{
+					"op": "add",
+					"stat": "gift_energy",
+					"value": 0.2
+				}
+			],
+			"skills": [
+				{
+					"id": "bats",
+					"name": "Bat Dash",
+					"kind": "instant",
+					"colour": "#8a5cc2",
+					"blurb": "A swarm of bats: he is at the next one at once and strikes. If it falls, on to the one after.",
+					"energy": 12,
+					"cooldown": 8,
+					"power": 5,
+					"hits": 3
+				},
+				{
+					"id": "claws",
+					"name": "Red Claws",
+					"kind": "instant",
+					"colour": "#d8425a",
+					"blurb": "Six slashes, and a wound that goes on hurting.",
+					"energy": 14,
+					"cooldown": 12,
+					"hits": 6,
+					"seconds": 6,
+					"power": 0.8
+				},
+				{
+					"id": "feast",
+					"name": "Blood Feast",
+					"kind": "timed",
+					"colour": "#c23a55",
+					"blurb": "Every blow gives back more energy, and all of them land harder.",
+					"mana": 32,
+					"cooldown": 40,
+					"seconds": 12,
+					"power": 1.5,
+					"gain": 1.0
+				},
+				{
+					"id": "mist",
+					"name": "Night Flight",
+					"kind": "timed",
+					"colour": "#7a86c8",
+					"blurb": "He runs like mist and swings even faster.",
+					"mana": 30,
+					"cooldown": 45,
+					"seconds": 10,
+					"power": 1.6
+				}
+			],
+			"nodes": [
+				{
+					"id": "pa_vamp_01",
+					"column": 0,
+					"row": 1,
+					"name": "Light feet",
+					"blurb": "+6% attack speed",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "haste",
+							"value": 0.06
+						}
+					],
+					"big": false,
+					"colour": "#c23a55",
+					"icon": "gift",
+					"after": 0,
+					"needs": ""
+				},
+				{
+					"id": "pa_vamp_02",
+					"column": 0,
+					"row": 2,
+					"name": "Thirsty",
+					"blurb": "+0.15 energy a blow",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "gift_energy",
+							"value": 0.15
+						}
+					],
+					"big": false,
+					"colour": "#c23a55",
+					"icon": "gift",
+					"after": 0,
+					"needs": "pa_vamp_01"
+				},
+				{
+					"id": "pa_vamp_03",
+					"column": 0,
+					"row": 3,
+					"name": "Long nights",
+					"blurb": "+8% damage",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "damage",
+							"value": 0.08
+						}
+					],
+					"big": false,
+					"colour": "#c23a55",
+					"icon": "gift",
+					"after": 0,
+					"needs": "pa_vamp_02"
+				},
+				{
+					"id": "pa_vamp_04",
+					"column": 0,
+					"row": 4,
+					"name": "Thirstier",
+					"blurb": "+0.2 energy a blow",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "gift_energy",
+							"value": 0.2
+						}
+					],
+					"big": false,
+					"colour": "#c23a55",
+					"icon": "gift",
+					"after": 0,
+					"needs": "pa_vamp_03"
+				},
+				{
+					"id": "pa_vamp_10",
+					"column": 1,
+					"row": 0,
+					"name": "Bat Dash",
+					"blurb": "A swarm of bats: he is at the next one at once and strikes. If it falls, on to the one after.",
+					"effects": [
+						{
+							"op": "skill",
+							"stat": "bats"
+						}
+					],
+					"big": true,
+					"colour": "#c23a55",
+					"icon": "bats",
+					"after": 0,
+					"needs": ""
+				},
+				{
+					"id": "pa_vamp_11",
+					"column": 1,
+					"row": 1,
+					"name": "More bats",
+					"blurb": "+2 power for Bat Dash",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "bats_power",
+							"value": 2
+						}
+					],
+					"big": false,
+					"colour": "#c23a55",
+					"icon": "bats",
+					"after": 0,
+					"needs": "pa_vamp_10"
+				},
+				{
+					"id": "pa_vamp_12",
+					"column": 1,
+					"row": 2,
+					"name": "Whole colony",
+					"blurb": "Bat Dash goes on to one more",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "bats_hits",
+							"value": 1
+						}
+					],
+					"big": false,
+					"colour": "#c23a55",
+					"icon": "bats",
+					"after": 0,
+					"needs": "pa_vamp_11"
+				},
+				{
+					"id": "pa_vamp_13",
+					"column": 1,
+					"row": 3,
+					"name": "Sharp wings",
+					"blurb": "+3 power for Bat Dash",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "bats_power",
+							"value": 3
+						}
+					],
+					"big": false,
+					"colour": "#c23a55",
+					"icon": "bats",
+					"after": 0,
+					"needs": "pa_vamp_12"
+				},
+				{
+					"id": "pa_vamp_14",
+					"column": 1,
+					"row": 4,
+					"name": "Out again",
+					"blurb": "Bat Dash is back 30% sooner",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "bats_cool",
+							"value": -0.3
+						}
+					],
+					"big": false,
+					"colour": "#c23a55",
+					"icon": "bats",
+					"after": 0,
+					"needs": "pa_vamp_13"
+				},
+				{
+					"id": "pa_vamp_20",
+					"column": 2,
+					"row": 0,
+					"name": "Red Claws",
+					"blurb": "Six slashes, and a wound that goes on hurting.",
+					"effects": [
+						{
+							"op": "skill",
+							"stat": "claws"
+						}
+					],
+					"big": true,
+					"colour": "#c23a55",
+					"icon": "claws",
+					"after": 3,
+					"needs": ""
+				},
+				{
+					"id": "pa_vamp_21",
+					"column": 2,
+					"row": 1,
+					"name": "Two more",
+					"blurb": "+2 slashes",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "claws_hits",
+							"value": 2
+						}
+					],
+					"big": false,
+					"colour": "#c23a55",
+					"icon": "claws",
+					"after": 0,
+					"needs": "pa_vamp_20"
+				},
+				{
+					"id": "pa_vamp_22",
+					"column": 2,
+					"row": 2,
+					"name": "Deep",
+					"blurb": "The wound hurts 40% more",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "claws_power",
+							"value": 0.4
+						}
+					],
+					"big": false,
+					"colour": "#c23a55",
+					"icon": "claws",
+					"after": 0,
+					"needs": "pa_vamp_21"
+				},
+				{
+					"id": "pa_vamp_23",
+					"column": 2,
+					"row": 3,
+					"name": "Three more",
+					"blurb": "+3 slashes",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "claws_hits",
+							"value": 3
+						}
+					],
+					"big": false,
+					"colour": "#c23a55",
+					"icon": "claws",
+					"after": 0,
+					"needs": "pa_vamp_22"
+				},
+				{
+					"id": "pa_vamp_24",
+					"column": 2,
+					"row": 4,
+					"name": "Always sharp",
+					"blurb": "Red Claws is back 25% sooner",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "claws_cool",
+							"value": -0.25
+						}
+					],
+					"big": false,
+					"colour": "#c23a55",
+					"icon": "claws",
+					"after": 0,
+					"needs": "pa_vamp_23"
+				},
+				{
+					"id": "pa_vamp_30",
+					"column": 3,
+					"row": 0,
+					"name": "Blood Feast",
+					"blurb": "Every blow gives back more energy, and all of them land harder.",
+					"effects": [
+						{
+							"op": "skill",
+							"stat": "feast"
+						}
+					],
+					"big": true,
+					"colour": "#c23a55",
+					"icon": "feast",
+					"after": 7,
+					"needs": ""
+				},
+				{
+					"id": "pa_vamp_31",
+					"column": 3,
+					"row": 1,
+					"name": "Full table",
+					"blurb": "Blood Feast is 15% stronger",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "feast_power",
+							"value": 0.15
+						}
+					],
+					"big": false,
+					"colour": "#c23a55",
+					"icon": "feast",
+					"after": 0,
+					"needs": "pa_vamp_30"
+				},
+				{
+					"id": "pa_vamp_32",
+					"column": 3,
+					"row": 2,
+					"name": "Second course",
+					"blurb": "+4 seconds of Blood Feast",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "feast_seconds",
+							"value": 4
+						}
+					],
+					"big": false,
+					"colour": "#c23a55",
+					"icon": "feast",
+					"after": 0,
+					"needs": "pa_vamp_31"
+				},
+				{
+					"id": "pa_vamp_33",
+					"column": 3,
+					"row": 3,
+					"name": "No manners",
+					"blurb": "Blood Feast is 25% stronger",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "feast_power",
+							"value": 0.25
+						}
+					],
+					"big": false,
+					"colour": "#c23a55",
+					"icon": "feast",
+					"after": 0,
+					"needs": "pa_vamp_32"
+				},
+				{
+					"id": "pa_vamp_34",
+					"column": 3,
+					"row": 4,
+					"name": "Hungry again",
+					"blurb": "Blood Feast is back 25% sooner",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "feast_cool",
+							"value": -0.25
+						}
+					],
+					"big": false,
+					"colour": "#c23a55",
+					"icon": "feast",
+					"after": 0,
+					"needs": "pa_vamp_33"
+				},
+				{
+					"id": "pa_vamp_40",
+					"column": 4,
+					"row": 0,
+					"name": "Night Flight",
+					"blurb": "He runs like mist and swings even faster.",
+					"effects": [
+						{
+							"op": "skill",
+							"stat": "mist"
+						}
+					],
+					"big": true,
+					"colour": "#c23a55",
+					"icon": "mist",
+					"after": 12,
+					"needs": ""
+				},
+				{
+					"id": "pa_vamp_41",
+					"column": 4,
+					"row": 1,
+					"name": "Thin air",
+					"blurb": "Night Flight is 20% faster",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "mist_power",
+							"value": 0.2
+						}
+					],
+					"big": false,
+					"colour": "#c23a55",
+					"icon": "mist",
+					"after": 0,
+					"needs": "pa_vamp_40"
+				},
+				{
+					"id": "pa_vamp_42",
+					"column": 4,
+					"row": 2,
+					"name": "Long night",
+					"blurb": "+4 seconds of Night Flight",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "mist_seconds",
+							"value": 4
+						}
+					],
+					"big": false,
+					"colour": "#c23a55",
+					"icon": "mist",
+					"after": 0,
+					"needs": "pa_vamp_41"
+				},
+				{
+					"id": "pa_vamp_43",
+					"column": 4,
+					"row": 3,
+					"name": "Nothing but wind",
+					"blurb": "Night Flight is 30% faster",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "mist_power",
+							"value": 0.3
+						}
+					],
+					"big": false,
+					"colour": "#c23a55",
+					"icon": "mist",
+					"after": 0,
+					"needs": "pa_vamp_42"
+				},
+				{
+					"id": "pa_vamp_44",
+					"column": 4,
+					"row": 4,
+					"name": "New moon",
+					"blurb": "Night Flight is back 25% sooner",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "mist_cool",
+							"value": -0.25
+						}
+					],
+					"big": false,
+					"colour": "#c23a55",
+					"icon": "mist",
+					"after": 0,
+					"needs": "pa_vamp_43"
+				},
+				{
+					"id": "pa_vamp_end",
+					"column": 0,
+					"row": 5,
+					"name": "Lord of the night",
+					"blurb": "One blow in five strikes twice",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "double_hit",
+							"value": 0.2
+						}
+					],
+					"big": true,
+					"colour": "#c23a55",
+					"icon": "end",
+					"after": 20,
+					"needs": ""
+				}
+			]
+		},
+		{
+			"id": "werewolf",
+			"name": "Werewolf",
+			"title": "The One Who Changes",
+			"art": "rage",
+			"colour": "#c98a4a",
+			"weapon": "paws",
+			"words": "The longer the fight, the worse for them.",
+			"gift": "Rage",
+			"gift_words": "Every blow makes him angrier and stronger. When he is full of it he changes shape.",
+			"base": [
+				{
+					"op": "mult",
+					"stat": "damage",
+					"value": 0.77
+				},
+				{
+					"op": "mult",
+					"stat": "click",
+					"value": 0.77
+				},
+				{
+					"op": "add",
+					"stat": "rage_hit",
+					"value": 1.5
+				},
+				{
+					"op": "add",
+					"stat": "rage_power",
+					"value": 0.3
+				},
+				{
+					"op": "add",
+					"stat": "beast_seconds",
+					"value": 10
+				},
+				{
+					"op": "add",
+					"stat": "beast_power",
+					"value": 1.3
+				}
+			],
+			"skills": [
+				{
+					"id": "rend",
+					"name": "Rend",
+					"kind": "instant",
+					"colour": "#d8763c",
+					"blurb": "Three tearing blows. Each makes him angrier.",
+					"energy": 14,
+					"cooldown": 8,
+					"hits": 3,
+					"power": 2.5,
+					"rage": 4
+				},
+				{
+					"id": "pounce",
+					"name": "Pounce",
+					"kind": "instant",
+					"colour": "#c98a4a",
+					"blurb": "A leap at the next one from wherever he is, and all his weight in it.",
+					"energy": 12,
+					"cooldown": 11,
+					"power": 6,
+					"rage": 8
+				},
+				{
+					"id": "howl",
+					"name": "Howl",
+					"kind": "timed",
+					"colour": "#cfc6b4",
+					"blurb": "Rage comes three times as fast and does not sink, and he hits harder.",
+					"mana": 30,
+					"cooldown": 40,
+					"seconds": 12,
+					"power": 1.35,
+					"gain": 3
+				},
+				{
+					"id": "moon",
+					"name": "Full Moon",
+					"kind": "instant",
+					"colour": "#e8e2c0",
+					"blurb": "He changes at once.",
+					"mana": 42,
+					"cooldown": 60,
+					"seconds": 12
+				}
+			],
+			"nodes": [
+				{
+					"id": "pa_were_01",
+					"column": 0,
+					"row": 1,
+					"name": "Short temper",
+					"blurb": "+0.5 rage a blow",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "rage_hit",
+							"value": 0.5
+						}
+					],
+					"big": false,
+					"colour": "#c98a4a",
+					"icon": "gift",
+					"after": 0,
+					"needs": ""
+				},
+				{
+					"id": "pa_were_02",
+					"column": 0,
+					"row": 2,
+					"name": "Old grudge",
+					"blurb": "Full rage is worth 15% more",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "rage_power",
+							"value": 0.15
+						}
+					],
+					"big": false,
+					"colour": "#c98a4a",
+					"icon": "gift",
+					"after": 0,
+					"needs": "pa_were_01"
+				},
+				{
+					"id": "pa_were_03",
+					"column": 0,
+					"row": 3,
+					"name": "Thick fur",
+					"blurb": "+8% damage",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "damage",
+							"value": 0.08
+						}
+					],
+					"big": false,
+					"colour": "#c98a4a",
+					"icon": "gift",
+					"after": 0,
+					"needs": "pa_were_02"
+				},
+				{
+					"id": "pa_were_04",
+					"column": 0,
+					"row": 4,
+					"name": "Seeing red",
+					"blurb": "Full rage is worth another 15%",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "rage_power",
+							"value": 0.15
+						}
+					],
+					"big": false,
+					"colour": "#c98a4a",
+					"icon": "gift",
+					"after": 0,
+					"needs": "pa_were_03"
+				},
+				{
+					"id": "pa_were_10",
+					"column": 1,
+					"row": 0,
+					"name": "Rend",
+					"blurb": "Three tearing blows. Each makes him angrier.",
+					"effects": [
+						{
+							"op": "skill",
+							"stat": "rend"
+						}
+					],
+					"big": true,
+					"colour": "#c98a4a",
+					"icon": "rend",
+					"after": 0,
+					"needs": ""
+				},
+				{
+					"id": "pa_were_11",
+					"column": 1,
+					"row": 1,
+					"name": "Long claws",
+					"blurb": "+0.8 power for Rend",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "rend_power",
+							"value": 0.8
+						}
+					],
+					"big": false,
+					"colour": "#c98a4a",
+					"icon": "rend",
+					"after": 0,
+					"needs": "pa_were_10"
+				},
+				{
+					"id": "pa_were_12",
+					"column": 1,
+					"row": 2,
+					"name": "Once more",
+					"blurb": "Rend tears once more",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "rend_hits",
+							"value": 1
+						}
+					],
+					"big": false,
+					"colour": "#c98a4a",
+					"icon": "rend",
+					"after": 0,
+					"needs": "pa_were_11"
+				},
+				{
+					"id": "pa_were_13",
+					"column": 1,
+					"row": 3,
+					"name": "Longer claws",
+					"blurb": "+1 power for Rend",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "rend_power",
+							"value": 1
+						}
+					],
+					"big": false,
+					"colour": "#c98a4a",
+					"icon": "rend",
+					"after": 0,
+					"needs": "pa_were_12"
+				},
+				{
+					"id": "pa_were_14",
+					"column": 1,
+					"row": 4,
+					"name": "Not done yet",
+					"blurb": "Rend is back 30% sooner",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "rend_cool",
+							"value": -0.3
+						}
+					],
+					"big": false,
+					"colour": "#c98a4a",
+					"icon": "rend",
+					"after": 0,
+					"needs": "pa_were_13"
+				},
+				{
+					"id": "pa_were_20",
+					"column": 2,
+					"row": 0,
+					"name": "Pounce",
+					"blurb": "A leap at the next one from wherever he is, and all his weight in it.",
+					"effects": [
+						{
+							"op": "skill",
+							"stat": "pounce"
+						}
+					],
+					"big": true,
+					"colour": "#c98a4a",
+					"icon": "pounce",
+					"after": 3,
+					"needs": ""
+				},
+				{
+					"id": "pa_were_21",
+					"column": 2,
+					"row": 1,
+					"name": "Strong legs",
+					"blurb": "+3 power for Pounce",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "pounce_power",
+							"value": 3
+						}
+					],
+					"big": false,
+					"colour": "#c98a4a",
+					"icon": "pounce",
+					"after": 0,
+					"needs": "pa_were_20"
+				},
+				{
+					"id": "pa_were_22",
+					"column": 2,
+					"row": 2,
+					"name": "Blood up",
+					"blurb": "Pounce brings 8 more rage",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "pounce_rage",
+							"value": 8
+						}
+					],
+					"big": false,
+					"colour": "#c98a4a",
+					"icon": "pounce",
+					"after": 0,
+					"needs": "pa_were_21"
+				},
+				{
+					"id": "pa_were_23",
+					"column": 2,
+					"row": 3,
+					"name": "Full weight",
+					"blurb": "+4 power for Pounce",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "pounce_power",
+							"value": 4
+						}
+					],
+					"big": false,
+					"colour": "#c98a4a",
+					"icon": "pounce",
+					"after": 0,
+					"needs": "pa_were_22"
+				},
+				{
+					"id": "pa_were_24",
+					"column": 2,
+					"row": 4,
+					"name": "Spring",
+					"blurb": "Pounce is back 25% sooner",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "pounce_cool",
+							"value": -0.25
+						}
+					],
+					"big": false,
+					"colour": "#c98a4a",
+					"icon": "pounce",
+					"after": 0,
+					"needs": "pa_were_23"
+				},
+				{
+					"id": "pa_were_30",
+					"column": 3,
+					"row": 0,
+					"name": "Howl",
+					"blurb": "Rage comes three times as fast and does not sink, and he hits harder.",
+					"effects": [
+						{
+							"op": "skill",
+							"stat": "howl"
+						}
+					],
+					"big": true,
+					"colour": "#c98a4a",
+					"icon": "howl",
+					"after": 7,
+					"needs": ""
+				},
+				{
+					"id": "pa_were_31",
+					"column": 3,
+					"row": 1,
+					"name": "Deep chest",
+					"blurb": "Howl is 15% stronger",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "howl_power",
+							"value": 0.15
+						}
+					],
+					"big": false,
+					"colour": "#c98a4a",
+					"icon": "howl",
+					"after": 0,
+					"needs": "pa_were_30"
+				},
+				{
+					"id": "pa_were_32",
+					"column": 3,
+					"row": 2,
+					"name": "Echo",
+					"blurb": "+4 seconds of Howl",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "howl_seconds",
+							"value": 4
+						}
+					],
+					"big": false,
+					"colour": "#c98a4a",
+					"icon": "howl",
+					"after": 0,
+					"needs": "pa_were_31"
+				},
+				{
+					"id": "pa_were_33",
+					"column": 3,
+					"row": 3,
+					"name": "The hills answer",
+					"blurb": "Howl is 20% stronger",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "howl_power",
+							"value": 0.2
+						}
+					],
+					"big": false,
+					"colour": "#c98a4a",
+					"icon": "howl",
+					"after": 0,
+					"needs": "pa_were_32"
+				},
+				{
+					"id": "pa_were_34",
+					"column": 3,
+					"row": 4,
+					"name": "Hoarse",
+					"blurb": "Howl is back 25% sooner",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "howl_cool",
+							"value": -0.25
+						}
+					],
+					"big": false,
+					"colour": "#c98a4a",
+					"icon": "howl",
+					"after": 0,
+					"needs": "pa_were_33"
+				},
+				{
+					"id": "pa_were_40",
+					"column": 4,
+					"row": 0,
+					"name": "Full Moon",
+					"blurb": "He changes at once.",
+					"effects": [
+						{
+							"op": "skill",
+							"stat": "moon"
+						}
+					],
+					"big": true,
+					"colour": "#c98a4a",
+					"icon": "moon",
+					"after": 12,
+					"needs": ""
+				},
+				{
+					"id": "pa_were_41",
+					"column": 4,
+					"row": 1,
+					"name": "Bright night",
+					"blurb": "+3 seconds in his other shape",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "beast_seconds",
+							"value": 3
+						}
+					],
+					"big": false,
+					"colour": "#c98a4a",
+					"icon": "moon",
+					"after": 0,
+					"needs": "pa_were_40"
+				},
+				{
+					"id": "pa_were_42",
+					"column": 4,
+					"row": 2,
+					"name": "All teeth",
+					"blurb": "His other shape is 15% stronger",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "beast_power",
+							"value": 0.15
+						}
+					],
+					"big": false,
+					"colour": "#c98a4a",
+					"icon": "moon",
+					"after": 0,
+					"needs": "pa_were_41"
+				},
+				{
+					"id": "pa_were_43",
+					"column": 4,
+					"row": 3,
+					"name": "Harvest moon",
+					"blurb": "+3 seconds in his other shape",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "beast_seconds",
+							"value": 3
+						}
+					],
+					"big": false,
+					"colour": "#c98a4a",
+					"icon": "moon",
+					"after": 0,
+					"needs": "pa_were_42"
+				},
+				{
+					"id": "pa_were_44",
+					"column": 4,
+					"row": 4,
+					"name": "It never sets",
+					"blurb": "Full Moon is back 25% sooner",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "moon_cool",
+							"value": -0.25
+						}
+					],
+					"big": false,
+					"colour": "#c98a4a",
+					"icon": "moon",
+					"after": 0,
+					"needs": "pa_were_43"
+				},
+				{
+					"id": "pa_were_end",
+					"column": 0,
+					"row": 5,
+					"name": "More wolf than man",
+					"blurb": "He keeps half his rage when he turns back",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "rage_kept",
+							"value": 50
+						}
+					],
+					"big": true,
+					"colour": "#c98a4a",
+					"icon": "end",
+					"after": 20,
+					"needs": ""
+				}
+			]
+		},
+		{
+			"id": "necromancer",
+			"name": "Necromancer",
+			"title": "The Gravecaller",
+			"art": "summoning",
+			"colour": "#8fc46a",
+			"weapon": "staff",
+			"words": "What he kills works for him.",
+			"gift": "Followers",
+			"gift_words": "A slain monster may rise again and fight at his side for a while.",
+			"base": [
+				{
+					"op": "mult",
+					"stat": "damage",
+					"value": 1.1
+				},
+				{
+					"op": "mult",
+					"stat": "click",
+					"value": 0.96
+				},
+				{
+					"op": "add",
+					"stat": "dead_chance",
+					"value": 0.3
+				},
+				{
+					"op": "add",
+					"stat": "dead_most",
+					"value": 3
+				},
+				{
+					"op": "add",
+					"stat": "dead_seconds",
+					"value": 14
+				},
+				{
+					"op": "add",
+					"stat": "dead_power",
+					"value": 0.24
+				}
+			],
+			"skills": [
+				{
+					"id": "raise",
+					"name": "Raise the Dead",
+					"kind": "instant",
+					"colour": "#8fc46a",
+					"blurb": "Three followers rise at once, more than he could otherwise lead.",
+					"mana": 28,
+					"cooldown": 24,
+					"hits": 3
+				},
+				{
+					"id": "spear",
+					"name": "Bone Spear",
+					"kind": "instant",
+					"colour": "#e6dcc0",
+					"blurb": "Goes through the first and on into the next two.",
+					"energy": 14,
+					"cooldown": 8,
+					"power": 6,
+					"hits": 2,
+					"share": 0.6
+				},
+				{
+					"id": "rally",
+					"name": "Grave Dance",
+					"kind": "timed",
+					"colour": "#a8e08a",
+					"blurb": "His followers strike two and a half times as often.",
+					"mana": 32,
+					"cooldown": 40,
+					"seconds": 12,
+					"power": 2.5
+				},
+				{
+					"id": "burst",
+					"name": "Last Service",
+					"kind": "instant",
+					"colour": "#6fd0b0",
+					"blurb": "Every follower throws himself at the monster and is gone. The first always comes for free.",
+					"energy": 16,
+					"cooldown": 16,
+					"power": 3.4
+				}
+			],
+			"nodes": [
+				{
+					"id": "pa_necr_01",
+					"column": 0,
+					"row": 1,
+					"name": "Shallow graves",
+					"blurb": "10% more of them rise",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "dead_chance",
+							"value": 0.1
+						}
+					],
+					"big": false,
+					"colour": "#8fc46a",
+					"icon": "gift",
+					"after": 0,
+					"needs": ""
+				},
+				{
+					"id": "pa_necr_02",
+					"column": 0,
+					"row": 2,
+					"name": "Better bones",
+					"blurb": "Followers are 20% stronger",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "dead_power",
+							"value": 0.05
+						}
+					],
+					"big": false,
+					"colour": "#8fc46a",
+					"icon": "gift",
+					"after": 0,
+					"needs": "pa_necr_01"
+				},
+				{
+					"id": "pa_necr_03",
+					"column": 0,
+					"row": 3,
+					"name": "Longer service",
+					"blurb": "+4 seconds for followers",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "dead_seconds",
+							"value": 4
+						}
+					],
+					"big": false,
+					"colour": "#8fc46a",
+					"icon": "gift",
+					"after": 0,
+					"needs": "pa_necr_02"
+				},
+				{
+					"id": "pa_necr_04",
+					"column": 0,
+					"row": 4,
+					"name": "Old soldiers",
+					"blurb": "Followers are 25% stronger",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "dead_power",
+							"value": 0.06
+						}
+					],
+					"big": false,
+					"colour": "#8fc46a",
+					"icon": "gift",
+					"after": 0,
+					"needs": "pa_necr_03"
+				},
+				{
+					"id": "pa_necr_10",
+					"column": 1,
+					"row": 0,
+					"name": "Raise the Dead",
+					"blurb": "Three followers rise at once, more than he could otherwise lead.",
+					"effects": [
+						{
+							"op": "skill",
+							"stat": "raise"
+						}
+					],
+					"big": true,
+					"colour": "#8fc46a",
+					"icon": "raise",
+					"after": 0,
+					"needs": ""
+				},
+				{
+					"id": "pa_necr_11",
+					"column": 1,
+					"row": 1,
+					"name": "One more",
+					"blurb": "Raise the Dead brings one more",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "raise_hits",
+							"value": 1
+						}
+					],
+					"big": false,
+					"colour": "#8fc46a",
+					"icon": "raise",
+					"after": 0,
+					"needs": "pa_necr_10"
+				},
+				{
+					"id": "pa_necr_12",
+					"column": 1,
+					"row": 2,
+					"name": "Wide circle",
+					"blurb": "He can lead one more",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "dead_most",
+							"value": 1
+						}
+					],
+					"big": false,
+					"colour": "#8fc46a",
+					"icon": "raise",
+					"after": 0,
+					"needs": "pa_necr_11"
+				},
+				{
+					"id": "pa_necr_13",
+					"column": 1,
+					"row": 3,
+					"name": "And another",
+					"blurb": "Raise the Dead brings one more",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "raise_hits",
+							"value": 1
+						}
+					],
+					"big": false,
+					"colour": "#8fc46a",
+					"icon": "raise",
+					"after": 0,
+					"needs": "pa_necr_12"
+				},
+				{
+					"id": "pa_necr_14",
+					"column": 1,
+					"row": 4,
+					"name": "Restless",
+					"blurb": "Raise the Dead is back 30% sooner",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "raise_cool",
+							"value": -0.3
+						}
+					],
+					"big": false,
+					"colour": "#8fc46a",
+					"icon": "raise",
+					"after": 0,
+					"needs": "pa_necr_13"
+				},
+				{
+					"id": "pa_necr_20",
+					"column": 2,
+					"row": 0,
+					"name": "Bone Spear",
+					"blurb": "Goes through the first and on into the next two.",
+					"effects": [
+						{
+							"op": "skill",
+							"stat": "spear"
+						}
+					],
+					"big": true,
+					"colour": "#8fc46a",
+					"icon": "spear",
+					"after": 3,
+					"needs": ""
+				},
+				{
+					"id": "pa_necr_21",
+					"column": 2,
+					"row": 1,
+					"name": "Sharpened",
+					"blurb": "+2 power for Bone Spear",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "spear_power",
+							"value": 2
+						}
+					],
+					"big": false,
+					"colour": "#8fc46a",
+					"icon": "spear",
+					"after": 0,
+					"needs": "pa_necr_20"
+				},
+				{
+					"id": "pa_necr_22",
+					"column": 2,
+					"row": 2,
+					"name": "Straight through",
+					"blurb": "Bone Spear goes on into one more",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "spear_hits",
+							"value": 1
+						}
+					],
+					"big": false,
+					"colour": "#8fc46a",
+					"icon": "spear",
+					"after": 0,
+					"needs": "pa_necr_21"
+				},
+				{
+					"id": "pa_necr_23",
+					"column": 2,
+					"row": 3,
+					"name": "Barbed",
+					"blurb": "+3 power for Bone Spear",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "spear_power",
+							"value": 3
+						}
+					],
+					"big": false,
+					"colour": "#8fc46a",
+					"icon": "spear",
+					"after": 0,
+					"needs": "pa_necr_22"
+				},
+				{
+					"id": "pa_necr_24",
+					"column": 2,
+					"row": 4,
+					"name": "Plenty of bones",
+					"blurb": "Bone Spear is back 30% sooner",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "spear_cool",
+							"value": -0.3
+						}
+					],
+					"big": false,
+					"colour": "#8fc46a",
+					"icon": "spear",
+					"after": 0,
+					"needs": "pa_necr_23"
+				},
+				{
+					"id": "pa_necr_30",
+					"column": 3,
+					"row": 0,
+					"name": "Grave Dance",
+					"blurb": "His followers strike two and a half times as often.",
+					"effects": [
+						{
+							"op": "skill",
+							"stat": "rally"
+						}
+					],
+					"big": true,
+					"colour": "#8fc46a",
+					"icon": "rally",
+					"after": 7,
+					"needs": ""
+				},
+				{
+					"id": "pa_necr_31",
+					"column": 3,
+					"row": 1,
+					"name": "Quicker tune",
+					"blurb": "Grave Dance is 20% faster",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "rally_power",
+							"value": 0.5
+						}
+					],
+					"big": false,
+					"colour": "#8fc46a",
+					"icon": "rally",
+					"after": 0,
+					"needs": "pa_necr_30"
+				},
+				{
+					"id": "pa_necr_32",
+					"column": 3,
+					"row": 2,
+					"name": "One more verse",
+					"blurb": "+4 seconds of Grave Dance",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "rally_seconds",
+							"value": 4
+						}
+					],
+					"big": false,
+					"colour": "#8fc46a",
+					"icon": "rally",
+					"after": 0,
+					"needs": "pa_necr_31"
+				},
+				{
+					"id": "pa_necr_33",
+					"column": 3,
+					"row": 3,
+					"name": "Everybody up",
+					"blurb": "Grave Dance is 25% faster",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "rally_power",
+							"value": 0.6
+						}
+					],
+					"big": false,
+					"colour": "#8fc46a",
+					"icon": "rally",
+					"after": 0,
+					"needs": "pa_necr_32"
+				},
+				{
+					"id": "pa_necr_34",
+					"column": 3,
+					"row": 4,
+					"name": "Encore",
+					"blurb": "Grave Dance is back 25% sooner",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "rally_cool",
+							"value": -0.25
+						}
+					],
+					"big": false,
+					"colour": "#8fc46a",
+					"icon": "rally",
+					"after": 0,
+					"needs": "pa_necr_33"
+				},
+				{
+					"id": "pa_necr_40",
+					"column": 4,
+					"row": 0,
+					"name": "Last Service",
+					"blurb": "Every follower throws himself at the monster and is gone. The first always comes for free.",
+					"effects": [
+						{
+							"op": "skill",
+							"stat": "burst"
+						}
+					],
+					"big": true,
+					"colour": "#8fc46a",
+					"icon": "burst",
+					"after": 12,
+					"needs": ""
+				},
+				{
+					"id": "pa_necr_41",
+					"column": 4,
+					"row": 1,
+					"name": "Willing",
+					"blurb": "+1 power for Last Service",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "burst_power",
+							"value": 1
+						}
+					],
+					"big": false,
+					"colour": "#8fc46a",
+					"icon": "burst",
+					"after": 0,
+					"needs": "pa_necr_40"
+				},
+				{
+					"id": "pa_necr_42",
+					"column": 4,
+					"row": 2,
+					"name": "Not wasted",
+					"blurb": "Half of them get up again",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "burst_back",
+							"value": 0.5
+						}
+					],
+					"big": false,
+					"colour": "#8fc46a",
+					"icon": "burst",
+					"after": 0,
+					"needs": "pa_necr_41"
+				},
+				{
+					"id": "pa_necr_43",
+					"column": 4,
+					"row": 3,
+					"name": "Eager",
+					"blurb": "+1.4 power for Last Service",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "burst_power",
+							"value": 1.4
+						}
+					],
+					"big": false,
+					"colour": "#8fc46a",
+					"icon": "burst",
+					"after": 0,
+					"needs": "pa_necr_42"
+				},
+				{
+					"id": "pa_necr_44",
+					"column": 4,
+					"row": 4,
+					"name": "Next in line",
+					"blurb": "Last Service is back 25% sooner",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "burst_cool",
+							"value": -0.25
+						}
+					],
+					"big": false,
+					"colour": "#8fc46a",
+					"icon": "burst",
+					"after": 0,
+					"needs": "pa_necr_43"
+				},
+				{
+					"id": "pa_necr_end",
+					"column": 0,
+					"row": 5,
+					"name": "King of nothing",
+					"blurb": "He can lead two more, and one never leaves him",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "dead_most",
+							"value": 2
+						},
+						{
+							"op": "add",
+							"stat": "dead_stays",
+							"value": 1
+						}
+					],
+					"big": true,
+					"colour": "#8fc46a",
+					"icon": "end",
+					"after": 20,
+					"needs": ""
+				}
+			]
+		},
+		{
+			"id": "reaper",
+			"name": "Reaper",
+			"title": "The Last Visitor",
+			"art": "critical hits",
+			"colour": "#9a8fd0",
+			"weapon": "scythe",
+			"words": "He only ever needs one good swing.",
+			"gift": "The end",
+			"gift_words": "He hits critically more often, and what is nearly dead falls at once.",
+			"base": [
+				{
+					"op": "mult",
+					"stat": "haste",
+					"value": 0.85
+				},
+				{
+					"op": "mult",
+					"stat": "damage",
+					"value": 1.02
+				},
+				{
+					"op": "mult",
+					"stat": "click",
+					"value": 0.92
+				},
+				{
+					"op": "add",
+					"stat": "crit_chance",
+					"value": 0.12
+				},
+				{
+					"op": "add",
+					"stat": "finish",
+					"value": 0.06
+				}
+			],
+			"skills": [
+				{
+					"id": "reap",
+					"name": "Harvest",
+					"kind": "instant",
+					"colour": "#9a8fd0",
+					"blurb": "One swing that is always critical. If it is the last, half the energy comes back.",
+					"energy": 14,
+					"cooldown": 8,
+					"power": 4
+				},
+				{
+					"id": "souls",
+					"name": "Soul Edge",
+					"kind": "hits",
+					"colour": "#8fd8e0",
+					"blurb": "The next six hits are all critical, and stronger.",
+					"energy": 16,
+					"cooldown": 14,
+					"hits": 6,
+					"power": 1.3
+				},
+				{
+					"id": "door",
+					"name": "Death's Door",
+					"kind": "timed",
+					"colour": "#c8485a",
+					"blurb": "Whoever has less than a fifth of his health left falls. He hits harder too.",
+					"mana": 32,
+					"cooldown": 40,
+					"seconds": 12,
+					"power": 1.35,
+					"finish": 0.14
+				},
+				{
+					"id": "toll",
+					"name": "The Toll",
+					"kind": "timed",
+					"colour": "#d0b46a",
+					"blurb": "Six seconds long he counts. Then half of all the damage falls once more.",
+					"mana": 30,
+					"cooldown": 35,
+					"seconds": 6,
+					"power": 0.5
+				}
+			],
+			"nodes": [
+				{
+					"id": "pa_reap_01",
+					"column": 0,
+					"row": 1,
+					"name": "Whetted",
+					"blurb": "+3% critical chance",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "crit_chance",
+							"value": 0.03
+						}
+					],
+					"big": false,
+					"colour": "#9a8fd0",
+					"icon": "gift",
+					"after": 0,
+					"needs": ""
+				},
+				{
+					"id": "pa_reap_02",
+					"column": 0,
+					"row": 2,
+					"name": "Nearly there",
+					"blurb": "They fall at 2% more health",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "finish",
+							"value": 0.02
+						}
+					],
+					"big": false,
+					"colour": "#9a8fd0",
+					"icon": "gift",
+					"after": 0,
+					"needs": "pa_reap_01"
+				},
+				{
+					"id": "pa_reap_03",
+					"column": 0,
+					"row": 3,
+					"name": "Long reach",
+					"blurb": "+20% critical damage",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "crit_damage",
+							"value": 0.2
+						}
+					],
+					"big": false,
+					"colour": "#9a8fd0",
+					"icon": "gift",
+					"after": 0,
+					"needs": "pa_reap_02"
+				},
+				{
+					"id": "pa_reap_04",
+					"column": 0,
+					"row": 4,
+					"name": "Closer",
+					"blurb": "They fall at 3% more health",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "finish",
+							"value": 0.03
+						}
+					],
+					"big": false,
+					"colour": "#9a8fd0",
+					"icon": "gift",
+					"after": 0,
+					"needs": "pa_reap_03"
+				},
+				{
+					"id": "pa_reap_10",
+					"column": 1,
+					"row": 0,
+					"name": "Harvest",
+					"blurb": "One swing that is always critical. If it is the last, half the energy comes back.",
+					"effects": [
+						{
+							"op": "skill",
+							"stat": "reap"
+						}
+					],
+					"big": true,
+					"colour": "#9a8fd0",
+					"icon": "reap",
+					"after": 0,
+					"needs": ""
+				},
+				{
+					"id": "pa_reap_11",
+					"column": 1,
+					"row": 1,
+					"name": "Full swing",
+					"blurb": "+1 power for Harvest",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "reap_power",
+							"value": 1
+						}
+					],
+					"big": false,
+					"colour": "#9a8fd0",
+					"icon": "reap",
+					"after": 0,
+					"needs": "pa_reap_10"
+				},
+				{
+					"id": "pa_reap_12",
+					"column": 1,
+					"row": 2,
+					"name": "Good year",
+					"blurb": "All of the energy comes back",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "reap_back",
+							"value": 0.5
+						}
+					],
+					"big": false,
+					"colour": "#9a8fd0",
+					"icon": "reap",
+					"after": 0,
+					"needs": "pa_reap_11"
+				},
+				{
+					"id": "pa_reap_13",
+					"column": 1,
+					"row": 3,
+					"name": "Wide swing",
+					"blurb": "+1.5 power for Harvest",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "reap_power",
+							"value": 1.5
+						}
+					],
+					"big": false,
+					"colour": "#9a8fd0",
+					"icon": "reap",
+					"after": 0,
+					"needs": "pa_reap_12"
+				},
+				{
+					"id": "pa_reap_14",
+					"column": 1,
+					"row": 4,
+					"name": "Next field",
+					"blurb": "Harvest is back 30% sooner",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "reap_cool",
+							"value": -0.3
+						}
+					],
+					"big": false,
+					"colour": "#9a8fd0",
+					"icon": "reap",
+					"after": 0,
+					"needs": "pa_reap_13"
+				},
+				{
+					"id": "pa_reap_20",
+					"column": 2,
+					"row": 0,
+					"name": "Soul Edge",
+					"blurb": "The next six hits are all critical, and stronger.",
+					"effects": [
+						{
+							"op": "skill",
+							"stat": "souls"
+						}
+					],
+					"big": true,
+					"colour": "#9a8fd0",
+					"icon": "souls",
+					"after": 3,
+					"needs": ""
+				},
+				{
+					"id": "pa_reap_21",
+					"column": 2,
+					"row": 1,
+					"name": "Two more souls",
+					"blurb": "+2 hits with Soul Edge",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "souls_hits",
+							"value": 2
+						}
+					],
+					"big": false,
+					"colour": "#9a8fd0",
+					"icon": "souls",
+					"after": 0,
+					"needs": "pa_reap_20"
+				},
+				{
+					"id": "pa_reap_22",
+					"column": 2,
+					"row": 2,
+					"name": "Cold light",
+					"blurb": "Soul Edge is 20% stronger",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "souls_power",
+							"value": 0.2
+						}
+					],
+					"big": false,
+					"colour": "#9a8fd0",
+					"icon": "souls",
+					"after": 0,
+					"needs": "pa_reap_21"
+				},
+				{
+					"id": "pa_reap_23",
+					"column": 2,
+					"row": 3,
+					"name": "Three more souls",
+					"blurb": "+3 hits with Soul Edge",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "souls_hits",
+							"value": 3
+						}
+					],
+					"big": false,
+					"colour": "#9a8fd0",
+					"icon": "souls",
+					"after": 0,
+					"needs": "pa_reap_22"
+				},
+				{
+					"id": "pa_reap_24",
+					"column": 2,
+					"row": 4,
+					"name": "Never dull",
+					"blurb": "Soul Edge is back 25% sooner",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "souls_cool",
+							"value": -0.25
+						}
+					],
+					"big": false,
+					"colour": "#9a8fd0",
+					"icon": "souls",
+					"after": 0,
+					"needs": "pa_reap_23"
+				},
+				{
+					"id": "pa_reap_30",
+					"column": 3,
+					"row": 0,
+					"name": "Death's Door",
+					"blurb": "Whoever has less than a fifth of his health left falls. He hits harder too.",
+					"effects": [
+						{
+							"op": "skill",
+							"stat": "door"
+						}
+					],
+					"big": true,
+					"colour": "#9a8fd0",
+					"icon": "door",
+					"after": 7,
+					"needs": ""
+				},
+				{
+					"id": "pa_reap_31",
+					"column": 3,
+					"row": 1,
+					"name": "Ajar",
+					"blurb": "Death's Door is 15% stronger",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "door_power",
+							"value": 0.15
+						}
+					],
+					"big": false,
+					"colour": "#9a8fd0",
+					"icon": "door",
+					"after": 0,
+					"needs": "pa_reap_30"
+				},
+				{
+					"id": "pa_reap_32",
+					"column": 3,
+					"row": 2,
+					"name": "Draught",
+					"blurb": "+4 seconds of Death's Door",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "door_seconds",
+							"value": 4
+						}
+					],
+					"big": false,
+					"colour": "#9a8fd0",
+					"icon": "door",
+					"after": 0,
+					"needs": "pa_reap_31"
+				},
+				{
+					"id": "pa_reap_33",
+					"column": 3,
+					"row": 3,
+					"name": "Wide open",
+					"blurb": "They fall at 5% more health while it lasts",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "door_finish",
+							"value": 0.05
+						}
+					],
+					"big": false,
+					"colour": "#9a8fd0",
+					"icon": "door",
+					"after": 0,
+					"needs": "pa_reap_32"
+				},
+				{
+					"id": "pa_reap_34",
+					"column": 3,
+					"row": 4,
+					"name": "No lock",
+					"blurb": "Death's Door is back 25% sooner",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "door_cool",
+							"value": -0.25
+						}
+					],
+					"big": false,
+					"colour": "#9a8fd0",
+					"icon": "door",
+					"after": 0,
+					"needs": "pa_reap_33"
+				},
+				{
+					"id": "pa_reap_40",
+					"column": 4,
+					"row": 0,
+					"name": "The Toll",
+					"blurb": "Six seconds long he counts. Then half of all the damage falls once more.",
+					"effects": [
+						{
+							"op": "skill",
+							"stat": "toll"
+						}
+					],
+					"big": true,
+					"colour": "#9a8fd0",
+					"icon": "toll",
+					"after": 12,
+					"needs": ""
+				},
+				{
+					"id": "pa_reap_41",
+					"column": 4,
+					"row": 1,
+					"name": "Louder",
+					"blurb": "10% more falls once more",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "toll_power",
+							"value": 0.1
+						}
+					],
+					"big": false,
+					"colour": "#9a8fd0",
+					"icon": "toll",
+					"after": 0,
+					"needs": "pa_reap_40"
+				},
+				{
+					"id": "pa_reap_42",
+					"column": 4,
+					"row": 2,
+					"name": "Long count",
+					"blurb": "+2 seconds of The Toll",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "toll_seconds",
+							"value": 2
+						}
+					],
+					"big": false,
+					"colour": "#9a8fd0",
+					"icon": "toll",
+					"after": 0,
+					"needs": "pa_reap_41"
+				},
+				{
+					"id": "pa_reap_43",
+					"column": 4,
+					"row": 3,
+					"name": "Louder still",
+					"blurb": "15% more falls once more",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "toll_power",
+							"value": 0.15
+						}
+					],
+					"big": false,
+					"colour": "#9a8fd0",
+					"icon": "toll",
+					"after": 0,
+					"needs": "pa_reap_42"
+				},
+				{
+					"id": "pa_reap_44",
+					"column": 4,
+					"row": 4,
+					"name": "Every hour",
+					"blurb": "The Toll is back 25% sooner",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "toll_cool",
+							"value": -0.25
+						}
+					],
+					"big": false,
+					"colour": "#9a8fd0",
+					"icon": "toll",
+					"after": 0,
+					"needs": "pa_reap_43"
+				},
+				{
+					"id": "pa_reap_end",
+					"column": 0,
+					"row": 5,
+					"name": "Nobody waits",
+					"blurb": "+60% critical damage",
+					"effects": [
+						{
+							"op": "add",
+							"stat": "crit_damage",
+							"value": 0.6
+						}
+					],
+					"big": true,
+					"colour": "#9a8fd0",
+					"icon": "end",
+					"after": 20,
+					"needs": ""
+				}
+			]
+		}
+	]
+}

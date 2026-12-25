@@ -4,9 +4,14 @@ extends DockPage
 ## make better, and one button for whoever would rather not think about it.
 
 const HEAD := 50.0
+const TABS_TALL := 50.0
 const AMOUNTS: Array[int] = [1, 10, 0]  ## 0 is as many as he can pay for.
 
 var amount: int = 1
+## 0 the gear, 1 the artifacts, once there are any.
+var view: int = 0
+var artifacts: ArtifactsPage
+var _tabs: Array[DockButton] = []
 
 var _meter: Meter
 var _choices: Array[DockButton] = []
@@ -60,6 +65,20 @@ func build() -> void:
 	_offers[0].add_to_group("tip_gear")
 	(_pieces[String(Content.slots[0]["id"])] as PieceCard).add_to_group("tip_level")
 	foot(column)
+	artifacts = ArtifactsPage.new()
+	artifacts.host = host
+	add_child(artifacts)
+	artifacts.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	artifacts.offset_top = TABS_TALL
+	artifacts.build()
+	artifacts.built = true
+	for i in 2:
+		var tab := DockButton.new()
+		tab.mouse_filter = Control.MOUSE_FILTER_STOP
+		tab.draw.connect(_draw_tab.bind(tab, i))
+		tab.pushed.connect(_on_view.bind(i).unbind(1))
+		add_child(tab)
+		_tabs.append(tab)
 	resized.connect(_lay)
 	EventBus.offers_changed.connect(_on_offers_changed)
 	_lay()
@@ -75,16 +94,71 @@ func _lay() -> void:
 		return
 	var best := 152.0
 	var each := 45.0
-	_best.position = Vector2(size.x - best, 0.0)
+	var open := Unlocks.has("artifacts")
+	var top := TABS_TALL if open else 0.0
+	for i in _tabs.size():
+		_tabs[i].visible = open
+		_tabs[i].position = Vector2((size.x + 6.0) * 0.5 * i, 0.0)
+		_tabs[i].size = Vector2((size.x + 6.0) * 0.5 - 6.0, TABS_TALL - 8.0)
+	if not open:
+		view = 0
+	for one: Control in [_best, _meter, _scroll] + _choices:
+		one.visible = view == 0
+	artifacts.visible = view == 1
+	_scroll.offset_top = top + HEAD + 6.0
+	_best.position = Vector2(size.x - best, top)
 	_best.size = Vector2(best, HEAD)
 	for i in _choices.size():
 		_choices[i].size = Vector2(each, HEAD - 2.0)
-		_choices[i].position = Vector2(size.x - best - 8.0 - each * (3 - i), 0.0)
-	_meter.position = Vector2(2.0, 0.0)
+		_choices[i].position = Vector2(size.x - best - 8.0 - each * (3 - i), top)
+	_meter.position = Vector2(2.0, top)
 	_meter.size = Vector2(size.x - best - each * 3.0 - 18.0, HEAD)
 
 
+func _on_view(which: int) -> void:
+	AudioManager.click()
+	look_at_view(which)
+
+
+func look_at_view(which: int) -> void:
+	view = which
+	if which == 1:
+		Hero.counters["seen_artifacts"] = 1.0
+	_lay()
+	refresh()
+
+
+## He has enough for the next one, and has not been told.
+static func could_make() -> bool:
+	if Hero.artifacts.size() >= Content.artifacts.size() or not Unlocks.has("artifacts"):
+		return false
+	for data: Dictionary in Content.artifacts:
+		if not Hero.artifacts.has(data["id"]):
+			return Hero.shards >= Hero.artifact_cost(data["id"])
+	return false
+
+
+func _draw_tab(tab: DockButton, which: int) -> void:
+	var on := view == which
+	tab.draw_style_box(PageArt.flat(UiTheme.BUTTON if on else Color(UiTheme.BACKDROP, 0.85), 12.0,
+		UiTheme.BORDER_BRIGHT if on else UiTheme.BORDER, 2), Rect2(Vector2.ZERO, tab.size))
+	var words: String = ["Gear", "Artifacts"][which]
+	var from := (tab.size.x - PageArt.width(words, 16) - 30.0) * 0.5
+	TreeIcons.paint(tab, ["tab_gear", "shard"][which], Rect2(from - 4.0, tab.size.y * 0.5 - 14.0, 28.0, 28.0))
+	PageArt.line(tab, words, Rect2(from + 28.0, 0.0, tab.size.x - from - 30.0, tab.size.y), 16,
+		Color.WHITE if on else UiTheme.TEXT_DIM)
+	if which == 1 and could_make():
+		tab.draw_circle(Vector2(tab.size.x - 9.0, 9.0), 6.0, UiTheme.ACCENT, true, -1.0, true)
+
+
 func refresh() -> void:
+	if _tabs[0].visible != Unlocks.has("artifacts"):
+		_lay()
+	for tab: DockButton in _tabs:
+		tab.queue_redraw()
+	if view == 1:
+		artifacts.refresh()
+		return
 	_meter.aim(Hero.damage_per_second())
 	var price := Hero.offer_cost()
 	var best := GearSums.best_offer()

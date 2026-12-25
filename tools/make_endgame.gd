@@ -31,6 +31,7 @@ func _ready() -> void:
 	Hero.stardust = 5000
 	Hero.energy = Hero.stat("energy_max")
 	Hero.mana = Hero.stat("mana_max")
+	Hero.counters["made"] = 1.0  # Not one for the leaderboard.
 	SaveManager.save_game()
 	var wrong := SaveFile.write(String(_o["out"]), SaveFile.lock(SaveManager.save_text(SaveManager.slot)))
 	print("written %s" % ("well" if wrong.is_empty() else wrong))

@@ -103,6 +103,8 @@ func _count() -> void:
 
 ## Whether an "omen" or an "order" is his.
 func owns(what: String, id: String) -> bool:
+	if what == "order" and Content.line_part("order", id).has("path"):
+		return Hero.ever_learnt(id)  # Whoever learns a skill of a path can plan with it.
 	return _have.has(what + " " + id)
 
 
@@ -283,6 +285,9 @@ func holds(omen: String, battle: Battle) -> bool:
 func can_do(order: String, battle: Battle) -> bool:
 	if _rests.has(order):
 		return false
+	if battle.trial != null and (battle.trial.over or order in ["push", "world"] \
+			or order == "tap" and battle.trial.no == "taps"):
+		return false
 	match order:
 		"tap":
 			return battle.in_reach() != null \
@@ -309,6 +314,16 @@ func can_do(order: String, battle: Battle) -> bool:
 			return float(Hero.cooldowns.get(Hero.last_skill, 0.0)) >= 10.0
 		"quickstep":
 			return true
+		"moon":
+			return not Hero.active.has("beast") and battle.in_reach() != null
+		"raise":
+			return battle.arts.raised.size() < int(Hero.stat("dead_most"))
+		"burst":
+			return not battle.arts.raised.is_empty() and battle.in_reach() != null
+		"bats", "pounce":
+			return true
+		"souls":
+			return Hero.soul_hits <= 0 and battle.in_reach() != null
 		"heavy":
 			return Hero.heavy_hits <= 0 and battle.in_reach() != null
 		"titan":

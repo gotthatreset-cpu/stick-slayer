@@ -30,7 +30,7 @@ signal save_replaced(index: int)
 const CONFIG_PATH := "res://data/online.json"
 ## Goes up with the version: a save from a newer game is left alone, or this one
 ## would throw away what it does not know.
-const BUILD := 10700
+const BUILD := 10800
 ## Seconds of play between two copies sent.
 const EVERY := 300.0
 ## Coming back sooner than this is not worth asking for news.
@@ -202,6 +202,9 @@ func delete_account(password: String) -> String:
 		return "Something changed meanwhile. Try again."
 	_turn += 1  # A sync under way must not write anything back.
 	_keep_token(answer["data"].get("idToken", ""), answer["data"].get("expiresIn", "0"))
+	var card := await reach(HTTPClient.METHOD_DELETE, "/board/" + uid)
+	if card["code"] not in [200, 403, 404]:
+		return _in_words(card)
 	for index in SaveManager.SLOT_COUNT:
 		var gone := await _store(HTTPClient.METHOD_DELETE, _place(index))
 		if gone["code"] != 200 and gone["code"] != 404:
@@ -654,6 +657,16 @@ func _place(index: int) -> String:
 	return "/%d" % index
 
 
+## The whole name of something online, as Firestore writes it.
+func path_of(what: String) -> String:
+	return "projects/%s/databases/(default)/documents/%s" % [project, what]
+
+
+## A request to anything else in the store than the saves: Board's.
+func reach(method: HTTPClient.Method, where: String, body: Variant = null) -> Dictionary:
+	return await _store(method, where, body)
+
+
 ## A request to the saves of whoever is logged in.
 func _store(method: HTTPClient.Method, where: String, body: Variant = null) -> Dictionary:
 	var answer := {"code": 0, "data": {}}
@@ -661,7 +674,7 @@ func _store(method: HTTPClient.Method, where: String, body: Variant = null) -> D
 		if not await _have_token():
 			return {"code": 401 if state == State.AGAIN else 0, "data": {}}
 		var root := "%s/projects/%s/databases/(default)/documents" % [store_at, project.uri_encode()]
-		var saves := "" if where.begins_with(":") else "/players/%s/saves" % uid.uri_encode()
+		var saves := "" if where.begins_with(":") or where.begins_with("/board/") else "/players/%s/saves" % uid.uri_encode()
 		answer = await _ask(method, root + saves + where, body, ["Authorization: Bearer " + _token])
 		if answer["code"] != 401:
 			return answer
@@ -721,7 +734,7 @@ func _ask(method: HTTPClient.Method, url: String, body: Variant = null,
 		return {"code": 0, "data": {}}
 	var reader := JSON.new()
 	var data: Variant = reader.data if reader.parse((got[3] as PackedByteArray).get_string_from_utf8()) == OK else {}
-	return {"code": int(got[1]), "data": data if data is Dictionary else {}}
+	return {"code": int(got[1]), "data": data if data is Dictionary else {"list": data} if data is Array else {}}
 
 
 func _state_of(answer: Dictionary) -> State:

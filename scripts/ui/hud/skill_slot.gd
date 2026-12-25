@@ -19,9 +19,8 @@ var id: String = ""
 var bar: SkillBar
 ## The side of the square. The control itself is the whole cell round it.
 var side: float = 52.0
-## Not learned yet; the first of those is hinted at.
+## Until then it is not shown at all.
 var known: bool = false
-var next_up: bool = false
 var key: String = ""
 
 var _colour := Color.WHITE
@@ -52,7 +51,7 @@ func _init() -> void:
 func setup(new_id: String, new_bar: SkillBar) -> void:
 	id = new_id
 	bar = new_bar
-	_colour = SkillIcons.colour_of(id)
+	_colour = SkillIcons.colour_of(id) if not id.is_empty() else Color.WHITE
 	_price()
 
 
@@ -61,14 +60,11 @@ func _price() -> void:
 	_mana = Hero.skill_cost(id, "mana")
 
 
-func learn(is_known: bool, is_next: bool) -> void:
+func learn(is_known: bool) -> void:
 	if is_known and not known and _state >= 0:
 		_pop = 1.0
 		_ready_flash = 1.0
 	known = is_known
-	next_up = is_next
-	tooltip_text = "" if known or not next_up else \
-		"%s\nIt is in the tree." % Content.skill(id)["name"]
 	_price()
 	_state = -1
 
@@ -120,8 +116,6 @@ func _gui_input(event: InputEvent) -> void:
 
 func _press(down: bool) -> void:
 	if not known:
-		if down and next_up:
-			bar.want_tree.emit()
 		return
 	if down:
 		_pop = maxf(_pop, 0.6)
@@ -183,7 +177,7 @@ func _process(delta: float) -> void:
 ## Everything that can be seen, in one number.
 func _look_now() -> int:
 	if not known:
-		return 2 if next_up else 1
+		return 1
 	var left := float(Hero.cooldowns.get(id, 0.0))
 	var on := _running()
 	return hash([ceili(left * 12.0), roundi(on * 40.0), _can_pay(),
@@ -199,13 +193,17 @@ func _running() -> float:
 				Hero.skill_number(id, "hits") + Hero.stat("heavy_hits"), 1.0)
 		"titan":
 			return float(Hero.titan_hits)
+		"souls":
+			return Hero.soul_hits / maxf(Hero.art(id, "hits"), 1.0)
+		"moon":
+			return clampf(float(Hero.active.get("beast", 0.0)) / maxf(Hero.stat("beast_seconds"), 1.0), 0.0, 1.0)
 	if not Hero.active.has(id):
 		return 0.0
 	var left := float(Hero.active[id])
 	if is_inf(left):
 		return 1.0
 	var more := {"warcry": "cry_time", "fortune": "fortune_time", "quickstep": "quick_time"}
-	return clampf(left / maxf(Hero.skill_number(id, "seconds")
+	return clampf(left / maxf(Hero.art(id, "seconds")
 		+ Hero.stat(String(more.get(id, ""))), 1.0), 0.02, 1.0)
 
 
@@ -215,6 +213,10 @@ func _count() -> String:
 		return "x%d" % Hero.heavy_hits
 	if id == "titan" and Hero.titan_hits > 0:
 		return "x%d" % Hero.titan_hits
+	if id == "souls" and Hero.soul_hits > 0:
+		return "x%d" % Hero.soul_hits
+	if id == "moon" and Hero.active.has("beast"):
+		return str(ceili(float(Hero.active["beast"])))
 	if Hero.active.has(id):
 		var left := float(Hero.active[id])
 		return "on" if is_inf(left) else str(ceili(left))
@@ -232,7 +234,6 @@ func _draw() -> void:
 	if _pop > 0.0:
 		box = box.grow(side * 0.07 * sin(_pop * PI))
 	if not known:
-		_draw_empty(box)
 		return
 	var left := float(Hero.cooldowns.get(id, 0.0))
 	var count := _count()
@@ -273,23 +274,6 @@ func _draw() -> void:
 	if Automator.minds(id):
 		_draw_badge(box)
 	if not key.is_empty():
-		_draw_key(box)
-
-
-## One he has not learned: an empty frame, and what comes next, faintly.
-func _draw_empty(box: Rect2) -> void:
-	box = box.grow(-1.0)
-	HudDraw.block(self, box, Color("#171112"), 13.0)
-	HudDraw.block(self, box.grow(-2.5), Color("#423537"), 11.0)
-	HudDraw.block(self, box.grow(-5.0), Color("#201819"), 9.0)
-	if next_up:
-		var big := side * 0.74
-		SkillIcons.paint(self, id, Rect2(box.get_center() - Vector2(big, big) * 0.5,
-			Vector2(big, big)), Color(0.59, 0.56, 0.52, 0.34))
-		var lock := side * 0.38
-		UiIcons.paint(self, "lock", Rect2(
-			box.end - Vector2(lock + 4.0, lock + 5.0), Vector2(lock, lock)))
-	if not key.is_empty() and bar.wide:
 		_draw_key(box)
 
 
@@ -380,7 +364,7 @@ func _draw_key(box: Rect2) -> void:
 		var plate := Rect2(box.get_center().x - 15.0, box.position.y - 25.0, 30.0, 20.0)
 		HudDraw.block(self, plate, Color("#171112", 0.92), 7.0)
 		HudDraw.words(self, key, plate.grow(-3.0), 15,
-			UiTheme.TEXT if known else UiTheme.TEXT_FAINT, HudDraw.CENTRE)
+			UiTheme.TEXT, HudDraw.CENTRE)
 		return
 	var corner := Rect2(box.position + Vector2(-2.0, -3.0), Vector2(17.0, 17.0))
 	HudDraw.block(self, corner, Color("#171112"), 6.0)

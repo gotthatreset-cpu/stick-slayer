@@ -43,6 +43,20 @@ his chest and legs, so that its colour is seen.
 
 The app icon (`make_app_icon.py`) is built from these same pieces.
 
+## The five paths
+
+```
+blender --background --python tools/blender/make_characters.py         # assets/models/paths/*.glb
+blender --background --python tools/blender/make_path_icons.py -- <dir>   # 45 pictures
+godot --path . res://scenes/test/shoot_hero.tscn -- out.png portraits
+```
+
+Frankenstein, the vampire, the werewolf (and the beast he turns into), the
+necromancer and the reaper, on the same 22 bones as the man, so gear, outline and
+IK work as they are. What moves is `PathMoves`; who follows him, `PathCrew`; what
+flies, `FxPaths`. The heads are our own: nobody's film. The beast's mesh is sewn
+piece by piece beforehand (`HeroBody._look_ahead`), or turning into him would cost 50 ms.
+
 ## In the game
 
 - `HeroBody` sews body + gear + cape into ONE skinned mesh when he changes

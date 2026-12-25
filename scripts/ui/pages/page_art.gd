@@ -161,6 +161,10 @@ static func lines(on: CanvasItem, text: String, rect: Rect2, size: int, colour: 
 		while fits > least and font.get_multiline_string_size(
 				text, align, rect.size.x, fits).y > rect.size.y + 1.0:
 			fits -= 1
+		# Nor is a word to be broken in two, if it need not be.
+		for word: String in text.split(" "):
+			while fits > least and font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fits).x > rect.size.x:
+				fits -= 1
 		_sizes[key] = Vector2(fits, font.get_multiline_string_size(
 			text, align, rect.size.x, fits).y)
 	var found: Vector2 = _sizes[key]

@@ -27,6 +27,22 @@ var crowns: int = 0  ## Worlds finished, each once.
 var counters: Dictionary = {}
 var play_time: float = 0.0
 var auto_advance: bool = true
+## Which of the five paths he is on, or "". What he has learnt on each stays with
+## it, and he has as many steps to take on one as on another: he can change his
+## mind whenever he likes.
+var path: String = ""
+var path_nodes: Dictionary = {}  # path id -> {node id: 1}
+## Whether he looks like it. If not, he is a man in the gear he has bought.
+var path_face: bool = true
+var shards: int = 0
+var artifacts: Dictionary = {}  # id -> level
+var worn: Array[String] = []
+## Trial id -> medals won, all ranks added up: three to a rank.
+var medals: Dictionary = {}
+## Lists of nodes to learn, in order, and which of them he follows. See Planner.
+var tree_plans: Array[Array] = [[], [], []]
+var tree_plan: int = 0
+var plan_on: bool = true
 
 # --- kept until he ascends, or transcends ---
 var deepest: int = 0  ## Stages behind him since he last ascended, worlds added up.
@@ -57,6 +73,9 @@ var active: Dictionary = {}
 ## Hits left with Heavy Hands and Titan Strike on them.
 var heavy_hits: int = 0
 var titan_hits: int = 0
+var soul_hits: int = 0
+## How angry the werewolf is, 0 to 100.
+var rage: float = 0.0
 var last_skill: String = ""
 ## Bazaar potion id -> seconds left.
 var potions: Dictionary = {}
@@ -97,6 +116,7 @@ const BASE := {
 	"cry_power": 0.0, "cry_time": 0.0, "breath_energy": 0.0,
 	"fortune_time": 0.0, "fortune_power": 0.0, "quick_time": 0.0,
 	"kill_energy": 0.0, "kill_mana": 0.0, "crit_mana": 0.0,
+	"foe_hp": 1.0, "art_power": 1.0,
 }
 
 
@@ -109,6 +129,9 @@ func recompute() -> void:
 	var sums := tree_sums()
 	for key: String in sums:
 		now[key] = float(now.get(key, 0.0)) + (sums[key] as Vector2).x
+	var way := path_sums()
+	for key: String in way:
+		now[key] = float(now.get(key, 0.0)) + (way[key] as Vector2).x
 	for slot_id: String in gear:
 		var item: Dictionary = gear[slot_id]
 		var key := String(item.get("bonus", ""))
@@ -116,11 +139,20 @@ func recompute() -> void:
 			now[key] = float(now.get(key, 0.0)) + float(item["amount"])
 	for key: String in sums:
 		now[key] *= (sums[key] as Vector2).y
+	for key: String in way:
+		now[key] *= (way[key] as Vector2).y
 	for id: String in guardians:
 		_bless(now, Content.spirit(id), int(guardians[id]))
 	for id: String in elders:
 		_bless(now, Content.spirit(id), int(elders[id]))
+	for one: Dictionary in world_traits():
+		for effect: Dictionary in one["effects"]:
+			_bless(now, effect, 1)
+	for id: String in worn:
+		for effect: Dictionary in Content.artifact(id)["effects"]:
+			_bless(now, effect, int(artifacts.get(id, 0)))
 	Clan.bless(now)
+	now["damage"] *= 1.0 + 0.01 * medal_count()
 	now["damage"] *= level_power()
 	now["damage"] *= pow(Content.number("damage_per_crown", 1.5), crowns)
 	now["crit_chance"] = clampf(now["crit_chance"], 0.0, 1.0)
@@ -197,6 +229,15 @@ func attack_damage() -> float:
 	var sum := gear_damage() * stat("damage")
 	if active.has("warcry"):
 		sum *= skill_number("warcry", "power") + stat("cry_power")
+	if path.is_empty():
+		return sum
+	for id: String in ["heart", "feast", "howl", "door"]:
+		if active.has(id):
+			sum *= art(id, "power")
+	if active.has("beast"):
+		sum *= stat("beast_power")
+	if rage > 0.0:
+		sum *= 1.0 + stat("rage_power") * rage / 100.0
 	return sum
 
 
@@ -208,6 +249,10 @@ func attack_seconds() -> float:
 	var haste := stat("haste")
 	if active.has("quickstep"):
 		haste *= skill_number("quickstep", "power")
+	if active.has("mist"):
+		haste *= art("mist", "power")
+	if active.has("beast"):
+		haste *= 1.25
 	return Content.number("attack_seconds", 0.6) / maxf(haste, 0.1)
 
 
@@ -215,6 +260,10 @@ func run_speed() -> float:
 	var speed := Content.number("run_speed", 6.0) * stat("run_speed")
 	if active.has("quickstep"):
 		speed *= skill_number("quickstep", "power")
+	if active.has("mist"):
+		speed *= art("mist", "power") + 0.6
+	if active.has("beast"):
+		speed *= 1.4
 	return speed
 
 
@@ -516,13 +565,22 @@ func knows(id: String) -> bool:
 	if bool(Content.skill(id).get("known", false)):
 		return true
 	tree_sums()
-	return _taught.has(id)
+	return _taught.has(id) or _path_taught.has(id)
 
 
 func known_skills() -> Array[String]:
 	var mine: Array[String] = []
 	for one: Dictionary in Content.skills:
 		if knows(String(one["id"])):
+			mine.append(String(one["id"]))
+	return mine
+
+
+## Those of his path that he has learnt.
+func known_arts() -> Array[String]:
+	var mine: Array[String] = []
+	for one: Dictionary in Content.path(path).get("skills", []):
+		if _path_taught.has(one["id"]):
 			mine.append(String(one["id"]))
 	return mine
 
@@ -539,6 +597,189 @@ func skill_number(id: String, key: String) -> float:
 ## What it takes of "energy" or "mana" now.
 func skill_cost(id: String, fuel: String) -> float:
 	return roundf(skill_number(id, fuel) * stat("skill_cost"))
+
+
+## A number of a path's skill with what its steps have added to it.
+func art(id: String, key: String) -> float:
+	return skill_number(id, key) + stat(id + "_" + key)
+
+
+# --------------------------------------------------------------------- his path
+
+func path_is_open() -> bool:
+	return level >= int(Content.path_rules["opens_at"]) or not path.is_empty()
+
+
+## All there have been so far, the same on every path.
+func path_points_ever() -> int:
+	if not path_is_open():
+		return 0
+	return mini(1 + floori(maxf(level - float(Content.path_rules["opens_at"]), 0.0)
+		/ float(Content.path_rules["levels_a_point"])), 25)
+
+
+func path_points() -> int:
+	return 0 if path.is_empty() else maxi(path_points_ever() - path_steps(path), 0)
+
+
+func path_steps(which: String) -> int:
+	return (path_nodes.get(which, {}) as Dictionary).size()
+
+
+func has_step(id: String) -> bool:
+	return (path_nodes.get(path, {}) as Dictionary).has(id)
+
+
+func can_step(id: String) -> bool:
+	var data := Content.tree_node(id)
+	if data.is_empty() or path.is_empty() or has_step(id) or not id.begins_with("pa_%s_" % path.left(4)):
+		return false
+	return path_steps(path) >= int(data["after"]) \
+		and (String(data["needs"]).is_empty() or has_step(String(data["needs"])))
+
+
+func buy_step(id: String) -> bool:
+	if path_points() <= 0 or not can_step(id):
+		return false
+	if not path_nodes.has(path):
+		path_nodes[path] = {}
+	path_nodes[path][id] = 1
+	recompute()
+	EventBus.node_bought.emit(id)
+	for effect: Dictionary in Content.tree_node(id)["effects"]:
+		if effect["op"] == "skill":
+			EventBus.skill_unlocked.emit(String(effect["stat"]))
+	return true
+
+
+## Onto another path, or "" off all of them. It costs nothing.
+func choose_path(id: String) -> bool:
+	if id == path or not path_is_open() or not id.is_empty() and Content.path(id).is_empty():
+		return false
+	if not path.is_empty():
+		for one: Dictionary in Content.path(path)["skills"]:
+			active.erase(one["id"])
+	active.erase("beast")
+	path = id
+	rage = 0.0
+	soul_hits = 0
+	bump("paths_taken")
+	recompute()
+	EventBus.path_chosen.emit(id)
+	return true
+
+
+var _path_is: int = 0
+var _path_sums: Dictionary = {}
+var _path_taught: Dictionary = {}
+
+
+## What his path comes to, as tree_sums().
+func path_sums() -> Dictionary:
+	if path.is_empty():
+		_path_taught = {}
+		_path_is = 0
+		return {}
+	var mine: Dictionary = path_nodes.get(path, {})
+	var key := hash([path, mine.keys()])
+	if key == _path_is:
+		return _path_sums
+	_path_is = key
+	_path_sums = {}
+	_path_taught = {}
+	var effects: Array = Content.path(path)["base"].duplicate()
+	for id: String in mine:
+		effects.append_array(Content.tree_node(id)["effects"])
+	for effect: Dictionary in effects:
+		var stat_ := String(effect["stat"])
+		if effect["op"] == "skill":
+			_path_taught[stat_] = true
+			continue
+		var sum: Vector2 = _path_sums.get(stat_, Vector2(0.0, 1.0))
+		if effect["op"] == "mult":
+			sum.y *= float(effect["value"])
+		else:
+			sum.x += float(effect["value"])
+		_path_sums[stat_] = sum
+	return _path_sums
+
+
+## Whether he learnt this skill on any path, walking on it now or not.
+func ever_learnt(id: String) -> bool:
+	for data: Dictionary in Content.path(String(Content.skill(id).get("path", ""))).get("nodes", []):
+		if data["effects"][0]["op"] == "skill" and data["effects"][0]["stat"] == id:
+			return (path_nodes.get(Content.skill(id)["path"], {}) as Dictionary).has(data["id"])
+	return false
+
+
+# ------------------------------------------------------ what the world is like
+
+## None, one or two of data/traits.json, always the same for the same world.
+func world_traits(which: int = -1) -> Array[Dictionary]:
+	var w := world if which < 0 else which
+	var all: Array = Content.traits["traits"]
+	var found: Array[Dictionary] = []
+	if w > 1:
+		found.append(all[(w - 2) % all.size()])
+	if w >= int(Content.traits["two_from"]):
+		found.append(all[(w - 2 + int(Content.traits["second_step"])) % all.size()])
+	return found
+
+
+# ------------------------------------------------------------------- artifacts
+
+func gain_shards(amount: int, at: float = 0.0) -> void:
+	if amount <= 0:
+		return
+	shards += amount
+	bump("shards", amount)
+	EventBus.shards_gained.emit(amount, at)
+
+
+## How many he can wear at once.
+func most_worn() -> int:
+	return int(Content.artifact_rules["worn"]) + int(counter_of("ascensions") > 0.0)
+
+
+## What it costs to make `id`, or to make it better; INF if it is as good as can be.
+func artifact_cost(id: String) -> float:
+	var rules := Content.artifact_rules
+	var l := int(artifacts.get(id, 0))
+	if l == 0:
+		return float(rules["make_first"]) + float(rules["make_more"]) * artifacts.size()
+	var most := int(Content.artifact(id)["most"])
+	return INF if most > 0 and l >= most else roundf(float(rules["level_first"]) * pow(l, float(rules["level_climb"])))
+
+
+func raise_artifact(id: String) -> bool:
+	if Content.artifact(id).is_empty() or shards < artifact_cost(id):
+		return false
+	shards -= int(artifact_cost(id))
+	artifacts[id] = int(artifacts.get(id, 0)) + 1
+	if artifacts[id] == 1 and worn.size() < most_worn():
+		worn.append(id)
+	recompute()
+	EventBus.artifacts_changed.emit()
+	return true
+
+
+## On or off. With no room left the one he has worn longest makes way.
+func wear_artifact(id: String) -> void:
+	if worn.has(id):
+		worn.erase(id)
+	elif artifacts.has(id):
+		while worn.size() >= most_worn():
+			worn.pop_front()
+		worn.append(id)
+	recompute()
+	EventBus.artifacts_changed.emit()
+
+
+func medal_count() -> int:
+	var sum := 0
+	for id: String in medals:
+		sum += int(medals[id])
+	return sum
 
 
 # ------------------------------------------------------------------- bazaar
@@ -584,6 +825,11 @@ func embers_for(depth: int = -1) -> float:
 		* pow(Content.number("ember_growth", 4.0), (far - STAGES) / float(STAGES)) * stat("embers"))
 
 
+## The furthest he has ever been, all worlds added up; ascending takes nothing from it.
+func furthest() -> int:
+	return maxi(maxi(deepest, int(counter_of("furthest"))), int(counter_of("most_crowns")) * STAGES)
+
+
 func can_ascend() -> bool:
 	return deepest >= STAGES
 
@@ -596,6 +842,7 @@ func ascend() -> float:
 	embers_ever += won
 	bump("ascensions")
 	crowns = 0
+	counters["furthest"] = furthest()
 	deepest = 0
 	auto_advance = true
 	enter_world(1)
@@ -629,6 +876,7 @@ func transcend() -> int:
 	embers = 0.0
 	guardians.clear()
 	crowns = 0
+	counters["furthest"] = furthest()
 	deepest = 0
 	auto_advance = true
 	enter_world(1)
@@ -742,6 +990,8 @@ func enter_world(which: int) -> void:
 	active.clear()
 	heavy_hits = 0
 	titan_hits = 0
+	soul_hits = 0
+	rage = 0.0
 	_income.clear()
 	_remembered = PackedFloat64Array([0.0, 0.0])
 	recompute()
@@ -783,7 +1033,21 @@ func reset_all() -> void:
 	guardians.clear()
 	suns = 0
 	elders.clear()
+	_no_ways()
 	enter_world(1)
+
+
+func _no_ways() -> void:
+	path = ""
+	path_nodes = {}
+	path_face = true
+	shards = 0
+	artifacts = {}
+	worn.clear()
+	medals = {}
+	tree_plans = [[], [], []]
+	tree_plan = 0
+	plan_on = true
 
 
 func to_dict() -> Dictionary:
@@ -798,6 +1062,9 @@ func to_dict() -> Dictionary:
 		"potions": potions, "chest_party": chest_party, "energy": energy, "mana": mana,
 		"income": [rate[0], rate[1]], "deepest": deepest, "embers": embers,
 		"embers_ever": embers_ever, "guardians": guardians, "suns": suns, "elders": elders,
+		"path": path, "path_nodes": path_nodes, "path_face": path_face, "shards": shards,
+		"artifacts": artifacts, "worn": worn, "medals": medals,
+		"tree_plans": tree_plans, "tree_plan": tree_plan, "plan_on": plan_on,
 	}
 
 
@@ -810,7 +1077,7 @@ func from_dict(data: Dictionary) -> void:
 	stardust = maxi(0, int(data.get("stardust", 0)))
 	nodes.clear()
 	for id: String in _dict(data, "nodes"):
-		if not Content.tree_node(id).is_empty() and not id.begins_with("au_"):
+		if not Content.tree_node(id).is_empty() and not id.begins_with("au_") and not id.begins_with("pa_"):
 			nodes[id] = int(data["nodes"][id])
 	crowns = maxi(0, int(data.get("crowns", 0)))
 	embers = maxf(0.0, float(data.get("embers", 0.0)))
@@ -825,6 +1092,7 @@ func from_dict(data: Dictionary) -> void:
 		if not Content.spirit(id).is_empty():
 			elders[id] = maxi(int(data["elders"][id]), 0)
 	counters = _dict(data, "counters").duplicate()
+	_read_ways(data)
 	play_time = maxf(0.0, float(data.get("play_time", 0.0)))
 	auto_advance = bool(data.get("auto_advance", true))
 	world = clampi(int(data.get("world", 1)), 1, crowns + 1)
@@ -849,6 +1117,8 @@ func from_dict(data: Dictionary) -> void:
 	active.clear()
 	heavy_hits = 0
 	titan_hits = 0
+	soul_hits = 0
+	rage = 0.0
 	_income.clear()
 	var rate: Array = data.get("income", [0.0, 0.0])
 	_remembered = PackedFloat64Array([0.0, 0.0])
@@ -859,6 +1129,47 @@ func from_dict(data: Dictionary) -> void:
 	energy = clampf(float(data.get("energy", 100.0)), 0.0, stat("energy_max"))
 	mana = clampf(float(data.get("mana", 100.0)), 0.0, stat("mana_max"))
 	restock(offers.size() != 3)
+
+
+## His path, his artifacts, his medals and his plans. Nothing is taken on trust:
+## a save can come out of a file.
+func _read_ways(data: Dictionary) -> void:
+	_no_ways()
+	for id: String in _dict(data, "path_nodes"):
+		var found: Variant = data["path_nodes"][id]
+		if Content.path(id).is_empty() or typeof(found) != TYPE_DICTIONARY:
+			continue
+		path_nodes[id] = {}
+		for data_: Dictionary in Content.path(id)["nodes"]:
+			if (found as Dictionary).has(data_["id"]):
+				path_nodes[id][data_["id"]] = 1
+	path = str(data.get("path", ""))
+	if Content.path(path).is_empty():
+		path = ""
+	path_face = bool(data.get("path_face", true))
+	shards = maxi(int(data.get("shards", 0)), 0)
+	for id: String in _dict(data, "artifacts"):
+		var most := int(Content.artifact(id).get("most", -1))
+		if most >= 0 and int(data["artifacts"][id]) > 0:
+			artifacts[id] = mini(int(data["artifacts"][id]), most if most > 0 else 1000000)
+	var on: Variant = data.get("worn", [])
+	if typeof(on) == TYPE_ARRAY:
+		for id: Variant in on:
+			if id is String and artifacts.has(id) and not worn.has(id) and worn.size() < most_worn():
+				worn.append(id)
+	for id: String in _dict(data, "medals"):
+		if not Content.trial(id).is_empty():
+			medals[id] = clampi(int(data["medals"][id]), 0, 1000)
+	var lists: Variant = data.get("tree_plans", [])
+	if typeof(lists) == TYPE_ARRAY:
+		for i in mini((lists as Array).size(), tree_plans.size()):
+			if typeof(lists[i]) == TYPE_ARRAY:
+				for id: Variant in lists[i]:
+					if id is String and not tree_plans[i].has(id) and not id.begins_with("au_") \
+							and not id.begins_with("pa_") and not Content.tree_node(id).is_empty():
+						tree_plans[i].append(id)
+	tree_plan = clampi(int(data.get("tree_plan", 0)), 0, tree_plans.size() - 1)
+	plan_on = bool(data.get("plan_on", true))
 
 
 func _dict(data: Dictionary, key: String) -> Dictionary:

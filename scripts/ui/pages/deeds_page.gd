@@ -38,10 +38,25 @@ func shown() -> void:
 func refresh() -> void:
 	for id: String in _rows:
 		(_rows[id] as Row).refresh()
+		(_rows[id] as Row).visible = _has_got_to((_rows[id] as Row).data)
 	if Achievements.earned_count() != _earned:
 		_earned = Achievements.earned_count()
 		_head.queue_redraw()
 		_sort()
+
+
+## Nothing is said of what he does not know there is.
+static func _has_got_to(data: Dictionary) -> bool:
+	if Achievements.is_earned(String(data["id"])):
+		return true
+	match String(data["stat"]):
+		"ascensions", "spirits_raised", "crowns":
+			return Unlocks.has("ascension")
+		"transcensions":
+			return Unlocks.has("transcension")
+		"cosmetics_owned":
+			return Unlocks.has("looks")
+	return data["category"] != "clan" or Unlocks.has("clan")
 
 
 ## Not while he is reading, only when the page is opened or a deed is done.

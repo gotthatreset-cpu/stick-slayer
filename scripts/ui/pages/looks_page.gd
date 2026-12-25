@@ -123,8 +123,7 @@ func _choose(item: Dictionary) -> void:
 
 func _try(item: Dictionary) -> void:
 	if item.is_empty():
-		_mirror.set("trying", {})
-		_mirror.queue_redraw()
+		(_mirror as LookMirror).as_he_is()
 	elif _mirror.has_method("try_on"):
 		_mirror.call("try_on", item)
 
@@ -144,6 +143,11 @@ func _on_act() -> void:
 	refresh()
 
 
+## On a path he looks like what he has become, unless he was told not to.
+static func hidden_by_path() -> bool:
+	return not Hero.path.is_empty() and Hero.path_face
+
+
 func _draw_purse() -> void:
 	var words := Num.format(Hero.stardust)
 	var wide := PageArt.width(words, 16) + 42.0
@@ -159,7 +163,8 @@ func _draw_told() -> void:
 		UiIcons.paint(_told, "stardust", Rect2(0.0, 0.0, 28.0, 28.0))
 		PageArt.line(_told, "%s Stardust" % Num.format(Hero.stardust), Rect2(34.0, 0.0, wide - 34.0, 28.0), 18,
 			UiTheme.STARDUST.lightened(0.2))
-		PageArt.lines(_told, "None of this makes him stronger. Only harder to forget.",
+		PageArt.lines(_told, "None of this makes him stronger. Only harder to forget." if not hidden_by_path()
+			else "You see these when the Path page says \"In his gear\".",
 			Rect2(0.0, 32.0, wide, 40.0), 14, UiTheme.TEXT_FAINT)
 		y = 84.0
 	PageArt.line(_told, String(_chosen["name"]), Rect2(0.0, y, wide, 24.0), 19 if roomy() else 17, UiTheme.TEXT)

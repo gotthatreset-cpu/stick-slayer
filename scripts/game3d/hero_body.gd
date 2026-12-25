@@ -43,6 +43,18 @@ const TRAILS: Array[Color] = [
 ## His head, and whatever is on it, this much larger than life.
 const HEADY := 1.14
 
+## Who he becomes on a path (tools/blender/make_characters.py): how large he is, how
+## large his head is on that, how far what he hits with reaches, and its colour.
+const PATHS := "res://assets/models/paths/"
+const FORMS: Dictionary = {
+	"frankenstein": {"size": 1.24, "heady": 0.94, "reach": 0.34, "trail": Color("#7fe0ff"), "ring": Color("#6fe6ff")},
+	"vampire": {"size": 1.03, "heady": 1.08, "reach": 0.62, "trail": Color("#ff3048"), "ring": Color(0, 0, 0, 0)},
+	"werewolf": {"size": 1.06, "heady": 1.08, "reach": 0.55, "trail": Color("#ffb45a"), "ring": Color(0, 0, 0, 0)},
+	"werewolf_beast": {"size": 1.34, "heady": 1.06, "reach": 0.66, "trail": Color("#ffd08a"), "ring": Color(0, 0, 0, 0)},
+	"necromancer": {"size": 1.04, "heady": 1.06, "reach": 1.42, "trail": Color("#7dff6a"), "ring": Color(0, 0, 0, 0)},
+	"reaper": {"size": 1.10, "heady": 1.05, "reach": 1.40, "trail": Color("#a8dcff"), "ring": Color(0, 0, 0, 0)},
+}
+
 ## Marks in a corner's UV, for the shader: x is how much of the dye it takes (the
 ## cloth of his own clothes), y how much it heats up with Heavy Hands.
 const PLAIN := Vector2(0.0, 0.0)
@@ -63,6 +75,12 @@ var trail_colour := Color.WHITE
 var ring_colour := Color(0, 0, 0, 0)
 ## Slot -> look, to dress him in something he does not have. For the title.
 var pretend: Dictionary = {}
+## A form to show whatever he is: one of FORMS, or "man" for himself.
+var pretend_form: String = ""
+## What he looks like now, one of FORMS or "", and how large that is.
+var form: String = ""
+var large: float = 1.0
+var _heady: float = HEADY
 
 var _wearing: String = "nothing yet"
 var _rainbow: bool = false
@@ -106,7 +124,29 @@ func _ready() -> void:
 	dress()
 
 
+## What the werewolf turns into, made ready a piece a frame: all of it at once is a
+## twentieth of a second, in the middle of a fight.
+const BEAST := PATHS + "werewolf_beast.glb"
+var _ahead: Array = []
+## Held, or it would be read from the disk again for every piece.
+var _beast: PackedScene
+
+
+func _look_ahead() -> void:
+	if _pieces.has(BEAST + ":hips:false"):
+		return
+	ResourceLoader.load_threaded_request(BEAST)
+	_ahead = [["hips", false], ["chest", false], ["head", false]]
+	for part: String in ["upper_arm", "forearm", "hand", "thigh", "shin", "foot"]:
+		_ahead.append_array([[part, false], [part, true]])
+
+
 func _process(_delta: float) -> void:
+	if not _ahead.is_empty() and ResourceLoader.load_threaded_get_status(BEAST) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		if _beast == null:
+			_beast = ResourceLoader.load_threaded_get(BEAST) as PackedScene
+		var next: Array = _ahead.pop_back()
+		_piece(BEAST, next[0], next[1])
 	if _rainbow:
 		paint.set_shader_parameter("skin", Cosmetics.outfit_colour())
 
@@ -116,6 +156,13 @@ func _process(_delta: float) -> void:
 ## Put on what he has bought, or the looks chosen over it. Cheap to call when
 ## nothing has changed.
 func dress() -> void:
+	var shape_of := _form_now()
+	if not shape_of.is_empty():
+		_become(shape_of)
+		return
+	form = ""
+	large = 1.0
+	_heady = HEADY
 	var looks := {}
 	for one: Dictionary in Content.slots:
 		var slot := String(one["id"])
@@ -190,6 +237,52 @@ func dress() -> void:
 		made.add_cape(_piece(GEAR + "cape_%d.glb" % looks["cape"], "cape"))
 	else:
 		_caped = false
+	shape.mesh = made.finish()
+
+
+## What he looks like: the character of his path, unless he would rather be a man in
+## his gear; and the werewolf, for as long as it has him.
+func _form_now() -> String:
+	if pretend_form == "man" or not pretend.is_empty() and pretend_form.is_empty():
+		return ""
+	if not pretend_form.is_empty():
+		return pretend_form
+	if Hero.path.is_empty() or not Hero.path_face:
+		return ""
+	return "werewolf_beast" if Hero.path == "werewolf" and Hero.active.has("beast") else Hero.path
+
+
+func _become(which: String) -> void:
+	var how: Dictionary = FORMS[which]
+	var chosen := Cosmetics.trail_colour()
+	trail_colour = chosen if chosen.a > 0.0 else how["trail"]
+	_rainbow = false
+	if _wearing == which:
+		return
+	_wearing = which
+	form = which
+	if which == "werewolf":
+		_look_ahead()
+	large = float(how["size"])
+	_heady = float(how["heady"])
+	reach = float(how["reach"])
+	ring_colour = how["ring"]
+	var made := _Sewing.new()
+	var from := PATHS + which + ".glb"
+	made.add(_piece(from, "hips"), HIPS, PLAIN)
+	made.add(_piece(from, "chest"), CHEST, PLAIN)
+	made.add(_piece(from, "head"), HEAD, PLAIN)
+	var uneven := which == "frankenstein"
+	for pair: Array in [["upper_arm", R_UPPER, L_UPPER], ["forearm", R_FORE, L_FORE], ["hand", R_HAND, L_HAND],
+			["thigh", R_THIGH, L_THIGH], ["shin", R_SHIN, L_SHIN], ["foot", R_FOOT, L_FOOT]]:
+		var mark := HOT if pair[0] == "hand" else PLAIN
+		made.add(_piece(from, pair[0]), pair[1], mark)
+		made.add(_piece(from, ("left_" if uneven and pair[1] <= R_HAND else "") + String(pair[0]), true), pair[2], mark)
+	_caped = which in ["vampire", "necromancer", "reaper"]
+	if which in ["necromancer", "reaper"]:
+		made.add(_piece(from, "weapon"), WEAPON, HOT)
+	if _caped:
+		made.add_cape(_piece(from, "cape"))
 	shape.mesh = made.finish()
 
 
@@ -369,6 +462,19 @@ static func weapon_at(pose: PackedFloat32Array) -> Transform3D:
 	return whole(pose) * Transform3D(hold, hand)
 
 
+## The same for a bare hand, right or left: from his fist, away from his shoulder.
+static func hand_at(pose: PackedFloat32Array, left: bool) -> Transform3D:
+	var chest := _turned(pose[HeroMoves.YAW], pose[HeroMoves.LEAN], pose[HeroMoves.ROLL])
+	var middle := Vector3(pose[HeroMoves.HX], HIP_UP + pose[HeroMoves.HY], pose[HeroMoves.HZ]) + chest.y * TORSO
+	var first := HeroMoves.LX if left else HeroMoves.RX
+	var from := middle + chest.z * (-SHOULDER if left else SHOULDER)
+	var hand := from + (middle + Vector3(pose[first], pose[first + 1], pose[first + 2]) - from).limit_length(
+		(UPPER_ARM + FOREARM) * 0.99)
+	var up := (hand - from).normalized()
+	var side := up.cross(Vector3.UP if absf(up.y) < 0.9 else Vector3.RIGHT).normalized()
+	return whole(pose) * Transform3D(Basis(side, up, side.cross(up)), hand)
+
+
 ## All of him, turned round and off the ground.
 static func whole(pose: PackedFloat32Array) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, deg_to_rad(pose[HeroMoves.SPIN])),
@@ -390,7 +496,7 @@ func stand(pose: PackedFloat32Array, delta: float, wind: Vector3) -> void:
 	# His head follows half of what his back does.
 	var head := _turned(pose[HeroMoves.YAW] * 0.5 + pose[HeroMoves.LOOK],
 		pose[HeroMoves.LEAN] * 0.45 + pose[HeroMoves.NOD], 0.0)
-	_bone(HEAD, all, head.scaled(Vector3.ONE * HEADY),
+	_bone(HEAD, all, head.scaled(Vector3.ONE * _heady),
 		middle + (chest.y * 0.5 + head.y * 0.5) * (NECK + 0.012))
 
 	var fists := pose[HeroMoves.FISTS]
@@ -402,7 +508,7 @@ func stand(pose: PackedFloat32Array, delta: float, wind: Vector3) -> void:
 	var left := middle + Vector3(pose[HeroMoves.LX], pose[HeroMoves.LY], pose[HeroMoves.LZ])
 	var two := pose[HeroMoves.TWO]
 	if two > 0.0:
-		left = left.lerp(right - all.basis.inverse() * weapon.basis.y * 0.17, two)
+		left = left.lerp(right - all.basis.inverse() * weapon.basis.y * (0.17 if form.is_empty() else 0.36), two)
 	_arm(all, middle - chest.z * SHOULDER, left, -1.0, L_UPPER, chest, fists)
 
 	_leg(all, hip + hips.z * HIP, HeroMoves.RFX, pose, R_THIGH, hips)

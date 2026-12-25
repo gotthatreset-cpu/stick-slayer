@@ -34,10 +34,16 @@ func _ready() -> void:
 			await _swings(look)
 		"run":
 			await _runs(look)
+		"path_runs":
+			await _path_runs()
 		"gestures":
 			await _gestures(look)
 		"mirror":
 			await _mirrors()
+		"paths":
+			await _paths(o)
+		"portraits":
+			await _portraits()
 		"face":
 			await _faces()
 		_:
@@ -180,6 +186,27 @@ func _runs(look: int) -> void:
 			await _snap()
 
 
+## How each of the five gets about: a walk and a sprint, six moments of each.
+func _path_runs() -> void:
+	cell = Vector2i(200, 220)
+	_view.size = cell
+	for which: String in PathMoves.STYLES:
+		var body := _body()
+		body.pretend_form = which
+		body.dress()
+		body.scale = Vector3.ONE * body.large
+		var pose := HeroMoves.blank()
+		for speed: float in [6.5, 24.0]:
+			for k in 6:
+				HeroMoves.run(k / 6.0, speed, pose)
+				PathMoves.run(which, k / 6.0, speed, 0.0, pose)
+				for _i in 12:
+					body.stand(pose, 0.016, Vector3(-speed * 0.8, 0.0, 0.0))
+				await _snap()
+		body.queue_free()
+		await get_tree().process_frame
+
+
 func _gestures(look: int) -> void:
 	wear(look)
 	var body := _body()
@@ -195,6 +222,14 @@ func _gestures(look: int) -> void:
 ## The real HeroView in a world of its own, with a battle that is fed by hand.
 func _fight(what: String, look: int, o: Dictionary) -> void:
 	wear(look)
+	if o.has("path"):
+		Hero.path = o["path"]
+		Hero.path_nodes = {}
+	if o.has("small"):
+		cell = Vector2i(170, 190)
+		_view.size = cell
+	if o.has("beast"):
+		Hero.active["beast"] = 1e9
 	var world := GameWorld.new()
 	world.battle = Battle.new()
 	world.battle.set_physics_process(false)
@@ -224,7 +259,7 @@ func _fight(what: String, look: int, o: Dictionary) -> void:
 				battle.winded = 1.5
 				EventBus.boss_escaped.emit(5)
 			"time":
-				_time(hero, battle)
+				await _time(hero, battle)
 				return
 			_:
 				Hero.active[skill] = 5.0
@@ -236,6 +271,9 @@ func _fight(what: String, look: int, o: Dictionary) -> void:
 					battle._flurry_left = 40
 				if skill in ["titan", "heavy", "flurry", "breath", "rewind"]:
 					Hero.active.erase(skill)
+				if PathMoves.STYLES.has(Hero.path) and Content.skill(skill).has("path") or skill in PathMoves.BLOWS or not PathMoves.gesture_of(skill).is_empty():
+					Hero.active.erase(skill)
+					battle.arts.use(skill)
 				EventBus.skill_used.emit(skill)
 	for frame in shots * every:
 		battle.step(1.0 / 60.0)
@@ -255,6 +293,17 @@ func _fight(what: String, look: int, o: Dictionary) -> void:
 
 func _mirrors() -> void:
 	cell = Vector2i(360, 300)
+	for path: String in ["frankenstein", "vampire", "werewolf", "necromancer", "reaper"]:
+		Hero.path = path
+		var mirror := LookMirror.new()
+		mirror.size = Vector2(cell)
+		add_child(mirror)
+		await get_tree().create_timer(0.4).timeout
+		await RenderingServer.frame_post_draw
+		_cells.append(get_viewport().get_texture().get_image().get_region(Rect2i(Vector2i.ZERO, cell)))
+		mirror.queue_free()
+		await get_tree().process_frame
+	Hero.path = ""
 	for one: Array in [[-1, ""], [0, ""], [2, "hat_wizard"], [3, ""], [4, "cape_star"], [5, ""],
 			[6, ""], [7, ""], [4, "outfit_gold"], [3, "trail_rainbow"], [2, "gloves_gilded"], [-1, "hat_crown"]]:
 		wear(one[0])
@@ -298,3 +347,75 @@ func _time(hero: HeroView, battle: Battle) -> void:
 	hero.body._wearing = ""
 	hero.body.dress()
 	print("CHANGING CLOTHES: %.2f ms" % ((Time.get_ticks_usec() - dressed) / 1000.0))
+	if hero.body.form == "werewolf":
+		for _i in 60:
+			await get_tree().process_frame
+		var turned := Time.get_ticks_usec()
+		hero.body.pretend_form = "werewolf_beast"
+		hero.body.dress()
+		print("TURNING: %.2f ms" % ((Time.get_ticks_usec() - turned) / 1000.0))
+
+
+## Everybody he can become, all round, on his guard, or in `move=N`'s landing.
+func _paths(o: Dictionary) -> void:
+	var side := int(o.get("cell", "300"))
+	cell = Vector2i(side, side)
+	_view.size = cell
+	for which: String in String(o.get("who", "frankenstein,vampire,werewolf,werewolf_beast,necromancer,reaper")).split(","):
+		var body := _body()
+		body.pretend_form = which
+		body.dress()
+		body.scale = Vector3.ONE * body.large
+		var pose := HeroMoves.blank()
+		for view: Array in [[37.0, 3.4, 38.0], [0.0, 3.4, 25.0], [150.0, 3.2, 12.0], [215.0, 3.2, 12.0]]:
+			_look(view[0], view[1], view[2])
+			for _k in 12:
+				HeroMoves.guard(0.0, pose)
+				body.stand(pose, 0.016, Vector3(-2.0, 0.0, 0.0))
+				await get_tree().process_frame
+			await _snap()
+		body.queue_free()
+
+
+## For the page where they are chosen: assets/sprites/paths/<path>.png, from the front,
+## on nothing. Kept in the game's folder, so look at them before committing.
+func _portraits() -> void:
+	const SIDE := 320
+	cell = Vector2i(SIDE, SIDE)
+	_view.size = cell * 2
+	_view.transparent_bg = true
+	for node: Node in _view.get_children():
+		if node is WorldEnvironment:
+			(node as WorldEnvironment).environment.background_mode = Environment.BG_CLEAR_COLOR
+		elif node is MeshInstance3D:
+			(node as MeshInstance3D).visible = false
+	DirAccess.make_dir_recursive_absolute("res://assets/sprites/paths")
+	for one: Array in [["frankenstein", 0.88, 1.75], ["vampire", 0.98, 1.60], ["werewolf", 0.96, 1.62], ["werewolf_beast", 0.98, 1.85],
+			["necromancer", 1.14, 2.15], ["reaper", 1.14, 2.15]]:
+		var body := _body()
+		body.pretend_form = one[0]
+		body.dress()
+		var pose := HeroMoves.blank()
+		_look(212.0, one[2], 7.0)
+		_camera.position += Vector3(-0.20, float(one[1]) - 0.95 + 0.22, 0.0)
+		for _k in 24:
+			PathMoves.proud(one[0], 0.6, pose)
+			if one[0] in ["necromancer", "reaper"]:  # All of what they carry.
+				pose[HeroMoves.RY] = -0.40
+				pose[HeroMoves.RX] = 0.10
+				pose[HeroMoves.WP] = 100.0
+				pose[HeroMoves.WY] = 60.0
+				pose[HeroMoves.WT] = -60.0
+			body.stand(pose, 0.016, Vector3(-1.2, 0.0, 0.0))
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var shot := _view.get_texture().get_image()
+		shot.convert(Image.FORMAT_RGBA8)
+		shot.resize(SIDE, SIDE, Image.INTERPOLATE_LANCZOS)
+		shot.save_png("res://assets/sprites/paths/%s.png" % one[0])
+		var on := Image.create_empty(SIDE, SIDE, false, Image.FORMAT_RGBA8)
+		on.fill(Color("#3a2f36"))
+		on.blend_rect(shot, Rect2i(0, 0, SIDE, SIDE), Vector2i.ZERO)
+		on.convert(_cells[0].get_format() if not _cells.is_empty() else Image.FORMAT_RGBA8)
+		_cells.append(on)
+		body.queue_free()

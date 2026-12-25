@@ -734,6 +734,238 @@ def night_loop(rng, k):
     return lay(24.5, *out)
 
 
+# ------------------------------------------------------------- the five paths
+
+def zap(rng, seconds, low=90.0, thick=1.0):
+    """Lightning on a leash: a hum that is torn to pieces."""
+    t = span(seconds)
+    torn = np.repeat(rng.uniform(0, 1, len(t) // 180 + 1) ** 2, 180)[:len(t)]
+    hum = drive(buzz(low * (1 + 0.25 * torn), t, 0.4), 2.5)
+    spit = band(rng.standard_normal(len(t)), 1200, 6000) * torn
+    return (hum * 0.6 * (0.3 + torn) + spit * 0.9 * thick) * np.exp(-t / seconds * 2.4)
+
+
+def ghost(rng, t, hz, wide=0.012):
+    """Somebody who is no longer there, singing."""
+    p = hz * (1 + wide * np.sin(TAU * 4.6 * t + rng.uniform(0, 6)))
+    air = moving(rng.standard_normal(len(t)), np.broadcast_to(p * 2, t.shape), 6.0)
+    return tone(p, t, (1, 0.25, 0.32, 0.06)) + 0.35 * even(air)
+
+
+def snarl(rng, seconds, low, high, rough=31):
+    """An animal, through its teeth."""
+    t = span(seconds)
+    hz = sweep(t, [(0, low), (seconds * 0.35, high), (seconds, low * 0.8)])
+    shake = 0.55 + 0.45 * np.sin(phase(rough, t) + 2 * np.sin(TAU * 7 * t))
+    throat = even(voice(buzz(hz, t, 0.6), [(520, 200, 1.0), (1150, 320, 0.8), (2300, 500, 0.35)]))
+    return drive((throat + band(rng.standard_normal(len(t)), 500, 3000) * 0.16) * shake, 2.0) * swell(
+        t, seconds * 0.12, seconds * 0.4, seconds * 0.45)
+
+
+def rip(rng, seconds=0.16, f=1.0):
+    """Cloth, let us say."""
+    t = span(seconds)
+    ticks = 0.4 + 0.6 * (np.sin(phase(sweep(t, [(0, 60 * f), (seconds, 170 * f)]), t)) > 0)
+    return moving(rng.standard_normal(len(t)), sweep(t, [(0, 3000 * f), (seconds, 1100 * f)]), 1.4) * ticks * hit(t, seconds, 0.006)
+
+
+def skill_slam(rng, k):
+    """Both fists, and the ground under them."""
+    return room(lay(1.3, (0, boss_thud(rng, 1), 1.1), (0.0, hit_hard(rng, 0), 0.8), (0.05, zap(rng, 0.55, 70), 0.5),
+                    *[(0.10 + i * 0.05, hit_hard(rng, i % 4), 0.30 * 0.8 ** i) for i in range(6)]), 0.6, 0.22, rng, 2200)
+
+
+def skill_bolt(rng, k):
+    t = span(0.35)
+    crack = band(rng.standard_normal(len(t)), 700, 7000) * hit(t, 0.05, 0.0004)
+    thump = tone(sweep(t, [(0, 320), (0.35, 60)]), t, (1, 0.5)) * hit(t, 0.2)
+    return room(lay(0.9, (0, crack, 1.2), (0, drive(thump, 1.8), 0.6), (0.01, zap(rng, 0.7, 110, 1.2), 0.8)), 0.6, 0.25, rng, 4000)
+
+
+def skill_jolt(rng, k):
+    """Stand clear."""
+    t = span(0.45)
+    whine = tone(sweep(t, [(0, 380), (0.45, 1500)]), t, (1, 0.3)) * swell(t, 0.38, 0.04, 0.03)
+    return room(lay(1.1, (0, whine, 0.35), (0.45, zap(rng, 0.45, 130), 0.9), (0.45, boss_thud(rng, 0), 0.8)), 0.4, 0.2, rng)
+
+
+def heart_beat(rng, f=1.0):
+    t = span(0.30)
+    x = tone(sweep(t, [(0, 150 * f), (0.06, 82 * f), (0.3, 55 * f)]), t, (1, 0.9, 0.5, 0.3)) * hit(t, 0.18, 0.008)
+    return drive(x, 2.0) + band(rng.standard_normal(len(t)), 150, 700) * hit(t, 0.06, 0.006) * 0.3
+
+
+def skill_heart(rng, k):
+    """It starts; then there are two of them."""
+    out = []
+    for at, loud, f in ((0, 0.8, 1), (0.17, 0.55, 1.2), (0.62, 1.0, 1), (0.74, 0.7, 1.35), (0.80, 0.8, 1.2), (0.92, 0.6, 1.5)):
+        out.append((at, heart_beat(rng, f), loud))
+    return room(lay(1.35, (0, zap(rng, 0.2, 90), 0.25), *out), 0.5, 0.18, rng, 1600)
+
+
+def flap(rng, f=1.0):
+    t = span(0.09)
+    return band(rng.standard_normal(len(t)), 250 * f, 1700 * f) * np.sin(np.pi * t / 0.09) ** 2
+
+
+def skill_bats(rng, k):
+    out = []
+    for i in range(34):
+        at = 1.0 * (i / 34) ** 0.9 + rng.uniform(0, 0.03)
+        out.append((at, flap(rng, rng.uniform(0.7, 1.5)), 0.75 * np.sin(np.pi * min(at / 1.1, 1)) ** 0.7))
+    for i in range(9):
+        s = span(rng.uniform(0.05, 0.10))
+        hz = rng.uniform(2300, 3300)
+        out.append((rng.uniform(0.02, 0.9), tone(sweep(s, [(0, hz), (s[-1], hz * 0.72)]), s, (1, 0.3)) * hit(s, 0.07, 0.006), 0.22))
+    return room(lay(1.2, *out), 0.5, 0.25, rng, 3500)
+
+
+def skill_claws(rng, k):
+    return lay(0.6, *[(0.06 * i, swish(rng, i), 0.6) for i in range(4)], *[(0.04 + 0.07 * i, rip(rng, 0.17, 1.25 - 0.1 * i), 0.7) for i in range(4)])
+
+
+def skill_feast(rng, k):
+    """A long drink, and a sigh."""
+    out = []
+    for i in range(4):
+        s = span(0.12)
+        hz = sweep(s, [(0, 190 + 25 * i), (0.05, 420 + 30 * i), (0.12, 230 + 20 * i)])
+        out.append((0.10 + i * 0.17, tone(hz, s, (1, 0.4, 0.15)) * swell(s, 0.02, 0.03, 0.06), 0.8))
+    t = span(0.9)
+    choir = sum(ghost(rng, t, note(s, 261.6)) for s in (0, 3, 7)) * swell(t, 0.30, 0.15, 0.42)
+    return room(lay(1.5, *out, (0.45, even(choir), 0.55)), 0.7, 0.3, rng, 2600)
+
+
+def skill_mist(rng, k):
+    """He was standing there a moment ago."""
+    t = span(1.1)
+    air = moving(rng.standard_normal(len(t)), sweep(t, [(0, 2600), (0.35, 600), (1.1, 1700)]), 1.8) * swell(t, 0.12, 0.35, 0.6)
+    low = ghost(rng, t, sweep(t, [(0, 392), (0.5, 233), (1.1, 294)]), 0.02) * swell(t, 0.2, 0.25, 0.6)
+    return room(lay(1.2, (0, even(air), 0.7), (0, even(low), 0.35)), 0.7, 0.3, rng, 3000)
+
+
+def skill_rend(rng, k):
+    return lay(0.75, (0, snarl(rng, 0.42, 95, 170), 0.6), *[(0.10 + 0.09 * i, rip(rng, 0.20, 1.0 - 0.12 * i), 1.0) for i in range(3)],
+               (0.12, hit_soft(rng, 0), 0.6), (0.30, hit_soft(rng, 1), 0.7))
+
+
+def skill_pounce(rng, k):
+    return room(lay(1.0, (0, snarl(rng, 0.40, 110, 230, 37), 0.8), (0.14, swish_big(rng, 1), 0.7), (0.46, boss_thud(rng, 0), 1.0),
+                    (0.48, rip(rng, 0.2), 0.6)), 0.4, 0.15, rng, 2500)
+
+
+def a_howl(rng, seconds, low, high):
+    t = span(seconds)
+    hz = sweep(t, [(0, low), (seconds * 0.22, high), (seconds * 0.6, high * 0.97), (seconds, low * 0.92)]) * (
+        1 + 0.010 * np.sin(TAU * 5.4 * t))
+    x = voice(buzz(hz, t, 1.6), [(520, 210, 1.0), (980, 260, 0.6), (2100, 400, 0.12)])
+    return even(x) * swell(t, seconds * 0.2, seconds * 0.4, seconds * 0.4)
+
+
+def skill_howl(rng, k):
+    """To those who will come, and those who will not sleep."""
+    return room(lay(1.9, (0, a_howl(rng, 1.5, 230, 440), 1.0), (0.45, a_howl(rng, 1.3, 290, 525), 0.30)), 1.4, 0.45, rng, 2200)
+
+
+def beast_on(rng, k):
+    """What was inside comes out."""
+    cracks = [(0.05 + 0.09 * i, hit_hard(rng, i % 4), 0.5) for i in range(5)]
+    return room(lay(1.7, (0, rip(rng, 0.3, 0.8), 0.6), *cracks, (0.30, snarl(rng, 1.15, 70, 185, 27), 1.1), (0.30, boss_thud(rng, 1), 0.7)),
+                0.9, 0.28, rng, 2300)
+
+
+def beast_off(rng, k):
+    return room(lay(0.9, (0, snarl(rng, 0.6, 120, 95, 24), 0.7), (0.15, skill_end(rng, 0), 0.5)), 0.4, 0.2, rng, 1800)
+
+
+def skill_moon(rng, k):
+    t = span(1.4)
+    shine = sum(bell(note(s, 392), t, 1.2, (1, 2.0, 3.01), (1, 0.4, 0.15)) for s in (0, 7, 12))
+    return room(lay(1.8, (0, even(shine), 0.35), (0.15, a_howl(rng, 1.4, 200, 392), 0.9)), 1.2, 0.4, rng, 2800)
+
+
+def skill_raise(rng, k):
+    """Earth, then bones, then something says yes."""
+    out = []
+    for i in range(9):
+        s = span(0.12)
+        out.append((0.04 + 0.055 * i, band(rng.standard_normal(len(s)), 120, 900) * hit(s, 0.09, 0.01), 0.7))
+    for i in range(7):
+        f = 700 + 160 * rng.uniform(-1, 2)
+        s = span(0.10)
+        out.append((0.30 + 0.05 * i, modes(rng, s, [(f, 1), (f * 2.7, 0.4)], 0.05), 0.45))
+    t = span(0.9)
+    moan = ghost(rng, t, sweep(t, [(0, 147), (0.5, 220), (0.9, 196)]), 0.02) * swell(t, 0.3, 0.2, 0.4)
+    return room(lay(1.4, *out, (0.30, even(moan), 0.75)), 0.8, 0.3, rng, 2200)
+
+
+def skill_spear(rng, k):
+    return room(lay(0.8, (0, swish(rng, 4), 0.8), (0.10, hit_hard(rng, 3), 1.0), (0.12, bone_rattle(rng, 5), 0.6), (0.10, hit_soft(rng, 0), 0.7)),
+                0.35, 0.18, rng, 3000)
+
+
+def bone_rattle(rng, many):
+    out = []
+    for i in range(many):
+        f = rng.uniform(620, 1500)
+        s = span(0.11)
+        out.append((0.045 * i + rng.uniform(0, 0.02), modes(rng, s, [(f, 1), (f * 2.7, 0.45), (f * 5.1, 0.15)], 0.055), 0.9 * 0.93 ** i))
+    return lay(0.05 * many + 0.2, *out)
+
+
+def skill_rally(rng, k):
+    """A dance, of a kind, on what they have."""
+    out = []
+    for i, s in enumerate((0, 3, 7, 6, 3, 7, 12)):
+        b = span(0.22)
+        hz = note(s, 523.25)
+        out.append((i * 0.11, modes(rng, b, [(hz, 1), (hz * 2.76, 0.35), (hz * 5.4, 0.1)], 0.12), 0.8))
+        if i % 2 == 0:
+            out.append((i * 0.11, heart_beat(rng, 1.4), 0.5))
+    return room(lay(1.1, *out), 0.5, 0.25, rng, 3500)
+
+
+def skill_burst(rng, k):
+    """And then they are gone, all at once."""
+    t = span(0.6)
+    up = ghost(rng, t, sweep(t, [(0, 196), (0.6, 587)]), 0.02) * swell(t, 0.5, 0.05, 0.05)
+    return room(lay(1.8, (0, even(up), 0.45), (0.50, boss_thud(rng, 1), 1.1), (0.50, bone_rattle(rng, 14), 0.6),
+                    (0.52, a_howl(rng, 0.8, 330, 392), 0.25)), 1.0, 0.35, rng, 2600)
+
+
+def skill_reap(rng, k):
+    """One stroke, and the ring of it."""
+    t = span(1.0)
+    ring = modes(rng, t, [(784, 0.8), (1175, 0.6), (1864, 0.4), (2794, 0.2)], 0.8, 0.004)
+    return room(lay(1.2, (0, swish_big(rng, 0), 1.0), (0.18, ring, 0.35), (0.20, hit_crit(rng, 2), 0.5)), 0.7, 0.3, rng, 3500)
+
+
+def skill_souls(rng, k):
+    out = []
+    for i, s in enumerate((0, 3, 7, 10, 12)):
+        t = span(0.9)
+        out.append((i * 0.11, even(ghost(rng, t, note(s, 392), 0.016) * swell(t, 0.25, 0.1, 0.5)), 0.45))
+    b = span(0.8)
+    out.append((0.55, modes(rng, b, [(1568, 1), (2349, 0.5)], 0.6, 0.004), 0.25))
+    return room(lay(1.6, *out), 1.0, 0.4, rng, 3800)
+
+
+def skill_door(rng, k):
+    """It has not been oiled."""
+    t = span(0.75)
+    grit = 0.5 + 0.5 * np.sign(np.sin(phase(sweep(t, [(0, 26), (0.4, 60), (0.75, 34)]), t)))
+    creak = voice(buzz(sweep(t, [(0, 190), (0.4, 330), (0.75, 240)]), t, 0.5), [(900, 260, 1.0), (1900, 420, 0.7)]) * grit
+    return room(lay(1.6, (0, even(creak) * swell(t, 0.08, 0.5, 0.15), 0.6), (0.72, boss_thud(rng, 1), 1.1), (0.72, hit_hard(rng, 0), 0.6)),
+                1.2, 0.4, rng, 1900)
+
+
+def skill_toll(rng, k):
+    """For somebody. The stroke itself is heard later."""
+    t = span(2.0)
+    big = bell(147, t, 2.4, (0.5, 1, 1.19, 1.5, 2.0, 2.74, 4.1), (0.5, 1, 0.7, 0.5, 0.6, 0.35, 0.18))
+    return room(lay(2.2, (0, drive(big, 1.4), 1.0), (0, hit_hard(rng, 1), 0.35)), 1.4, 0.35, rng, 2600)
+
+
 # id: (what makes it, how many takes, how loud its loudest twentieth of a second)
 SOUNDS = {
     "swish": (swish, 5, -25), "swish_big": (swish_big, 2, -19),
@@ -758,6 +990,14 @@ SOUNDS = {
     "world_done": (world_done, 1, -13.5), "new_land": (new_land, 1, -17.5), "deed": (deed, 1, -17.5),
     "stage_clear": (stage_clear, 1, -23), "rocket_up": (rocket_up, 1, -25), "rocket_pop": (rocket_pop, 3, -17),
     "night_loop": (night_loop, 1, -22),
+    "skill_slam": (skill_slam, 1, -14.5), "skill_bolt": (skill_bolt, 2, -15.5), "skill_jolt": (skill_jolt, 1, -15.5),
+    "skill_heart": (skill_heart, 1, -16), "skill_bats": (skill_bats, 1, -18), "skill_claws": (skill_claws, 1, -17.5),
+    "skill_feast": (skill_feast, 1, -17), "skill_mist": (skill_mist, 1, -19), "skill_rend": (skill_rend, 1, -16),
+    "skill_pounce": (skill_pounce, 1, -15), "skill_howl": (skill_howl, 1, -15.5), "skill_moon": (skill_moon, 1, -16),
+    "beast_on": (beast_on, 1, -14), "beast_off": (beast_off, 1, -20), "skill_raise": (skill_raise, 1, -17),
+    "skill_spear": (skill_spear, 1, -16), "skill_rally": (skill_rally, 1, -17), "skill_burst": (skill_burst, 1, -14),
+    "skill_reap": (skill_reap, 1, -15.5), "skill_souls": (skill_souls, 1, -18), "skill_door": (skill_door, 1, -15.5),
+    "skill_toll": (skill_toll, 1, -14.5), "bones": (lambda rng, k: bone_rattle(rng, 4 + k), 3, -22),
 }
 LOOPS = {"storm_loop", "night_loop"}
 

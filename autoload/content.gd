@@ -11,6 +11,10 @@ const PATHS := {
 	"balance": "res://data/balance.json",
 	"spirits": "res://data/spirits.json",
 	"automator": "res://data/automator.json",
+	"paths": "res://data/paths.json",
+	"traits": "res://data/traits.json",
+	"artifacts": "res://data/artifacts.json",
+	"trials": "res://data/trials.json",
 }
 
 var monsters: Dictionary = {}
@@ -31,6 +35,16 @@ var bazaar: Array[Dictionary] = []
 ## Who takes Embers, and who takes Suns. See data/spirits.json.
 var guardians: Array[Dictionary] = []
 var elders: Array[Dictionary] = []
+## The five paths, each with its "skills" and its "nodes": see data/paths.json.
+var paths: Array[Dictionary] = []
+var path_rules: Dictionary = {}
+## What a world can be like, and what bosses leave behind.
+var traits: Dictionary = {}
+var artifacts: Array[Dictionary] = []
+var artifact_rules: Dictionary = {}
+## Timed challenges: see data/trials.json.
+var trials: Array[Dictionary] = []
+var trial_rules: Dictionary = {}
 ## Every number that decides how long the game takes. See data/balance.json.
 var balance: Dictionary = {}
 
@@ -39,6 +53,8 @@ var _node: Dictionary = {}
 var _slot: Dictionary = {}
 var _line: Dictionary = {}
 var _spirit: Dictionary = {}
+var _path: Dictionary = {}
+var _artifact: Dictionary = {}
 var _errors: Array[String] = []
 
 
@@ -66,6 +82,27 @@ func _ready() -> void:
 	for what: String in ["omens", "orders"]:
 		for one: Dictionary in automator[what]:
 			_line[what.trim_suffix("s") + " " + String(one["id"])] = one
+	path_rules = _read("paths")
+	paths.assign(path_rules["paths"])
+	for path_: Dictionary in paths:
+		_path[String(path_["id"])] = path_
+		for one: Dictionary in path_["skills"]:
+			one["path"] = path_["id"]
+			_skill[String(one["id"])] = one
+			# The Automator can be told to use it, once he has learnt it.
+			var order := {"id": one["id"], "name": one["name"], "words": "Uses %s, unless it would be wasted." % one["name"],
+				"icon": "skill:" + String(one["id"]), "path": path_["id"]}
+			automator["orders"].append(order)
+			_line["order " + String(one["id"])] = order
+		for one: Dictionary in path_["nodes"]:
+			_node[String(one["id"])] = one
+	traits = _read("traits")
+	artifact_rules = _read("artifacts")
+	artifacts.assign(artifact_rules["artifacts"])
+	for one: Dictionary in artifacts:
+		_artifact[String(one["id"])] = one
+	trial_rules = _read("trials")
+	trials.assign(trial_rules["trials"])
 	bazaar.assign(_read("bazaar").get("goods", []))
 	balance = _read("balance")
 	found = _read("spirits")
@@ -98,6 +135,21 @@ func monster(kind: String) -> Dictionary:
 
 func skill(id: String) -> Dictionary:
 	return _skill.get(id, {})
+
+
+func path(id: String) -> Dictionary:
+	return _path.get(id, {})
+
+
+func artifact(id: String) -> Dictionary:
+	return _artifact.get(id, {})
+
+
+func trial(id: String) -> Dictionary:
+	for one: Dictionary in trials:
+		if one["id"] == id:
+			return one
+	return {}
 
 
 func tree_node(id: String) -> Dictionary:

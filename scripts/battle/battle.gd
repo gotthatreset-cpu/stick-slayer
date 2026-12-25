@@ -44,21 +44,38 @@ var _since_tap: float = 99.0
 ## How hard he is storming along, 0 to 1: every monster that falls to a single
 ## blow while the player is tapping adds to it, and it sets his heels on fire.
 var rush: float = 0.0
+## Until he next looks whether his plan for the tree has something for him.
+var _plan_beat: float = 0.0
 ## Seconds before he says again that he is out of breath.
 var _moan: float = 0.0
 var _rng := RandomNumberGenerator.new()
+## What his path adds to all this.
+var arts := PathArts.new(self)
+## The challenge he is at, or null. While there is one the stage waits.
+var trial: Trial = null
 
 
 func _ready() -> void:
 	add_to_group("battle")
 	_rng.randomize()
 	EventBus.world_entered.connect(_on_world_entered)
+	EventBus.path_chosen.connect(_on_path_chosen)
 	start_stage(Hero.stage)
 
 
 func _exit_tree() -> void:
 	if EventBus.world_entered.is_connected(_on_world_entered):
 		EventBus.world_entered.disconnect(_on_world_entered)
+		EventBus.path_chosen.disconnect(_on_path_chosen)
+
+
+func _on_path_chosen(_id: String) -> void:
+	arts.forget()
+
+
+## 0 to 1, of the dice the whole fight is thrown with.
+func roll() -> float:
+	return _rng.randf()
 
 
 func reseed(number: int) -> void:
@@ -75,17 +92,24 @@ func _physics_process(delta: float) -> void:
 # -------------------------------------------------------------------- time
 
 func step(delta: float) -> void:
+	if trial != null:
+		trial.tick(delta)
 	_clicks_left = minf(_clicks_left + MOST_CLICKS * delta, MOST_CLICKS)
 	_hurry = maxf(_hurry - delta, 0.0)
 	_waiting_tap = maxf(_waiting_tap - delta, 0.0)
 	_moan = maxf(_moan - delta, 0.0)
 	_since_tap += delta
+	_plan_beat -= delta
+	if _plan_beat <= 0.0:
+		_plan_beat = 1.0
+		Planner.follow()
 	if _since_tap > 1.1 or Hero.is_boss_stage() and in_reach() != null:
 		rush = maxf(rush - delta * 1.3, 0.0)
 	_tick_skills(delta)
 	Automator.step(self, delta)
-	Hero.energy = minf(Hero.energy + Hero.stat("energy_regen") * delta, Hero.stat("energy_max"))
-	Hero.mana = minf(Hero.mana + Hero.stat("mana_regen") * delta, Hero.stat("mana_max"))
+	if trial == null or trial.no != "rest":
+		Hero.energy = minf(Hero.energy + Hero.stat("energy_regen") * delta, Hero.stat("energy_max"))
+		Hero.mana = minf(Hero.mana + Hero.stat("mana_regen") * delta, Hero.stat("mana_max"))
 
 	if winded > 0.0:
 		winded -= delta
@@ -95,18 +119,25 @@ func step(delta: float) -> void:
 	if foe == null:
 		_fill()
 		foe = target()
+		if foe == null:  # A challenge is over, or its last one has fallen.
+			running = false
+			return
 	var gap := foe.at - at - REACH * lerpf(1.0, foe.size, 0.5)
 	running = gap > 0.01  # a hair short is there
 	_swing = maxf(_swing - delta, 0.0)
 	if running:
-		at += minf(Hero.run_speed() * pace() * delta, gap)
+		at += minf(_speed() * delta, gap)
 		return
-	if foe.boss:
+	if not arts.dash.is_empty():
+		arts.landed()
+		return
+	if foe.boss and trial == null:
 		if boss_clock <= 0.0:
 			boss_clock_full = Content.number("boss_seconds", 30.0) + Hero.stat("boss_time")
 			boss_clock = boss_clock_full
 			EventBus.boss_started.emit(foe)
-		boss_clock -= delta
+		if not Hero.active.has("jolt"):
+			boss_clock -= delta
 		if boss_clock <= 0.0:
 			_boss_escapes()
 			return
@@ -117,7 +148,7 @@ func step(delta: float) -> void:
 			return
 	if _swing <= 0.0:
 		_swing += Hero.attack_seconds()
-		_hit("attack", Hero.attack_damage())
+		arts.swing()
 		Hero.energy = minf(Hero.energy + Hero.stat("energy_hit"), Hero.stat("energy_max"))
 
 
@@ -128,8 +159,12 @@ func until_blow() -> float:
 	if foe == null or winded > 0.0:
 		return INF
 	var gap := maxf(foe.at - at - REACH * lerpf(1.0, foe.size, 0.5), 0.0)
-	var there := gap / maxf(Hero.run_speed() * pace(), 0.1)
+	var there := gap / maxf(_speed(), 0.1)
 	return there if _waiting_tap > there else maxf(_swing, there)
+
+
+func _speed() -> float:
+	return Hero.run_speed() * pace() if arts.dash.is_empty() else PathArts.DASH
 
 
 ## How many times his ordinary speed he runs at. A tap hurries him along, and a
@@ -155,7 +190,7 @@ func in_reach() -> Monster:
 
 ## The player tapped the world.
 func click() -> void:
-	if _clicks_left < 1.0 or Hero.ui_blocking:
+	if _clicks_left < 1.0 or Hero.ui_blocking or trial != null and (trial.no == "taps" or trial.over):
 		return
 	_clicks_left -= 1.0
 	Hero.bump("clicks")
@@ -177,21 +212,24 @@ func _tap() -> void:
 			EventBus.skill_refused.emit("", "energy")
 		return
 	Hero.energy -= cost
-	_hit("click", Hero.click_damage())
+	land("click", Hero.click_damage())
 
 
 ## One the Automator gives in his place. It is no help in a rush, and counts as
 ## nobody's.
 func tap_for_him() -> void:
 	Hero.energy -= Hero.stat("tap_cost")
-	_hit("click", Hero.click_damage())
+	land("click", Hero.click_damage())
 
 
-func _hit(kind: String, amount: float) -> void:
+## A blow on whoever stands before him, with all that luck and skill do to it.
+func land(kind: String, amount: float, sure: bool = false) -> void:
 	var foe := in_reach()
 	if foe == null:
 		return
-	if kind != "storm" and Hero.titan_hits > 0:
+	if PathArts.KINDS.has(kind):
+		pass
+	elif kind != "storm" and Hero.titan_hits > 0:
 		Hero.titan_hits -= 1
 		amount *= Hero.skill_number("titan", "power") + Hero.stat("titan_power")
 		kind = "titan"
@@ -212,14 +250,18 @@ func _hit(kind: String, amount: float) -> void:
 		amount *= Hero.stat("first_blow")
 	if _rng.randf() < Hero.stat("double_hit"):
 		amount *= 2.0
-	var crit := _rng.randf() < Hero.stat("crit_chance")
+	var extra := arts.before(foe, kind)
+	amount *= float(extra[0])
+	var crit := _rng.randf() < Hero.stat("crit_chance") or sure or bool(extra[1])
 	if crit:
 		amount *= Hero.stat("crit_damage")
 		Hero.mana = minf(Hero.mana + Hero.stat("crit_mana"), Hero.stat("mana_max"))
 		Hero.bump("crits")
-	EventBus.hero_attacked.emit(kind)
+	if kind != "dead":
+		EventBus.hero_attacked.emit(kind)
+	var had := foe.hp
 	foe.hp -= amount
-	if foe.hp < foe.max_hp * Hero.stat("finish"):
+	if foe.hp < foe.max_hp * arts.finishes(foe):
 		foe.hp = 0.0  # As good as dead is dead.
 	if whole and not foe.boss and _since_tap < 1.1:
 		if foe.alive():
@@ -227,12 +269,46 @@ func _hit(kind: String, amount: float) -> void:
 		else:
 			rush = minf(rush + 0.10 * Hero.stat("rush_gain"), 1.0)
 	EventBus.monster_hit.emit(foe, amount, kind, crit)
+	arts.after(foe, minf(amount, had), kind)
 	if not foe.alive():
 		_die(foe)
 
 
+## Damage with nothing more done to it, on anybody in line.
+func hurt(foe: Monster, amount: float, kind: String, crit: bool) -> void:
+	if not foe.alive() or not monsters.has(foe):
+		return
+	foe.hp -= amount
+	if foe.hp < foe.max_hp * arts.finishes(foe):
+		foe.hp = 0.0
+	EventBus.monster_hit.emit(foe, amount, kind, crit)
+	if not foe.alive():
+		_die(foe)
+
+
+## What of a blow at `where` goes on to the next `many` behind. Only to those of
+## this stage: whoever fell of the next would be missing there.
+func spread(where: float, amount: float, many: int, kind: String) -> void:
+	for one: Monster in monsters.duplicate():
+		if many <= 0 or one.at - where > SPACING * 1.3 * (many + 1):
+			return
+		if one.at > where + 0.1 and one.alive() and not one.boss and one.stage == Hero.stage:
+			many -= 1
+			hurt(one, amount, kind, false)
+
+
 func _die(foe: Monster) -> void:
+	if not monsters.has(foe):
+		return  # What came of the blow had already seen to it.
 	monsters.erase(foe)
+	if trial != null:
+		# It pays nothing but what the challenge itself pays.
+		arts.fell(foe)
+		EventBus.monster_died.emit(foe, 0.0, 0.0)
+		trial.fell()
+		_fill()
+		return
+	arts.fell(foe)
 	var gold := _gold_for(foe)
 	var xp := _xp_for(foe)
 	Hero.bump("kills")
@@ -264,6 +340,7 @@ func needed(which: int = -1) -> int:
 
 
 func start_stage(which: int) -> void:
+	trial = null  # Whoever sends him anywhere sends him away from there.
 	Hero.stage = clampi(which, 1, Hero.best_stage)
 	Hero.kills = 0
 	boss_clock = 0.0
@@ -284,6 +361,8 @@ func go_to_stage(which: int) -> void:
 
 func set_auto_advance(on: bool) -> void:
 	Hero.auto_advance = on
+	if trial != null:
+		return
 	if on and Hero.stage < Hero.best_stage:
 		start_stage(Hero.best_stage)
 	else:
@@ -331,6 +410,8 @@ func _boss_beaten(foe: Monster) -> void:
 		if Hero.stage == Hero.STAGES:
 			dust = int(Content.number("world_stardust", 50.0))
 		Hero.gain_stardust(dust + int(Hero.stat("more_dust")), "boss", foe.at)
+	if first:
+		Hero.gain_shards(int(Content.artifact_rules["world_shards" if Hero.stage == Hero.STAGES else "first_shards"]), foe.at)
 	EventBus.boss_beaten.emit(Hero.stage, first)
 	if Hero.stage == Hero.STAGES:
 		var new_crown := Hero.world > Hero.crowns
@@ -363,8 +444,41 @@ func _boss_escapes() -> void:
 	start_stage(maxi(lost - 1, 1))
 
 
+## Away from the road and into a challenge.
+func start_trial(id: String) -> void:
+	var was := Hero.kills
+	if trial != null:
+		was = trial.kills_before
+		trial.leave()
+	monsters.clear()
+	boss_clock = 0.0
+	winded = 0.0
+	rush = 0.0
+	_flurry_left = 0
+	arts.forget()
+	trial = Trial.new(self, id)
+	trial.kills_before = was
+	_fill()
+	EventBus.stage_changed.emit(Hero.stage)
+	EventBus.trial_started.emit(id)
+
+
+## Back to where he was, with everything as it was.
+func leave_trial() -> void:
+	if trial == null:
+		return
+	var was := trial.kills_before
+	trial.leave()
+	arts.forget()
+	start_stage(Hero.stage)
+	Hero.kills = mini(was, needed() - 1)
+	monsters.clear()
+	_fill()
+
+
 func _on_world_entered(_world: int) -> void:
 	at = 0.0
+	arts.forget()
 	start_stage(1)
 
 
@@ -374,6 +488,9 @@ func _on_world_entered(_world: int) -> void:
 ## them, through as many stages as it takes: nobody may appear out of nothing
 ## because the one before him fell, not even behind a boss.
 func _fill() -> void:
+	if trial != null:
+		trial.fill()
+		return
 	var which: int = Hero.stage if monsters.is_empty() else monsters.back().stage
 	var here := Hero.kills if which == Hero.stage else 0
 	for one: Monster in monsters:
@@ -406,7 +523,7 @@ func _make(where: float, which: int) -> Monster:
 	one.dice = _rng.randf()
 	var land := String(ZoneManager.zone(Hero.land_of(which)).get("id", "meadow"))
 	var here: Dictionary = Content.lands.get(land, {})
-	one.max_hp = stage_hp(which)
+	one.max_hp = stage_hp(which) * Hero.stat("foe_hp")
 	if Hero.is_boss_stage(which):
 		var bosses: Array = here.get("bosses", ["slime"])
 		@warning_ignore("integer_division")
@@ -479,19 +596,23 @@ func _xp_for(foe: Monster) -> float:
 
 ## Seconds of waiting `id` starts with, upgrades included.
 static func cooldown_of(id: String) -> float:
-	return Hero.skill_number(id, "cooldown") * Hero.stat("cooldown")
+	return Hero.skill_number(id, "cooldown") * Hero.stat("cooldown") * maxf(1.0 + Hero.stat(id + "_cool"), 0.2)
 
 
 ## "" if it can be used now, or "unknown", "cooldown", "energy", "mana".
 func why_not(id: String) -> String:
 	if not Hero.knows(id):
 		return "unknown"
+	if trial != null and (trial.no == "skills" or trial.over):
+		return "nobody"
 	if float(Hero.cooldowns.get(id, 0.0)) > 0.0:
 		return "cooldown"
 	if Hero.energy < Hero.skill_cost(id, "energy"):
 		return "energy"
 	if Hero.mana < Hero.skill_cost(id, "mana"):
 		return "mana"
+	if arts.needs_foe(id) and in_reach() == null:
+		return "nobody"
 	return ""
 
 
@@ -532,6 +653,8 @@ func use_skill(id: String) -> bool:
 			Hero.active[id] = Hero.skill_number(id, "seconds") + Hero.stat("fortune_time")
 		"quickstep":
 			Hero.active[id] = Hero.skill_number(id, "seconds") + Hero.stat("quick_time")
+		_:
+			arts.use(id)
 	if id != "rewind":
 		Hero.last_skill = id
 	EventBus.skill_used.emit(id)
@@ -541,6 +664,7 @@ func use_skill(id: String) -> bool:
 
 func _end_skill(id: String) -> void:
 	Hero.active.erase(id)
+	arts.ended(id)
 	EventBus.skill_ended.emit(id)
 	EventBus.stats_changed.emit()
 
@@ -563,12 +687,13 @@ func _tick_skills(delta: float) -> void:
 		if float(Hero.potions[id]) <= 0.0:
 			Hero.potions.erase(id)
 			EventBus.stats_changed.emit()
+	arts.tick(delta)
 	if _flurry_left > 0:
 		_flurry -= delta
 		if _flurry <= 0.0 and in_reach() != null:
 			_flurry = 0.07
 			_flurry_left -= 1
-			_hit("flurry", Hero.attack_damage())
+			land("flurry", Hero.attack_damage())
 	if Hero.active.has("storm"):
 		Hero.energy -= maxf(Hero.skill_number("storm", "drain") + Hero.stat("storm_cost"), 0.5) * delta
 		if Hero.energy <= 0.0:
@@ -578,4 +703,4 @@ func _tick_skills(delta: float) -> void:
 		_storm -= delta
 		if _storm <= 0.0:
 			_storm += 1.0 / (Hero.skill_number("storm", "rate") + Hero.stat("storm_rate"))
-			_hit("storm", Hero.click_damage())
+			land("storm", Hero.click_damage())

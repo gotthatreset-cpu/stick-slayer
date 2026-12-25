@@ -234,6 +234,9 @@ const SLUMP: Array[Array] = [
 	[1.60, {}],
 ]
 
+## Where PathMoves' swings begin, after his own and the five jabs.
+const PATHS_FROM := 14
+
 static var _made: Array[Array] = []
 static var _stance := PackedFloat32Array()
 
@@ -273,6 +276,7 @@ static func swing(which: int, part: int) -> PackedFloat32Array:
 				pose[RZ] -= aim.y * 0.006
 				jab[i] = pose
 			_made.append(jab)
+		_made.append_array(PathMoves.made())
 	return _made[which][part]
 
 

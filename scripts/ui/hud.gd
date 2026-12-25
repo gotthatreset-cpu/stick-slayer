@@ -11,14 +11,17 @@ var battle: Battle
 var purse: HudPurse
 var stage: HudStage
 var boss: HudBoss
+var trial: HudTrial
 var skills: SkillBar
 var steps: FirstSteps
 
 var _shade: TextureRect
 var _pause: HudButton
+var _bazaar: HudButton
 ## "Try the boss again": there whenever he is behind where he has been.
 var _again: Button
 var _again_says: String = ""
+var _has_bazaar: bool = false
 var _welcome: WelcomeBack
 ## The last places Layout gave; PanelHost may move the dock at any time.
 var _placed: Array[Rect2] = []
@@ -40,13 +43,18 @@ func _ready() -> void:
 	add_child(stage)
 	boss = HudBoss.new(battle)
 	add_child(boss)
+	trial = HudTrial.new(battle)
+	add_child(trial)
 	skills = SkillBar.new(battle)
-	skills.want_tree.connect(open_panel.bind("tree"))
 	skills.want_automator.connect(func() -> void:
 		(get_tree().get_first_node_in_group("panels") as PanelHost).show_automator())
 	add_child(skills)
 	_pause = HudButton.make("pause", "Pause", _on_pause)
 	add_child(_pause)
+	_bazaar = HudButton.make("stardust", "The Bazaar", _on_bazaar, Color("#4a3358"))
+	_bazaar.caption = "Bazaar"
+	_bazaar.visible = false
+	add_child(_bazaar)
 	_again = Button.new()
 	_again.focus_mode = Control.FOCUS_NONE
 	_again.visible = false
@@ -105,13 +113,19 @@ func _arrange() -> void:
 		purse.arrange(true, across, 50.0)
 		_pause.position = Vector2(from + across - 48.0, top.position.y + 4.0)
 		_pause.size = Vector2(48.0, 48.0)
-		_put_strip(Vector2(top.get_center().x, top.position.y + 79.0), across / HudStage.SIZE.x)
+		# The Bazaar has the corner under it, and the strip what is left.
+		var strip := across - (62.0 if _has_bazaar else 0.0)
+		_bazaar.position = Vector2(from + across - 56.0, top.position.y + 80.0)
+		_bazaar.size = Vector2(56.0, 66.0)
+		_put_strip(Vector2(from + strip * 0.5, top.position.y + 79.0), strip / HudStage.SIZE.x)
 	else:
 		var margin := 16.0
 		purse.position = top.position + Vector2(margin, 10.0)
 		purse.arrange(false, PURSE, 0.0)
-		_pause.size = Vector2(54.0, 54.0)
-		_pause.position = Vector2(top.end.x - 54.0 - margin, top.position.y + 10.0)
+		_pause.size = Vector2(58.0, 54.0)
+		_pause.position = Vector2(top.end.x - 58.0 - margin, top.position.y + 10.0)
+		_bazaar.size = Vector2(58.0, 66.0)
+		_bazaar.position = Vector2(top.end.x - 58.0 - margin, top.position.y + 74.0)
 		var room := _pause.position.x - 14.0 - (purse.position.x + PURSE + 14.0)
 		var scale_by := clampf(room / HudStage.SIZE.x, 0.9, 1.24)
 		# In the middle of the fight if it can be, but clear of both sides.
@@ -123,7 +137,7 @@ func _arrange() -> void:
 
 
 func _put_strip(top_middle: Vector2, scale_by: float) -> void:
-	for strip: Control in [stage, boss]:
+	for strip: Control in [stage, boss, trial]:
 		strip.pivot_offset = Vector2.ZERO
 		strip.scale = Vector2(scale_by, scale_by)
 		strip.position = top_middle - Vector2(HudStage.SIZE.x * scale_by * 0.5, 0.0)
@@ -142,16 +156,24 @@ func _place_again() -> void:
 
 func _process(_delta: float) -> void:
 	var view := get_viewport().get_visible_rect().size
-	if Layout.top(view) != _placed[0] or Layout.skills(view) != _placed[1] \
+	var opened := Unlocks.has("bazaar")
+	_bazaar.visible = opened
+	purse.stardust.visible = opened
+	if opened != _has_bazaar or Layout.top(view) != _placed[0] or Layout.skills(view) != _placed[1] \
 			or view != _placed[2].size:
+		if opened and not _has_bazaar:
+			UiTheme.pop(_bazaar, 0.25)
+		_has_bazaar = opened
 		_arrange()
-	stage.visible = not boss.visible
+	if battle.trial != null:
+		boss.visible = false
+	stage.visible = not boss.visible and battle.trial == null
 	_refresh_again()
 
 
 func _refresh_again() -> void:
 	var done := _world_is_done() and not is_covered()
-	var behind := Hero.stage < Hero.best_stage and not boss.visible or done
+	var behind := (Hero.stage < Hero.best_stage and not boss.visible or done) and battle.trial == null
 	if behind != _again.visible:
 		_again.visible = behind
 		if behind:
@@ -270,6 +292,12 @@ func _on_pause() -> void:
 		menu.call("open")
 
 
+## In and out of it with the same button.
+func _on_bazaar() -> void:
+	AudioManager.click()
+	(get_tree().get_first_node_in_group("panels") as PanelHost).in_and_out("bazaar")
+
+
 func _on_again() -> void:
 	AudioManager.click()
 	if _world_is_done():
@@ -309,7 +337,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		Automator.switch(not Automator.on)
 		get_viewport().set_input_as_handled()
 		return
-	for i in 9:
+	for i in 13:
 		if event.is_action_pressed("skill_%d" % (i + 1)):
 			skills.press(i)
 			get_viewport().set_input_as_handled()

@@ -2,9 +2,9 @@ extends CanvasLayer
 ## The pause menu. Esc opens it, Esc closes it. The only thing that stops the
 ## game: panels never do.
 ##
-## Built in code except for the dim and the panel frame. Three pages: the menu
-## itself, the settings (the same SettingsPanel the main menu uses) and the
-## saves. While it is open Hero.ui_blocking is set and the tree is paused, and
+## Built in code except for the dim and the panel frame. The menu itself, the
+## settings (the same SettingsPanel the main menu uses) with his looks and his
+## numbers behind them, and the saves. While it is open Hero.ui_blocking is set and the tree is paused, and
 ## only what paused may unpause.
 
 const GAME_SCENE := "res://scenes/game/game.tscn"
@@ -19,6 +19,8 @@ var _settings: SettingsPanel
 var _slots_page: VBoxContainer
 var _slots: SaveSlotsPanel
 var _slots_words: Label
+## "looks" and "stats" -> the page round a DockPage, made when first asked for.
+var _hero_pages: Dictionary = {}
 
 var _open: bool = false
 
@@ -64,10 +66,12 @@ func _layout_panel() -> void:
 	var tall := _panel.get_combined_minimum_size().y
 	if _settings_page.visible:
 		tall = _settings.get_combined_minimum_size().y + 172.0
+	elif not _hero_page_up().is_empty():
+		tall = 1100.0
 	elif _slots_page.visible:
 		tall = _slots.get_combined_minimum_size().y + 206.0
-	Platform.fit(_panel, Vector2(
-		460.0 if _menu_page.visible else 780.0 if _settings_page.visible else 880.0, tall))
+	Platform.fit(_panel, Vector2(460.0 if _menu_page.visible else 780.0 if _settings_page.visible
+		else 560.0 if not _hero_page_up().is_empty() else 880.0, tall))
 
 
 # ------------------------------------------------------------------ open/close
@@ -86,6 +90,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _open:
 		if _slots_page.visible:
 			_back_from_slots()
+		elif not _hero_page_up().is_empty():
+			_show_settings()
 		elif not _menu_page.visible:
 			_show_menu()
 		else:
@@ -125,6 +131,7 @@ func is_open() -> bool:
 # -------------------------------------------------------------------- pages
 
 func _show_menu() -> void:
+	_hide_hero_pages()
 	_menu_page.visible = true
 	_settings_page.visible = false
 	_slots_page.visible = false
@@ -132,13 +139,62 @@ func _show_menu() -> void:
 
 
 func _show_settings() -> void:
+	_hide_hero_pages()
+	if _settings_new != Unlocks.has("looks"):
+		_settings_new = Unlocks.has("looks")
+		_settings._build()
 	_menu_page.visible = false
 	_settings_page.visible = true
 	_slots_page.visible = false
 	_layout_panel()
 
 
+var _settings_new: bool = false
+
+
+func _hide_hero_pages() -> void:
+	for which: String in _hero_pages:
+		(_hero_pages[which][0] as Control).visible = false
+
+
+## Which of the two is up, or "".
+func _hero_page_up() -> String:
+	for which: String in _hero_pages:
+		if (_hero_pages[which][0] as Control).visible:
+			return which
+	return ""
+
+
+## His looks or his numbers: the pages of the dock, in this panel.
+func show_hero(which: String) -> void:
+	if not _hero_pages.has(which):
+		var box := VBoxContainer.new()
+		box.add_theme_constant_override("separation", 8)
+		box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_settings_page.get_parent().add_child(box)
+		box.add_child(UiTheme.page_title("Looks" if which == "looks" else "Stats", "level"))
+		var made: DockPage = LooksPage.new() if which == "looks" else StatsPage.new()
+		made.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		made.custom_minimum_size = Vector2(0.0, 300.0)
+		box.add_child(made)
+		made.build()
+		made.built = true
+		_button(box, "Back", "back", _show_settings)
+		UiTheme.apply_to(self)
+		_hero_pages[which] = [box, made]
+	_menu_page.visible = false
+	_settings_page.visible = false
+	_slots_page.visible = false
+	_hide_hero_pages()
+	(_hero_pages[which][0] as Control).visible = true
+	_layout_again()
+	var page: DockPage = _hero_pages[which][1]
+	page.refresh()
+	page.shown()
+
+
 func _show_slots() -> void:
+	_hide_hero_pages()
 	_menu_page.visible = false
 	_settings_page.visible = false
 	_slots_page.visible = true
@@ -238,6 +294,8 @@ func _build_settings_page(layout: VBoxContainer) -> void:
 	_settings_page.add_child(scroll)
 
 	_settings = SettingsPanel.new()
+	_settings.in_game = true
+	_settings.want_page.connect(show_hero)
 	_settings.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_settings.want_account.connect(_to_account)
 	scroll.add_child(_settings)

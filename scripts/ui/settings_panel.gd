@@ -42,6 +42,11 @@ var _conflict_label: Label
 signal closed
 ## To the account page, wherever that is from here.
 signal want_account
+## In the game only: "looks" or "stats", as a page beside this one.
+signal want_page(which: String)
+
+## Whether there is a hero behind this, to dress and to count.
+var in_game: bool = false
 
 
 func _ready() -> void:
@@ -116,6 +121,9 @@ func _build() -> void:
 		child.queue_free()
 	_binding_buttons.clear()
 
+	if in_game:
+		_heading("Him", "level")
+		_build_hero_row()
 	if Account.available():
 		_heading("Account", "away")
 		_build_account_row()
@@ -166,6 +174,26 @@ func _build() -> void:
 		_build()
 	)
 	add_child(reset_all)
+
+
+func _build_hero_row() -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	add_child(row)
+	for one: Array in [["looks", "Looks"], ["stats", "Stats"]]:
+		if not Unlocks.has(one[0]):
+			continue
+		var go := Button.new()
+		go.text = one[1]
+		go.focus_mode = Control.FOCUS_NONE
+		go.custom_minimum_size = Vector2(0.0, ROW_HEIGHT + 10.0)
+		go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		UiTheme.give_icon(go, TreeIcons.of("tab_" + String(one[0])), 32, false)
+		UiTheme.hug(go)
+		go.pressed.connect(func() -> void:
+			AudioManager.click()
+			want_page.emit(one[0]))
+		row.add_child(go)
 
 
 ## Where most people look for it first.
@@ -394,5 +422,6 @@ static func _action_label(action: String) -> String:
 	if action.begins_with("skill_"):
 		var index := int(action.trim_prefix("skill_")) - 1
 		if index >= 0 and index < Content.skills.size():
-			return String(Content.skills[index]["name"])
+			return String(Content.skills[index]["name"]) if index < 9 else "Path skill %d" % (index - 8)
+		return "Path skill %d" % (index - 8)
 	return String(KEY_NAMES.get(action, action.capitalize()))

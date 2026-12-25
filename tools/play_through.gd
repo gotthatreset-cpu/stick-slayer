@@ -2,12 +2,14 @@ extends Node
 ## Plays the real game on the real screen with touches, as a player does, and
 ## writes down what happens and when; a picture of every new thing goes to a folder.
 ##
-##   godot --path . --resolution 390x844 res://scenes/test/play_through.tscn -- FOLDER part=start|worlds [minutes=30] [speed=6] [size=390x844]
+##   godot --path . --resolution 390x844 res://scenes/test/play_through.tscn -- FOLDER part=start|worlds|ways [minutes=30] [speed=6] [size=390x844]
 ##
 ## start   a new game from the title: follows the hints, buys, learns, fights
 ## worlds  the big steps, each through its own buttons: the end of a world, the
 ##         next one, ascending, a guardian, transcending, an elder, leaving and
 ##         coming back hours later. With stubborn=yes he never stops to get stronger. He is made strong enough for each.
+##
+## ways    the paths, artifacts, challenges and plans, all of it by finger
 ##
 ## It says FAIL for whatever a player would be stuck at. playthrough.gd is the one
 ## that plays for months, without a screen.
@@ -63,6 +65,8 @@ func _move() -> void:
 	await _wait(1.5)
 	if _o.get("part", "start") == "start":
 		await _start()
+	elif _o["part"] == "ways":
+		await _ways()
 	else:
 		await _worlds()
 	print("--- %d failed ---" % _failed)
@@ -210,7 +214,13 @@ func _panels() -> PanelHost:
 
 func _tab(which: String) -> void:
 	if _panels().showing != which or not Layout.dock_out:
-		await _press(_panels()._tabs[which], "the tab %s" % which)
+		var hud := get_tree().get_first_node_in_group("hud") as Hud
+		await _press(_panels()._tabs.get(which, hud._bazaar), "the tab %s" % which)
+		await _wait(0.4)
+		if _panels().showing != which or not Layout.dock_out:
+			_say("the tabs moved, so once more")
+			await get_tree().create_timer(0.4, true, false, true).timeout  # On the wall's clock, as PanelHost has it.
+			await _press(_panels()._tabs.get(which, hud._bazaar), "the tab %s" % which)
 	await _wait(0.4)
 
 
@@ -260,6 +270,7 @@ func _clan() -> void:
 	# --- the rest of it needs a name
 	Clan.level = 8
 	Clan.bones += 500.0
+	await _wait(0.6)
 	await _press(page._tabs[3], "the clan's Hall")
 	await _wait(0.6)
 	await _press(page._rows[3][0]._act, "Build")
@@ -518,7 +529,10 @@ func _worlds() -> void:
 	_ok(Hero.spirit_level("flame") == 1 and Hero.suns < suns, "an elder is with him")
 	await _shot("elder")
 	# --- the other pages
-	for which: String in ["tree", "skills", "clan", "bazaar", "looks", "deeds", "stats", "gear"]:
+	for which: String in ["tree", "skills", "clan", "bazaar", "deeds", "board", "gear"]:
+		if not Unlocks.has(which):
+			_say("no %s yet, and no tab for it" % which)
+			continue
 		await _tab(which)
 		await _wait(0.4)
 		_ok(_panels().is_open(which), "%s opens" % which)
@@ -570,3 +584,191 @@ func _worlds() -> void:
 	_ok([Hero.level, Hero.suns, Hero.spirit_level("flame"), Hero.nodes.size()] == kept, "everything he had is in the save %s" % [kept])
 	await _wait(1.0)
 	await _shot("back")
+
+
+# ------------------------------------------------- paths, artifacts, challenges
+
+func _ways() -> void:
+	await _press(_button("Play"), "Play")
+	await _begun()
+	await _wait(1.0)
+	Hero.level = 40
+	Hero.best_stage = 30
+	Hero.stardust = 40
+	Hero.gold = 1e6
+	Hero.gain_shards(60)
+	Hero.recompute()
+	_battle().start_stage(30)
+	await _wait(20.0)  # All the news.
+	var only := String(_o.get("only", ""))  # only=path, or rest
+	if only != "rest":
+		await _path_by_finger()
+	if only != "path":
+		await _artifacts_by_finger()
+		await _plans_by_finger()
+		await _trial_by_finger()
+
+
+func _path_by_finger() -> void:
+	await _tab("path")
+	await _shot("paths")
+	var page := _panels().page("path") as PathPage
+	var hud := get_tree().get_first_node_in_group("hud") as Hud
+	for id: String in ["frankenstein", "vampire", "werewolf", "necromancer", "reaper"]:
+		if not Hero.path.is_empty():
+			await _press(page._other, "Other paths")
+			await _wait(0.4)
+		var steps := Hero.path_steps(id)
+		await _press(page._card_of[id]._go, "Choose %s" % id)
+		await _wait(0.6)
+		_ok(Hero.path == id, "he is on the path of %s" % id)
+		await _shot("path_" + id)
+		while Hero.known_arts().size() < 2 and Hero.path_points() > 0:
+			var open: Array = Content.path(id)["nodes"].filter(func(n: Dictionary) -> bool: return Hero.can_step(n["id"]))
+			open.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x["big"] and not y["big"])
+			var where := "%d %d" % [open[0]["column"], open[0]["row"]]
+			var before := Hero.path_steps(id)
+			if page.chosen != where:  # A second tap on it would learn it.
+				await _press(page._steps[where], "step %s" % where)
+				await _wait(0.3)
+			await _press(page._learn, "Learn")
+			await _wait(0.3)
+			if Hero.path_steps(id) == before:
+				_ok(false, "step %s is taken" % where)
+				break
+		_ok(Hero.known_arts().size() == 2, "%d steps taught him %s" % [Hero.path_steps(id) - steps, Hero.known_arts()])
+		# The two buttons it brings.
+		if get_viewport().get_visible_rect().size.x < 700.0:
+			_panels().close()
+			await _wait(0.5)
+		_strong_but_not_too()
+		for k in 2:
+			var slot: SkillSlot = hud.skills._arts[k]
+			Hero.energy = Hero.stat("energy_max")
+			Hero.mana = Hero.stat("mana_max")
+			Hero.cooldowns.clear()
+			for _i in 100:
+				if _battle().why_not(slot.id).is_empty():
+					break
+				await _wait(0.1)
+			await _press(slot, "the button for %s" % slot.id)
+			await _wait(0.5)
+			_ok(Hero.cooldowns.has(slot.id) or Hero.active.has(slot.id), "%s is used" % slot.id)
+			await _wait(1.0)
+		await _shot("fights_" + id)
+		await _tab("path")
+	await _press(page._face, "his own looks")
+	await _wait(0.5)
+	_ok(not Hero.path_face, "he can look like himself")
+	await _shot("path_as_himself")
+	await _press(page._face, "the reaper's looks")
+	_ok(Hero.path_face, "and like the reaper again")
+
+
+## So that things last long enough to be hit with something.
+func _strong_but_not_too() -> void:
+	for foe: Monster in _battle().monsters:
+		foe.max_hp = Hero.attack_damage() * 60.0
+		foe.hp = foe.max_hp
+
+
+func _artifacts_by_finger() -> void:
+	await _tab("gear")
+	var gear := _panels().page("gear") as GearPage
+	await _press(gear._tabs[1], "Artifacts")
+	await _wait(0.4)
+	var page := gear.find_children("*", "ArtifactsPage", true, false)[0] as ArtifactsPage
+	var had := Hero.artifacts.size()
+	for k in 4:
+		Hero.gain_shards(40)
+		await _wait(0.3)
+		await _press(page._cards[k]._raise, "make %s" % page._cards[k].id)
+		await _wait(0.4)
+	_ok(Hero.artifacts.size() == had + 4 and Hero.worn.size() == 3, "four are made and three are worn")
+	await _press(page._cards[3]._wear, "wear the fourth")
+	await _wait(0.3)
+	_ok(Hero.worn.has(page._cards[3].id) and Hero.worn.size() == 3, "the fourth takes a place")
+	await _press(page._cards[10]._wear if page._cards[10]._wear.visible else page._cards[0]._raise, "one further down")
+	await _shot("artifacts")
+	await _press(gear._tabs[0], "Gear")
+
+
+func _plans_by_finger() -> void:
+	await _tab("tree")
+	var page := _panels().page("tree") as TreePage
+	for _i in 14:  # It opens once he knows his way about.
+		for one: Dictionary in Content.tree:
+			if Hero.can_buy_node(one["id"]) and Hero.buy_node(one["id"]):
+				break
+	await _wait(6.0)
+	await _press(page._plan, "Plan")
+	await _wait(0.4)
+	await _shot("plan_card")
+	var card := page._card
+	var board := [""]
+	card.copy = func(text: String) -> void: board[0] = text
+	card.paste = func() -> String: return board[0]
+	_ok(Hero.skill_points() > 5, "he has points to spend (%d)" % Hero.skill_points())
+	await _press(card._ready_made[1], "All for damage")
+	await _wait(0.5)
+	if not Hero.plan_on:
+		await _press(card._switch, "points go into this plan")
+		await _wait(0.3)
+	_ok(Hero.skill_points() == 0 and Hero.nodes.size() > 5, "they all went into it (%d stars)" % Hero.nodes.size())
+	await _press(card._copy, "Copy")
+	_ok(board[0].begins_with(Planner.MARK), "it is on the clipboard (%d letters)" % board[0].length())
+	await _press(card._plans[1], "Plan 2")
+	await _wait(0.3)
+	_ok(Planner.current().is_empty(), "the second is empty")
+	await _press(_button("Paste"), "Paste")
+	await _wait(0.3)
+	_ok(Planner.current().size() > 100, "and now it is not (%d stars)" % Planner.current().size())
+	board[0] = "What a nice day it is"
+	await _press(card._plans[2], "Plan 3")
+	await _wait(0.3)
+	await _press(_button("Paste"), "Paste")
+	await _wait(0.3)
+	_ok(Planner.current().is_empty(), "small talk is not a plan")
+	await _shot("plan_refused")
+	await _press(card._plans[0], "Plan 1")
+	await _press(_button("Close"), "Close")
+	await _wait(0.4)
+	_ok(not card.visible, "and it closes")
+	await _shot("plan_tree")
+
+
+func _trial_by_finger() -> void:
+	await _tab("worlds")
+	var worlds := _panels().page("worlds") as WorldsPage
+	await _press(worlds._tabs[3], "Challenges")
+	await _wait(0.4)
+	await _shot("challenges")
+	var page := worlds._views[3] as TrialsPage
+	var was := Hero.stage
+	await _press(page._cards[0]._go, "Begin")
+	await _wait(0.4)
+	_ok(_battle().trial != null, "it begins")
+	_battle().trial._strength *= 0.05  # He has the gear of nobody.
+	for foe: Monster in _battle().monsters:
+		foe.max_hp *= 0.05
+		foe.hp = foe.max_hp
+	var hud := get_tree().get_first_node_in_group("hud") as Hud
+	var until := _clock + 75.0
+	var shot := false
+	while _battle().trial != null and not _battle().trial.over and _clock < until:
+		await _touch(_fight_spot())
+		await _wait(0.2)
+		if not shot and _battle().trial.kills >= 8:
+			shot = true
+			await _shot("challenge")
+	_ok(_battle().trial.over and _battle().trial.medal > 0, "a medal of the kind %d, %d slain" % [_battle().trial.medal, _battle().trial.kills])
+	await _wait(1.0)
+	await _shot("challenge_over")
+	await _press(hud.trial._card._again, "Again")
+	await _wait(1.0)
+	_ok(_battle().trial != null and not _battle().trial.over, "once more")
+	await _press(hud.trial.back, "Give up")
+	await _wait(0.6)
+	_ok(_battle().trial == null and Hero.stage == was, "he is back on stage %d" % Hero.stage)
+	_ok(Hero.medal_count() > 0, "and has %d medals" % Hero.medal_count())
+	await _shot("after")

@@ -27,6 +27,8 @@ var _ember: float = 0.0
 var _crack_at: Array[Vector3] = []
 var _crack_age := PackedFloat32Array()
 var _crack_turn := PackedFloat32Array()
+var _crack_ink := PackedColorArray()
+var _crack_big := PackedFloat32Array()
 var _next_crack: int = 0
 ## The colour of what Rewind gave back.
 var _back := Color.WHITE
@@ -43,6 +45,8 @@ func _init(owner: FightFx) -> void:
 		_crack_at.append(Vector3.ZERO)
 		_crack_age.append(LONG_AGO)
 		_crack_turn.append(0.0)
+		_crack_ink.append(Color.WHITE)
+		_crack_big.append(1.0)
 
 
 func clear() -> void:
@@ -54,6 +58,8 @@ func clear() -> void:
 
 
 func used(id: String) -> void:
+	if not _since.has(id):
+		return  # A path's: FxPaths has it.
 	_since[id] = 0.0
 	var colour: Color = _colour[id]
 	var foot := fx.him + Vector3(0.0, 0.05, 0.0)
@@ -74,7 +80,7 @@ func used(id: String) -> void:
 
 
 func ended(id: String) -> void:
-	if id in ["storm", "quickstep"]:
+	if id in ["storm", "quickstep"] and _colour.has(id):
 		fx.puffs(fx.him + Vector3(0.0, 0.5, 0.0), 5, Color((_colour[id] as Color).lightened(0.6), 0.7), 0.8, 2.4)
 
 
@@ -248,10 +254,7 @@ func titan_lands(monster: Monster) -> void:
 	var at := fx.contact(monster)
 	fx.shake(0.75)
 	fx.flash(Color(0.86, 0.70, 1.0, 0.32), 0.5)
-	_crack_at[_next_crack] = foot
-	_crack_age[_next_crack] = 0.0
-	_crack_turn[_next_crack] = randf_range(-0.5, 0.5)
-	_next_crack = (_next_crack + 1) % CRACKS
+	crack(foot, Color(0.62, 0.22, 1.0), 1.0)
 	for k in 3:
 		fx.bit(FightFx.Lies.GROUND, FxSheet.SHOCK, foot + Vector3(0.0, 0.02 * k, 0.0), Vector3.ZERO,
 			0.45 + 0.18 * k, Vector2(1.0, 7.0 + 3.0 * k), 1.0, 0.0,
@@ -276,6 +279,16 @@ func titan_lands(monster: Monster) -> void:
 	fx.puffs(foot + Vector3(0.0, 0.25, 0.0), 10, Color(0.94, 0.89, 0.96, 0.92), 1.2, 5.5)
 
 
+## The road breaks, and light comes up through it.
+func crack(foot: Vector3, ink: Color, big: float) -> void:
+	_crack_at[_next_crack] = foot
+	_crack_age[_next_crack] = 0.0
+	_crack_turn[_next_crack] = randf_range(-0.5, 0.5)
+	_crack_ink[_next_crack] = ink
+	_crack_big[_next_crack] = big
+	_next_crack = (_next_crack + 1) % CRACKS
+
+
 ## The picture is half a star of cracks, so there are two of it, back to back.
 func _paint_cracks(delta: float) -> void:
 	for k in CRACKS:
@@ -286,17 +299,18 @@ func _paint_cracks(delta: float) -> void:
 		var opens := 1.0 - exp(-_crack_age[k] * 16.0)
 		var seen := 1.0 - smoothstep(0.55, 1.0, t)
 		var a := _crack_turn[k]
-		var long := 5.6 * opens
+		var long := 5.6 * opens * _crack_big[k]
+		var ink := _crack_ink[k]
 		var deep := long * 0.42
 		for half: float in [1.0, -1.0]:
 			var across := Vector3(cos(a), 0.0, sin(a)) * long * half
 			var down := Vector3(-sin(a), 0.0, cos(a)) * deep * half
 			var at := _crack_at[k] + down * 0.49
 			_space.put(FxSheet.CRACK_GLOW, at, across, down,
-				Color(0.62, 0.22, 1.0, 0.95 * seen * (1.0 - t * 0.6)))
-			_space.put(FxSheet.CRACK, at + Vector3(0.0, 0.01, 0.0), across, down, Color(0.14, 0.05, 0.20, 0.95 * seen))
+				Color(ink, 0.95 * seen * (1.0 - t * 0.6)))
+			_space.put(FxSheet.CRACK, at + Vector3(0.0, 0.01, 0.0), across, down, Color(ink.darkened(0.80), 0.95 * seen))
 			_space.put(FxSheet.CRACK, at + Vector3(0.0, 0.015, 0.0), across * 0.985, down * 0.985,
-				Color(0.80, 0.45, 1.0, maxf(1.0 - t * 2.6, 0.0) + LIGHT))
+				Color(ink.lightened(0.30), maxf(1.0 - t * 2.6, 0.0) + LIGHT))
 
 
 ## A ring of it goes out from his mouth, and again, and again.

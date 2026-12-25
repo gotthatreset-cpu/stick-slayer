@@ -1,10 +1,10 @@
 class_name WorldsPage
 extends DockPage
-## The worlds he may go to, the newest first, with the one after it behind a
-## lock. Going to one costs him gold and gear, so it is asked twice. Under two
-## more tabs of its own: ascending and transcending, which are RebirthPage's.
+## The worlds he may go to, the newest first. Going to one costs him gold and gear, so it is asked twice. Under two
+## more tabs of its own, once they are open: ascending and transcending, which are
+## RebirthPage's.
 
-const VIEWS: Array[String] = ["Worlds", "Ascension", "Transcension"]
+const VIEWS: Array[String] = ["Worlds", "Ascension", "Transcension", "Challenges"]
 const TABS_TALL := 50.0
 
 var view: int = 0
@@ -35,6 +35,13 @@ func build() -> void:
 		one.offset_top = TABS_TALL
 		one.build()
 		_views.append(one)
+	var trials := TrialsPage.new()
+	trials.host = host
+	add_child(trials)
+	trials.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	trials.offset_top = TABS_TALL
+	trials.build()
+	_views.append(trials)
 	resized.connect(_lay_tabs)
 	_lay_tabs()
 	look_at_view(0)
@@ -48,10 +55,19 @@ func build() -> void:
 
 
 func _lay_tabs() -> void:
-	var across := (size.x + 6.0) / VIEWS.size()
+	var shown: Array[DockButton] = []
 	for i in _tabs.size():
-		_tabs[i].position = Vector2(across * i, 0.0)
-		_tabs[i].size = Vector2(across - 6.0, TABS_TALL - 8.0)
+		_tabs[i].visible = _is_open(i)
+		if _tabs[i].visible:
+			shown.append(_tabs[i])
+	var across := (size.x + 6.0) / shown.size()
+	for i in shown.size():
+		shown[i].position = Vector2(across * i, 0.0)
+		shown[i].size = Vector2(across - 6.0, TABS_TALL - 8.0)
+
+
+static func _is_open(which: int) -> bool:
+	return which == 0 or Unlocks.has(["", "ascension", "transcension", "trials"][which])
 
 
 func look_at_view(which: int) -> void:
@@ -84,7 +100,7 @@ func _draw_tab(tab: DockButton, which: int) -> void:
 	var on := view == which
 	tab.draw_style_box(PageArt.flat(UiTheme.BUTTON if on else Color(UiTheme.BACKDROP, 0.85), 12.0,
 		UiTheme.BORDER_BRIGHT if on else UiTheme.BORDER, 2), Rect2(Vector2.ZERO, tab.size))
-	var icon: String = ["tab_worlds", "ember", "sun"][which]
+	var icon: String = ["tab_worlds", "ember", "sun", "trial"][which]
 	var wide := PageArt.width(VIEWS[which], 15)
 	var has := tab.size.x > wide + 40.0
 	var from := (tab.size.x - minf(wide, tab.size.x - 10.0) - (26.0 if has else 0.0)) * 0.5
@@ -98,20 +114,28 @@ func _draw_tab(tab: DockButton, which: int) -> void:
 
 
 func refresh() -> void:
+	for i in _tabs.size():
+		if _tabs[i].visible != _is_open(i):
+			_lay_tabs()
+	if not _is_open(view):
+		look_at_view(0)
 	for tab: DockButton in _tabs:
 		tab.queue_redraw()
+	if view == 3:
+		(_views[3] as TrialsPage).refresh()
+		return
 	if view > 0:
 		(_views[view] as RebirthPage).refresh()
 		return
-	if _most != Hero.crowns + 2:
-		if _most > Hero.crowns + 2:
+	if _most != Hero.crowns + 1:
+		if _most > Hero.crowns + 1:
 			# He has ascended: all the way back.
 			for world: int in _cards.keys():
 				(_cards[world] as Card).queue_free()
 			_cards.clear()
 			_most = 0
 		# Another world is open: one more card, on top.
-		for world in range(_most + 1 if _most <= Hero.crowns + 2 else 1, Hero.crowns + 3):
+		for world in range(_most + 1 if _most <= Hero.crowns + 1 else 1, Hero.crowns + 2):
 			if _cards.has(world):
 				continue
 			var card := Card.new()
@@ -121,10 +145,10 @@ func refresh() -> void:
 			_column.add_child(card)
 			_column.move_child(card, 1)
 		for world: int in _cards.keys():
-			if world > Hero.crowns + 2:
+			if world > Hero.crowns + 1:
 				(_cards[world] as Card).queue_free()
 				_cards.erase(world)
-		_most = Hero.crowns + 2
+		_most = Hero.crowns + 1
 		_intro.queue_redraw()
 	for world: int in _cards:
 		(_cards[world] as Card).refresh()
@@ -165,6 +189,8 @@ class Card:
 	extends Control
 
 	const TALL := 138.0
+	## A line for each thing that is different about it.
+	const TRAIT := 42.0
 	const TALL_SHUT := 96.0
 
 	var world: int = 1
@@ -208,7 +234,7 @@ class Card:
 			return
 		_told = now
 		var open := bool(now[0])
-		custom_minimum_size.y = TALL if open else TALL_SHUT
+		custom_minimum_size.y = TALL + TRAIT * Hero.world_traits(world).size() if open else TALL_SHUT
 		for badge: ZoneBadge in _badges:
 			badge.visible = open
 			badge.dark = false
@@ -244,6 +270,15 @@ class Card:
 			words = "Finished"
 		PageArt.line(self, words, Rect2(x, 32.0, across, 20.0), 14,
 			UiTheme.ACCENT_GLOW if here else UiTheme.GOOD if done else UiTheme.COLD)
+		var y := 134.0
+		for one: Dictionary in Hero.world_traits(world):
+			var tint := Color(String(one["colour"]))
+			draw_style_box(PageArt.flat(Color(tint.darkened(0.72), 0.9), 10.0), Rect2(10.0, y - 4.0, size.x - 20.0, TRAIT - 4.0))
+			TreeIcons.paint(self, String(one["icon"]), Rect2(14.0, y - 1.0, 32.0, 32.0))
+			var broad := PageArt.line(self, String(one["name"]), Rect2(50.0, y - 4.0, 150.0, TRAIT - 4.0), 15, tint.lightened(0.45))
+			PageArt.lines(self, String(one["words"]), Rect2(60.0 + broad, y - 4.0, size.x - 74.0 - broad, TRAIT - 4.0), 13,
+				UiTheme.TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+			y += TRAIT
 		# The lands, each with where it starts; what he has seen of them is bright.
 		var mine := lands()
 		@warning_ignore("integer_division")

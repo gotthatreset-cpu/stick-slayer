@@ -20,6 +20,11 @@ const LOOKS: Dictionary = {
 	"storm": [Color("#6fdcff"), 30.0, 0.75],
 	"heavy": [Color("#ff7a68"), 41.0, 0.95],
 	"titan": [Color("#d08bff"), 66.0, 1.5],
+	"slam": [Color("#7fe0ff"), 52.0, 1.2], "quake": [Color("#7fe0ff"), 41.0, 1.0], "bolt": [Color("#9fe6ff"), 28.0, 0.7],
+	"bats": [Color("#ff7ab0"), 46.0, 1.1], "claws": [Color("#ff6a78"), 32.0, 0.75], "bleed": [Color("#ff5a70"), 27.0, 0.8],
+	"rend": [Color("#ffb060"), 40.0, 0.9], "pounce": [Color("#ffc878"), 50.0, 1.2], "dead": [Color("#a6f08a"), 27.0, 0.75],
+	"spear": [Color("#fff0c8"), 48.0, 1.1], "burst": [Color("#7df0a0"), 54.0, 1.2], "reap": [Color("#b8bcff"), 56.0, 1.3],
+	"toll": [Color("#ffdc8a"), 64.0, 1.5],
 	"crit": [Color("#ffd02e"), 47.0, 1.0],
 	"gold": [Color("#ffd34d"), 28.0, 1.1],
 	"dust": [Color("#e2c8ff"), 31.0, 1.8],
@@ -89,12 +94,13 @@ func live() -> int:
 func blow(at: Vector3, amount: float, kind: String, crit: bool) -> void:
 	_rate = lerpf(_rate, 1.0 / maxf(_quiet, 0.03), 0.35)
 	_quiet = 0.0
-	var key := "crit" if crit and kind != "titan" else kind
+	var great := kind in ["titan", "reap", "toll"]
+	var key := "crit" if crit and not great else kind if LOOKS.has(kind) else "attack"
 	# The more there are, the longer they are gathered.
 	var gather := lerpf(0.06, 0.42, clampf((_rate - 4.0) / 10.0, 0.0, 1.0))
 	# And in a storm of them it no longer matters which hand dealt which.
-	var share := "crit" if key == "crit" else key if key == "titan" or _rate < 9.0 else "many"
-	_write(key, at, amount, 0.0 if key == "titan" else gather, crit, share)
+	var share := "crit" if key == "crit" else key if great or _rate < 9.0 else "many"
+	_write(key, at, amount, 0.0 if great else gather, crit, share)
 
 
 func gold(at: Vector3, amount: float) -> void:
@@ -140,7 +146,7 @@ func _write(
 	one.still = 0.0
 	_count += 1
 	one.order = _count
-	if key == "titan" or key == "gold" or key == "dust":
+	if key in ["titan", "reap", "toll"] or key == "gold" or key == "dust":
 		one.lane = -1
 	else:
 		# Large ones have the middle to themselves as soon as it gets busy.

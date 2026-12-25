@@ -71,6 +71,7 @@ func _ready() -> void:
 	add_child(_picture)
 	resized.connect(_fit)
 	EventBus.cosmetic_equipped.connect(_on_equipped)
+	EventBus.path_chosen.connect(_on_path)
 	_fit()
 	_dress()
 
@@ -78,6 +79,8 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if EventBus.cosmetic_equipped.is_connected(_on_equipped):
 		EventBus.cosmetic_equipped.disconnect(_on_equipped)
+	if EventBus.path_chosen.is_connected(_on_path):
+		EventBus.path_chosen.disconnect(_on_path)
 
 
 func try_on(item: Dictionary) -> void:
@@ -85,6 +88,11 @@ func try_on(item: Dictionary) -> void:
 	_dress()
 	if String(item["slot"]) == "trail":
 		_show_off = 0.5
+
+
+func as_he_is() -> void:
+	trying = {}
+	_dress()
 
 
 func _on_equipped(_slot: String, _id: String) -> void:
@@ -96,8 +104,15 @@ func _dress() -> void:
 	if _body == null:
 		return
 	Cosmetics.trying = trying
+	# Whoever he is on a path has clothes of his own: what is tried on is tried on the man.
+	_body.pretend_form = "man" if not trying.is_empty() else ""
 	_body.dress()
+	_body.scale = Vector3.ONE * lerpf(1.0, _body.large, 0.7)
 	Cosmetics.trying = {}
+
+
+func _on_path(_id: String) -> void:
+	_dress()
 
 
 ## A round of the road, for him to stand on.
@@ -151,11 +166,14 @@ func _process(delta: float) -> void:
 	_stage.rotation_degrees.y = FACING + SWAY * sin(_clock * 0.55) + _turned
 	if trying.has("trail") or Cosmetics.trail_colour().a > 0.0:
 		_body.trail_colour = _trail()
-	HeroMoves.proud(_clock, _pose)
+	if _body.form.is_empty():
+		HeroMoves.proud(_clock, _pose)
+	else:
+		PathMoves.proud(_body.form, _clock, _pose)
 	_show_off = maxf(_show_off - delta, 0.0)
 	if trying.has("trail") and _show_off <= 0.0 and fmod(_clock, 2.2) < delta:
 		_show_off = 0.5
-	if _show_off > 0.0:
+	if _show_off > 0.0 and _body.form.is_empty():
 		_flourish(1.0 - _show_off / 0.5)
 	_body.stand(_pose, delta, _stage.global_basis.x * -1.6)
 	_ink.begin(delta)

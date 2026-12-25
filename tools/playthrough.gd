@@ -9,6 +9,10 @@ extends Node
 ## auto     yes: with the whole Automator from the start, and a plan of everything
 ## keep     FILE to write the hero to when the hours are over
 ## from     such a FILE to go on from, to try the far end without playing up to it
+## path     one of the five, walked from the moment it opens
+## artifacts=no  without them
+## trials   yes: every challenge twice at the end, to see what medal it comes to
+## log      FILE to write a line to every `beat` seconds (60), for tools/progress_graphs.py
 ## tune     a JSON object of balance.json numbers to try instead
 ##
 ## He buys the cheapest thing that helps, walks the tree towards skills first,
@@ -49,6 +53,10 @@ func _ready() -> void:
 		for line: String in ["always:warcry", "cry_on:titan", "always:heavy", "always:flurry", "always:quickstep",
 				"always:fortune", "energy_30:breath", "energy_90:storm", "always:rewind", "always:tap", "escaped:push"]:
 			Automator.add_line(line.get_slice(":", 0), line.get_slice(":", 1))
+	if _o.has("log"):
+		_log = FileAccess.open(String(_o["log"]), FileAccess.WRITE)
+		_log.store_line("seconds,world,stage,best,depth,level,nodes,pieces,log10_dps,log10_gold,log10_embers,suns,"
+			+ "kills,ascensions,transcensions,energy,mana,lost")
 	var battle := Battle.new()
 	battle.set_physics_process(false)
 	add_child(battle)
@@ -81,12 +89,10 @@ func _ready() -> void:
 			if not Hero.auto_advance and Hero.damage_per_second() > _lost_at * 1.2:
 				battle.set_auto_advance(true)
 			if _opt("skills", "yes") == "yes" and battle.in_reach() != null:
-				for one: Dictionary in Content.skills:
-					if one["id"] in ["breath"] and Hero.energy > 50.0:
-						continue
-					if one["kind"] != "passive" and not Hero.active.has(one["id"]):
-						if battle.why_not(String(one["id"])).is_empty():
-							battle.use_skill(String(one["id"]))
+				_use_skills(battle)
+		if _log != null and _clock >= _log_at:
+			_log_at = _clock + float(_opt("beat", "60"))
+			_write_log()
 		if _o.has("ascend"):
 			_think()
 			if Hero.crowns >= Hero.world:
@@ -106,6 +112,30 @@ func _ready() -> void:
 			Hero.enter_world(Hero.world + 1)
 			Hero.auto_advance = true
 			_begin_row()
+	if _o.has("trials"):
+		for one: Dictionary in Content.trials:
+			if _o["trials"] != "yes":  # that many times as tough, and nothing ends it but the clock
+				one["foe"] = float(one["foe"]) * float(_o["trials"])
+				one["medals"] = [one["seconds"], one["seconds"], one["seconds"]] if one["goal"] == "time" else [1, 2, 99999]
+			var said := ""
+			for with: float in [clicks, 0.0, 8.0]:
+				Hero.medals.clear()
+				battle.start_trial(String(one["id"]))
+				var beat := 0.0
+				while not battle.trial.over:
+					battle.step(STEP)
+					tap += with * STEP
+					while tap >= 1.0:
+						tap -= 1.0
+						battle.click()
+					beat -= STEP
+					if beat <= 0.0:
+						beat = 0.5
+						_use_skills(battle)
+				said += "  %d taps: %s medal %d" % [with, "%.1f s" % battle.trial.clock if battle.trial.by_time()
+					else "%d" % battle.trial.kills, battle.trial.medal]
+				battle.leave_trial()
+			print("TRIAL %-8s %s" % [one["id"], said])
 	if _o.has("keep"):
 		FileAccess.open(String(_o["keep"]), FileAccess.WRITE).store_string(JSON.stringify(Hero.to_dict()))
 	if _o.has("ascend"):
@@ -113,6 +143,22 @@ func _ready() -> void:
 		return
 	_report()
 	get_tree().quit(0 if Hero.crowns >= int(_opt("worlds", "1")) else 1)
+
+
+var _log: FileAccess
+var _log_at: float = 0.0
+
+
+func _write_log() -> void:
+	var lost := 0
+	for row: Dictionary in _rows:
+		lost += int(row["lost"])
+	_log.store_csv_line(PackedStringArray([_clock, Hero.world, Hero.stage, Hero.best_stage,
+		(Hero.world - 1) * Hero.STAGES + Hero.best_stage, Hero.level, Hero.nodes.size(), Hero.gear_count,
+		log(maxf(Hero.damage_per_second(), 1.0)) / log(10.0), log(maxf(Hero.gold, 1.0)) / log(10.0),
+		log(maxf(Hero.embers, 1.0)) / log(10.0), Hero.suns, Hero.counter_of("kills"),
+		Hero.counter_of("ascensions"), Hero.counter_of("transcensions"),
+		Hero.energy / Hero.stat("energy_max"), Hero.mana / Hero.stat("mana_max"), lost]))
 
 
 var _deep: int = 0
@@ -166,6 +212,19 @@ func counter(key: String) -> float:
 	return Hero.counter_of(key)
 
 
+func _use_skills(battle: Battle) -> void:
+	for one: Dictionary in Content.skills:
+		if one["id"] in ["breath"] and Hero.energy > 50.0:
+			continue
+		if one["kind"] != "passive" and not Hero.active.has(one["id"]):
+			if battle.why_not(String(one["id"])).is_empty():
+				battle.use_skill(String(one["id"]))
+	for id: String in Hero.known_arts():
+		if not Hero.active.has(id) and (id not in ["raise", "burst", "moon", "souls"] or Automator.can_do(id, battle)) \
+				and (id != "burst" or battle.arts.raised.size() >= 3) and battle.why_not(id).is_empty():
+			battle.use_skill(id)
+
+
 func _opt(key: String, fallback: String) -> String:
 	return String(_o.get(key, fallback))
 
@@ -211,6 +270,16 @@ func _shop() -> void:
 					pick = String(data["id"])
 		if pick.is_empty() or not Hero.buy_node(pick):
 			break
+	if _o.has("path") and Hero.path_is_open():
+		Hero.choose_path(String(_o["path"]))
+		var going := true
+		while going and Hero.path_points() > 0:
+			going = false
+			for data: Dictionary in Content.path(Hero.path)["nodes"]:
+				going = Hero.buy_step(String(data["id"])) or going
+	if _opt("artifacts", "yes") == "yes":
+		for id: String in ["candle", "bell", "hook"] if Hero.artifacts.size() < 3 else Hero.artifacts.keys():
+			Hero.raise_artifact(id)
 
 
 func _report() -> void:

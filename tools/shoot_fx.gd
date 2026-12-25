@@ -4,7 +4,7 @@ extends Node
 ##
 ##   godot --path . --fixed-fps 60 res://scenes/test/shoot_fx.tscn -- OUT.png 590 1280 \
 ##       what=storm,titan [at=0.05,0.12,0.2,0.3,0.45,0.7,1,1.5] [tall=300] [stage=12] \
-##       [world=1] [gear=6] [whole=yes] [hud=yes]
+##       [path=ID] [world=1] [gear=6] [whole=yes] [hud=yes]
 ##   godot --path . res://scenes/test/shoot_fx.tscn -- cost 590 1280 [stage=12]
 ##
 ## --fixed-fps makes the moments exact however long a photograph takes. Never
@@ -116,6 +116,7 @@ func _start(stage: int) -> void:
 		Hero.gold = Hero.offer_cost()
 		Hero.buy_offer(0)
 	Hero.gold = 1234.0
+	Hero.path = String(o.get("path", ""))
 	Hero.recompute()
 	game = (load("res://scenes/game/game.tscn") as PackedScene).instantiate()
 	add_child(game)
@@ -145,6 +146,8 @@ func _settle(what: String) -> void:
 	Hero.heavy_hits = 0
 	Hero.titan_hits = 0
 	Hero.cooldowns.clear()
+	Hero.soul_hits = 0
+	battle.arts.forget()
 	if what in ["boss", "boss_dies", "escaped", "m_arrives"] and not Hero.is_boss_stage():
 		Hero.best_stage = maxi(Hero.best_stage, 15)
 		battle.start_stage(15)
@@ -157,6 +160,8 @@ func _settle(what: String) -> void:
 		if battle.in_reach() != null and not (what == "boss" and battle.boss_clock <= 0.0):
 			break
 		if what == "boss" and foe.at - battle.at < 3.2:
+			return
+		if what in ["bats", "pounce"] and foe.at - battle.at < 5.5:
 			return
 	battle._swing = INF  # He stands still unless told to.
 	for _i in 110:
@@ -224,6 +229,11 @@ func _once(what: String, foe: Monster) -> void:
 			EventBus.level_up.emit(12)
 		"dust":
 			EventBus.stardust_gained.emit(2, "boss", battle.at + 1.7)
+		"shards":
+			EventBus.shards_gained.emit(3, battle.at + 1.7)
+		"crew":
+			for _i in 5:
+				battle.arts._raise("", 9)
 		"m_arrives":
 			game.get_node("Ceremony").set("_boss_at", -100000)
 			EventBus.boss_started.emit(foe)
@@ -254,6 +264,17 @@ func _once(what: String, foe: Monster) -> void:
 				Hero.last_skill = "titan"
 			if what == "titan":
 				battle._swing = 0.75
+			if not Content.skill(what).get("path", "").is_empty() or what in PathMoves.BLOWS or not PathMoves.gesture_of(what).is_empty():
+				foe.hp = 1e30
+				foe.max_hp = 1e30
+				if what == "burst" or what == "rally":
+					for _i in 5:
+						battle.arts._raise("", 9)
+				if what in ["bolt", "souls", "feast", "door", "toll"]:
+					battle._swing = 0.4
+				battle.arts.use(what)
+				EventBus.skill_used.emit(what)
+				return
 			Hero.nodes["_all"] = 1
 			_use(what)
 

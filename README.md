@@ -32,7 +32,20 @@ of 792 stars, and beat the boss of stage 100 to finish a world. Then ascend, and
 let the guardians help with the next time round. The **Automator**, a node of the
 tree, plays by a plan you write: when, and what, line by line. Hold a finger on a skill, or
 the mouse over it, to see what it costs. On a phone, tap the open tab at the bottom
-to fold the menu away.
+to fold the menu away. The corners button puts the tree on the whole screen, and
+his looks and numbers are in Settings.
+
+At level 10 he chooses one of **five paths**, all as quick as each other: Frankenstein
+(strength), the vampire (speed), the werewolf (rage), the necromancer (the dead fight
+for him) and the reaper (critical blows). Each has a body, a way of fighting and
+four skills of its own, and he can go over to another at any time.
+
+Further on there are **artifacts**, made of the shards that bosses leave; six
+**timed challenges** with bronze, silver and gold; **plans** that spend the skill
+points for you, and that you can copy and send to somebody; worlds with **traits**
+of their own; and, for everybody with an account and a name, a **leaderboard**.
+
+Whatever is not open yet is not on the screen. A message says so when it is.
 
 ## Making it
 

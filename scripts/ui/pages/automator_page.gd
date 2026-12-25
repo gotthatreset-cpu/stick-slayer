@@ -110,6 +110,8 @@ func refresh() -> void:
 		_cards[i].refresh()
 	for one: Control in [_head, _tree, _add, _note]:
 		one.queue_redraw()
+	for i in _plans.size():
+		_plans[i].visible = i < Automator.most_plans()
 	for one: DockButton in _plans:
 		one.queue_redraw()
 
@@ -346,8 +348,8 @@ class LineCard:
 
 # ------------------------------------------------------------------- choosing
 
-## All the omens, or all the orders, over the page: his first, the others with
-## a lock, and those lead to where they are to be had.
+## All the omens, or all the orders, that he has, over the page; and at the end, if
+## there are more, the way to where they are to be had.
 class Picker:
 	extends Control
 
@@ -415,9 +417,12 @@ class Picker:
 			_grid.remove_child(old)
 			old.queue_free()
 		var now := String(Automator.lines()[index][part]) if index >= 0 else ""
-		for his: bool in [true, false]:
+		var more := ""
+		for his: bool in [true]:
 			for data: Dictionary in Content.automator[part + "s"]:
-				if Automator.owns(part, data["id"]) != his:
+				if not Automator.owns(part, data["id"]):
+					if more.is_empty():
+						more = String(data["id"])
 					continue
 				var one := DockButton.new()
 				one.custom_minimum_size = Vector2(0.0, TALL)
@@ -426,6 +431,12 @@ class Picker:
 				one.draw.connect(_draw_choice.bind(one, data, his, data["id"] == now))
 				one.pushed.connect(_on_choice.bind(String(data["id"]), his).unbind(1))
 				_grid.add_child(one)
+		if not more.is_empty():
+			var lead := DockPage.button("More in its tree", UiTheme.BUTTON)
+			lead.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			lead.custom_minimum_size = Vector2(0.0, TALL)
+			lead.pressed.connect(_on_choice.bind(more, false))
+			_grid.add_child(lead)
 		_scroll.scroll_vertical = 0
 		_title.queue_redraw()
 		show()

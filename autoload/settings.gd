@@ -28,7 +28,7 @@ const VERSION := 1
 const BINDABLE: Array[String] = [
 	"attack", "open_gear", "open_tree", "open_skills", "open_worlds", "open_bazaar",
 	"auto_advance", "automator", "skill_1", "skill_2", "skill_3", "skill_4", "skill_5", "skill_6",
-	"skill_7", "skill_8", "skill_9", "pause",
+	"skill_7", "skill_8", "skill_9", "skill_10", "skill_11", "skill_12", "skill_13", "open_path", "pause",
 ]
 
 const QUALITY_NAMES: Array[String] = ["Low", "Medium", "High"]

@@ -1,7 +1,7 @@
 class_name SkillsPage
 extends DockPage
-## Every skill: what it does now, what it costs, how long it makes him wait,
-## and where in the tree to find it. Beside it, as a second view, the Automator.
+## Every skill he knows: what it does now, what it costs and how long it makes him
+## wait. Of the others only that there are some. Beside it, once he has it, as a second view, the Automator.
 
 const VIEWS: Array[String] = ["Skills", "Automator"]
 const TABS_TALL := 50.0
@@ -10,7 +10,9 @@ var view: int = 0
 var automator: AutomatorPage
 var _tabs: Array[DockButton] = []
 var _list: Control
+var _column: VBoxContainer
 var _rows: Dictionary = {}  # skill id -> Row
+var _arts: Array[Row] = []  ## Those of the five paths.
 var _find: FindCard
 
 
@@ -23,6 +25,7 @@ func build() -> void:
 		add_child(tab)
 		_tabs.append(tab)
 	var column := list(TABS_TALL)
+	_column = column
 	_list = column.get_parent() as Control
 	_find = FindCard.new()
 	_find.page = self
@@ -35,6 +38,14 @@ func build() -> void:
 		row.id = String(data["id"])
 		column.add_child(row)
 		_rows[row.id] = row
+	for data: Dictionary in Content.paths:
+		for art: Dictionary in data["skills"]:
+			var row := Row.new()
+			row.page = self
+			row.id = String(art["id"])
+			row.path = String(data["id"])
+			column.add_child(row)
+			_arts.append(row)
 	foot(column)
 	automator = AutomatorPage.new()
 	automator.host = host
@@ -57,6 +68,9 @@ func _lay() -> void:
 
 func look_at_view(which: int) -> void:
 	view = which if Hero.has_autopilot() else 0
+	for tab: DockButton in _tabs:
+		tab.visible = Hero.has_autopilot()
+	_list.offset_top = TABS_TALL if Hero.has_autopilot() else 0.0
 	_list.visible = view == 0
 	automator.visible = view == 1
 	if view == 1:
@@ -75,16 +89,18 @@ func _on_tab(which: int) -> void:
 
 
 func refresh() -> void:
-	if view == 1 and not Hero.has_autopilot():
-		look_at_view(0)
+	if view == 1 and not Hero.has_autopilot() or _tabs[1].visible != Hero.has_autopilot():
+		look_at_view(view)
 	for tab: DockButton in _tabs:
 		tab.queue_redraw()
 	if view == 1:
 		automator.refresh()
 		return
-	_find.visible = not Hero.has_autopilot()
+	_find.visible = Hero.known_skills().size() < _rows.size()
 	for id: String in _rows:
 		(_rows[id] as Row).refresh()
+	for row: Row in _arts:
+		row.refresh()
 
 
 func _draw_tab(tab: DockButton, which: int) -> void:
@@ -101,7 +117,7 @@ func _draw_tab(tab: DockButton, which: int) -> void:
 		tab.draw_circle(Vector2(tab.size.x - 9.0, 9.0), 6.0, UiTheme.ACCENT, true, -1.0, true)
 
 
-## While he has no Automator: where to get it.
+## While there is more to learn: where.
 class FindCard:
 	extends Control
 
@@ -114,7 +130,8 @@ class FindCard:
 		custom_minimum_size = Vector2(0.0, 88.0)
 		_go = DockPage.button("Show me", UiTheme.BUTTON, 104.0)
 		_go.pressed.connect(func() -> void:
-			page.host.show_node(StatWords.teacher("autopilot")))
+			page.host.open("tree")
+			(page.host.page("tree") as TreePage).look_for_big())
 		add_child(_go)
 		resized.connect(_lay)
 		_lay()
@@ -127,10 +144,10 @@ class FindCard:
 		var accent := UiTheme.BORDER_BRIGHT
 		draw_style_box(PageArt.block(UiTheme.PANEL_RAISED.lerp(accent, 0.12), accent, Color("#201819")),
 			Rect2(Vector2.ZERO, size))
-		PageArt.plate(self, PageArt.skill("autopilot"), Rect2(10.0, 12.0, 58.0, 58.0), accent)
+		PageArt.plate(self, TreeIcons.of("tab_tree"), Rect2(10.0, 12.0, 58.0, 58.0), accent)
 		var across := size.x - 78.0 - 124.0
-		PageArt.line(self, "Tired of pressing?", Rect2(78.0, 9.0, across, 24.0), 18, UiTheme.TEXT)
-		PageArt.lines(self, "Learn the Automator in the tree, and he does it by himself.",
+		PageArt.line(self, "He can learn more", Rect2(78.0, 9.0, across, 24.0), 18, UiTheme.TEXT)
+		PageArt.lines(self, "The large ones in the tree teach him. This goes to the nearest.",
 			Rect2(78.0, 33.0, across, 42.0), 14, UiTheme.TEXT_DIM)
 
 
@@ -141,6 +158,8 @@ class Row:
 
 	var page: SkillsPage
 	var id: String = ""
+	## The path it is on, or "".
+	var path: String = ""
 	var _find: Button
 	var _told: Array = []
 
@@ -150,6 +169,7 @@ class Row:
 		custom_minimum_size = Vector2(0.0, TALL)
 		_find = DockPage.button("Find it", UiTheme.BUTTON, 84.0)
 		_find.pressed.connect(func() -> void: page.host.show_node(StatWords.teacher(id)))
+		_find.hide()
 		add_child(_find)
 		resized.connect(_lay)
 		_lay()
@@ -161,11 +181,14 @@ class Row:
 
 	func refresh() -> void:
 		var known := Hero.knows(id)
+		if not known and not visible:
+			return
 		var now := [known, Automator.minds(id), StatWords.skill(id), _wait()]
 		if now == _told:
 			return
 		_told = now
-		_find.visible = not known
+		visible = known
+		_find.visible = false
 		queue_redraw()
 
 	func _wait() -> float:

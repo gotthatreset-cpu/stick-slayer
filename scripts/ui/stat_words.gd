@@ -63,6 +63,8 @@ const WORDS := {
 	"kill_mana": ["mana for every monster", "number"],
 	"kill_energy": ["energy for every monster", "number"],
 	"crit_mana": ["mana for every critical hit", "number"],
+	"foe_hp": ["health of monsters", "times"],
+	"art_power": ["strength of a path's skills", "times"],
 }
 
 
@@ -184,6 +186,19 @@ static func sources(key: String) -> String:
 	var gear := from_gear(key)
 	if not is_zero_approx(gear):
 		parts.append("gear %s" % _added(key, gear))
+	var path: Vector2 = Hero.path_sums().get(key, Vector2(0.0, 1.0))
+	if not is_zero_approx(path.x):
+		parts.append("path %s" % _added(key, path.x))
+	if not is_equal_approx(path.y, 1.0):
+		parts.append("path %s" % times(path.y))
+	for one: Dictionary in Hero.world_traits():
+		for effect: Dictionary in one["effects"]:
+			if effect["stat"] == key:
+				parts.append("%s %s" % [one["name"], times(effect["value"]) if effect["op"] == "mult" else _added(key, effect["value"])])
+	for id: String in Hero.worn:
+		for effect: Dictionary in Content.artifact(id)["effects"]:
+			if effect["stat"] == key:
+				parts.append("%s %s" % [Content.artifact(id)["name"], artifact(id, Hero.artifacts[id], true)])
 	for id: String in Hero.guardians.keys() + Hero.elders.keys():
 		if Content.spirit(id).get("stat", "") == key and Hero.spirit_level(id) > 0:
 			parts.append("%s %s" % ["elders" if Hero.is_elder(id) else "guardians", spirit(id, -1, true)])
@@ -192,6 +207,8 @@ static func sources(key: String) -> String:
 			parts.append("level %s" % times(from_level()))
 		if Hero.crowns > 0:
 			parts.append("crowns %s" % times(from_crowns()))
+		if Hero.medal_count() > 0:
+			parts.append("medals +%d%%" % Hero.medal_count())
 	return ", ".join(parts)
 
 
@@ -210,6 +227,17 @@ static func spirit(id: String, at_level: int = -1, short: bool = false) -> Strin
 		_:
 			var how := String((WORDS.get(String(one["stat"]), ["", "number"]) as Array)[1])
 			much = percent(value * many) if how in ["times", "percent"] else number(value * many)
+	return much if short else String(one["words"]) % much
+
+
+## What an artifact does at a level: "+16% damage".
+static func artifact(id: String, level: int, short: bool = false) -> String:
+	var one := Content.artifact(id)
+	var effect: Dictionary = one["effects"][0]
+	var sum := float(effect["value"]) * level
+	var how := String((WORDS.get(String(effect["stat"]), ["", "number"]) as Array)[1])
+	var much := ("+" if effect["op"] == "own" else "") + percent(absf(sum)) \
+		if effect["op"] == "own" or how in ["times", "percent"] else number(absf(sum))
 	return much if short else String(one["words"]) % much
 
 
@@ -238,7 +266,7 @@ static func skill(id: String) -> String:
 			return "The next blow is %s times as strong." % number(_of(id, "power", "titan_power"))
 		"warcry":
 			return "%s the damage for %s seconds." % [
-				_times_over(_of(id, "power", "cry_power")).capitalize(), number(_of(id, "seconds", "cry_time"))]
+				_first_big(_times_over(_of(id, "power", "cry_power"))), number(_of(id, "seconds", "cry_time"))]
 		"breath":
 			return "Turns mana into %s energy." % number(_of(id, "power", "breath_energy"))
 		"quickstep":
@@ -247,11 +275,71 @@ static func skill(id: String) -> String:
 		"fortune":
 			return "Everything drops %s times the gold for %s seconds." % [
 				number(_of(id, "power", "fortune_power")), number(_of(id, "seconds", "fortune_time"))]
+	return art(id)
+
+
+## The same for the skills of the paths.
+static func art(id: String) -> String:
+	var ring := Hero.stat("art_power")
+	var power := Hero.art(id, "power")
+	var hits := roundi(Hero.art(id, "hits"))
+	var long := number(Hero.art(id, "seconds"))
+	var share := percent(Hero.skill_number(id, "share"))
+	match id:
+		"slam":
+			return "A blow %s times as strong. %s of it runs on to the next %d." % [number(power * ring), share, hits]
+		"bolt":
+			return "%s seconds long his blows throw lightning: %s more, and half of that on the next one." % [
+				long, percent(power * ring)]
+		"jolt":
+			return "Stunned for %s seconds: a boss's clock stands still, and it takes %s the damage." % [long, _times_over(power)]
+		"heart":
+			return "%s seconds without paying for taps, and %s the damage." % [long, _times_over(power)]
+		"bats":
+			return "At the next one at once, with a blow %s times as strong. Up to %d in a row, as long as they fall." % [
+				number(power * ring), hits]
+		"claws":
+			return "%d slashes, and a wound that does %s of a blow a second for %s seconds." % [hits, percent(power * ring), long]
+		"feast":
+			return "%s the damage for %s seconds, and %s more energy with every blow." % [
+				_first_big(_times_over(power)), long, number(Hero.skill_number(id, "gain"))]
+		"mist":
+			return "Swings %s as fast and runs even faster, for %s seconds." % [_times_over(power), long]
+		"rend":
+			return "%d blows, each %s times as strong." % [hits, number(power * ring)]
+		"pounce":
+			return "Leaps at the next one, %s times as strong as a blow." % number(power * ring)
+		"howl":
+			return "Rage comes three times as fast for %s seconds, and he does %s the damage." % [long, _times_over(power)]
+		"moon":
+			return "He changes shape at once, for %s seconds." % long
+		"raise":
+			return "%d followers rise at once." % hits
+		"spear":
+			return "A throw %s times as strong as a blow, and %s of it for the next %d." % [number(power * ring), share, hits]
+		"rally":
+			return "His followers strike %s as often for %s seconds." % [_times_over(power), long]
+		"burst":
+			return "Every follower throws himself at it, %s times as strong as a blow, and is gone." % number(power * ring)
+		"reap":
+			return "A critical blow for certain, %s times as strong." % number(power * ring)
+		"souls":
+			return "The next %d hits are critical for certain, and %s stronger." % [hits, percent(power - 1.0)]
+		"door":
+			return "For %s seconds he does %s the damage, and whoever has less than %s left falls." % [
+				long, _times_over(power), percent(Hero.stat("finish") + Hero.art(id, "finish"))]
+		"toll":
+			return "He counts for %s seconds. Then %s of all he did falls once more." % [long, percent(power)]
 	return String(Content.skill(id).get("blurb", ""))
 
 
 static func _times_over(value: float) -> String:
 	return "twice" if is_equal_approx(value, 2.0) else number(value) + " times"
+
+
+## "Twice", and not "1.5 Times" as capitalize() has it.
+static func _first_big(words: String) -> String:
+	return words.left(1).to_upper() + words.substr(1)
 
 
 static func _of(id: String, key: String, stat: String) -> float:
@@ -264,4 +352,5 @@ static func teacher(id: String) -> String:
 		for effect: Dictionary in data.get("effects", []):
 			if String(effect.get("op", "")) == "skill" and String(effect["stat"]) == id:
 				return String(data["id"])
-	return ""
+	var art := Content.skill(id)
+	return "pa_%s_%s" % [String(art["path"]).left(4), "x"] if art.has("path") else ""

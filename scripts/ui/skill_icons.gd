@@ -20,7 +20,7 @@ static func of(id: String) -> Texture2D:
 	if _cut.has(id):
 		return _cut[id]
 	if not ORDER.has(id):
-		return null
+		return PathIcons.of(id)
 	var piece := AtlasTexture.new()
 	piece.atlas = SHEET
 	piece.region = region_of(id)
@@ -37,6 +37,9 @@ static func region_of(id: String) -> Rect2:
 
 ## Draw one straight onto something.
 static func paint(on: CanvasItem, id: String, rect: Rect2, tint := Color.WHITE) -> void:
+	if not ORDER.has(id):
+		PathIcons.paint(on, id, rect, tint)
+		return
 	on.draw_texture_rect_region(SHEET, rect, region_of(id), tint)
 
 

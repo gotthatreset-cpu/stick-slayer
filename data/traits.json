@@ -1,0 +1,243 @@
+{
+	"_comment": [
+		"What is different about a world. The first has none; from the second on one each,",
+		"in this order, over and over, and from world `two_from` on a second one as well."
+	],
+	"two_from": 14,
+	"second_step": 5,
+	"traits": [
+		{
+			"id": "moon",
+			"name": "Blood Moon",
+			"icon": "elite",
+			"colour": "#b8404a",
+			"words": "Three times as many dread monsters, and everything is a bit tougher.",
+			"effects": [
+				{
+					"op": "add",
+					"stat": "elite_chance",
+					"value": 0.12
+				},
+				{
+					"op": "mult",
+					"stat": "foe_hp",
+					"value": 1.12
+				}
+			]
+		},
+		{
+			"id": "vein",
+			"name": "Gold in the Ground",
+			"icon": "gold",
+			"colour": "#d6a83c",
+			"words": "Half again as much gold. Bosses are tougher.",
+			"effects": [
+				{
+					"op": "mult",
+					"stat": "gold",
+					"value": 1.5
+				},
+				{
+					"op": "mult",
+					"stat": "boss_hp",
+					"value": 1.25
+				}
+			]
+		},
+		{
+			"id": "storm",
+			"name": "Thunder Season",
+			"icon": "en",
+			"colour": "#6fb4e0",
+			"words": "Energy comes back twice as fast, mana half as fast.",
+			"effects": [
+				{
+					"op": "mult",
+					"stat": "energy_regen",
+					"value": 2.0
+				},
+				{
+					"op": "mult",
+					"stat": "mana_regen",
+					"value": 0.5
+				}
+			]
+		},
+		{
+			"id": "swarm",
+			"name": "The Swarm",
+			"icon": "kill",
+			"colour": "#8fb04a",
+			"words": "Five more monsters in every stage, all of them weaker. Bosses are weaker too.",
+			"effects": [
+				{
+					"op": "add",
+					"stat": "kills_less",
+					"value": -5
+				},
+				{
+					"op": "mult",
+					"stat": "foe_hp",
+					"value": 0.72
+				}
+			]
+		},
+		{
+			"id": "giants",
+			"name": "Land of Giants",
+			"icon": "dmg2",
+			"colour": "#a8785a",
+			"words": "Four monsters fewer in every stage, and much tougher ones.",
+			"effects": [
+				{
+					"op": "add",
+					"stat": "kills_less",
+					"value": 4
+				},
+				{
+					"op": "mult",
+					"stat": "foe_hp",
+					"value": 1.35
+				}
+			]
+		},
+		{
+			"id": "night",
+			"name": "The Long Night",
+			"icon": "btime",
+			"colour": "#6f78b8",
+			"words": "Twelve more seconds for every boss, and a third more health for them.",
+			"effects": [
+				{
+					"op": "add",
+					"stat": "boss_time",
+					"value": 12
+				},
+				{
+					"op": "mult",
+					"stat": "boss_hp",
+					"value": 1.33
+				}
+			]
+		},
+		{
+			"id": "glass",
+			"name": "World of Glass",
+			"icon": "cd",
+			"colour": "#8fd0d8",
+			"words": "Critical hits are half again as strong, all others a little weaker.",
+			"effects": [
+				{
+					"op": "mult",
+					"stat": "crit_damage",
+					"value": 1.5
+				},
+				{
+					"op": "mult",
+					"stat": "damage",
+					"value": 0.85
+				}
+			]
+		},
+		{
+			"id": "hoard",
+			"name": "Forgotten Hoards",
+			"icon": "chest",
+			"colour": "#c9952e",
+			"words": "Three times as many chests. All other gold is a little less.",
+			"effects": [
+				{
+					"op": "add",
+					"stat": "treasure_chance",
+					"value": 0.05
+				},
+				{
+					"op": "mult",
+					"stat": "gold",
+					"value": 0.88
+				}
+			]
+		},
+		{
+			"id": "thin",
+			"name": "Thin Air",
+			"icon": "run",
+			"colour": "#9fb8c0",
+			"words": "He runs and swings a fifth faster. Taps cost half as much again.",
+			"effects": [
+				{
+					"op": "mult",
+					"stat": "run_speed",
+					"value": 1.25
+				},
+				{
+					"op": "mult",
+					"stat": "haste",
+					"value": 1.2
+				},
+				{
+					"op": "mult",
+					"stat": "tap_cost",
+					"value": 1.5
+				}
+			]
+		},
+		{
+			"id": "ghosts",
+			"name": "Restless Ground",
+			"icon": "mana",
+			"colour": "#7f9ad0",
+			"words": "Every fallen monster gives mana. Skills cost a fifth more.",
+			"effects": [
+				{
+					"op": "add",
+					"stat": "kill_mana",
+					"value": 1.5
+				},
+				{
+					"op": "mult",
+					"stat": "skill_cost",
+					"value": 1.2
+				}
+			]
+		},
+		{
+			"id": "school",
+			"name": "Hard School",
+			"icon": "xp",
+			"colour": "#8a7cc0",
+			"words": "Half again as much experience, and tougher monsters.",
+			"effects": [
+				{
+					"op": "mult",
+					"stat": "xp",
+					"value": 1.4
+				},
+				{
+					"op": "mult",
+					"stat": "foe_hp",
+					"value": 1.2
+				}
+			]
+		},
+		{
+			"id": "echo",
+			"name": "Echo Valley",
+			"icon": "cool",
+			"colour": "#6fae9a",
+			"words": "Skills are ready a quarter sooner. His own swings are a tenth slower.",
+			"effects": [
+				{
+					"op": "mult",
+					"stat": "cooldown",
+					"value": 0.75
+				},
+				{
+					"op": "mult",
+					"stat": "haste",
+					"value": 0.9
+				}
+			]
+		}
+	]
+}

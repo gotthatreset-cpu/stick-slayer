@@ -113,6 +113,8 @@ func _ready() -> void:
 	EventBus.node_bought.connect(_on_node_bought)
 	EventBus.skill_unlocked.connect(_on_skill_unlocked)
 	EventBus.skill_used.connect(_on_skill_used)
+	EventBus.path_did.connect(_on_path_did)
+	EventBus.shards_gained.connect(func(_many: int, _at: float) -> void: play("gem_ping", 0.8, 0.84))
 	EventBus.skill_ended.connect(_on_skill_ended)
 	EventBus.skill_ready.connect(_on_skill_ready)
 	EventBus.skill_refused.connect(_on_skill_refused)
@@ -457,22 +459,47 @@ func _blow_wind(delta: float) -> void:
 
 # ------------------------------------------------------------------ the fight
 
+## Many a second, or not his own hand.
+const QUIET_BLOWS: Array[String] = ["storm", "flurry", "bats", "claws", "dead", "bolt"]
+
+
 func _on_hero_attacked(kind: String) -> void:
 	match kind:
 		"attack":
 			play("swish")
 		"click":
 			play("swish", 0.7, 1.15)
-		"titan":
+		"titan", "slam", "reap", "burst":
 			play("swish_big")
+		"claws", "rend", "spear":
+			play("swish", 1.0, 0.9)
+
+
+## What the skills of the paths leave going after their own sound is over.
+func _on_path_did(what: String, about: Dictionary) -> void:
+	match what:
+		"beast":
+			play("beast_on" if about["on"] else "beast_off")
+			if about["on"]:
+				duck(0.45, 1.2)
+		"bolt":
+			play("skill_bolt", 0.6)
+		"raised":
+			play("bones", 0.9)
+		"strike":
+			play("bones", 0.45, 1.2)
 
 
 func _on_monster_hit(monster: Monster, _amount: float, kind: String, crit: bool) -> void:
-	if kind == "titan":
+	if kind == "titan" or kind == "toll":
 		play("hit_titan")
 		duck(0.35, 0.7)
 		return
-	var loud := 0.6 if kind == "storm" or kind == "flurry" else 0.8 if kind == "click" else 1.0
+	if kind == "slam" or kind == "burst" or kind == "reap" or kind == "pounce":
+		play("boss_thud")
+	var loud := 0.6 if QUIET_BLOWS.has(kind) else 0.8 if kind == "click" else 1.0
+	if kind == "bleed":
+		return  # Drop by drop, and it is nobody's blow.
 	if crit:
 		play("hit_crit", loud)
 	play(SoundBank.blow_on(monster.kind), loud * (0.6 if crit else 1.0),

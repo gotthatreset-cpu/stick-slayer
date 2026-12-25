@@ -1,0 +1,132 @@
+{
+	"_comment": [
+		"Timed challenges. How tough a monster is: `foe` seconds of all he can do when he",
+		"starts, tapping included; so they are as hard for a beginner as for a legend, and",
+		"what decides is how well he is played and which skills he has. Won gold, the next",
+		"rank opens: everything `rank` times as tough.",
+		"`paths`: what a path is good at must not decide it. `tough` is how much tougher the",
+		"foes against the clock are at its first and its last step, `pace` how many more of the",
+		"others a medal takes. Measured with tools/playthrough.gd, trials=N."
+	],
+	"opens_at": 25,
+	"rank": 1.22,
+	"taps": 4.0,
+	"paths": {
+		"": {"tough": [1.0, 1.0], "pace": 0.8},
+		"frankenstein": {"tough": [1.04, 1.47], "pace": 1.0},
+		"vampire": {"tough": [1.3, 2.05], "pace": 1.2},
+		"werewolf": {"tough": [1.65, 2.4], "pace": 1.2},
+		"necromancer": {"tough": [0.9, 1.0], "pace": 0.87},
+		"reaper": {"tough": [1.35, 1.2], "pace": 0.8}
+	},
+	"shards": [
+		2,
+		3,
+		5
+	],
+	"stardust": [
+		0,
+		0,
+		5
+	],
+	"trials": [
+		{
+			"id": "heads",
+			"name": "A Good Night's Work",
+			"icon": "kill",
+			"colour": "#c3534b",
+			"words": "As many as he can in a minute.",
+			"goal": "kills",
+			"seconds": 60,
+			"foe": 3.0,
+			"medals": [
+				30,
+				45,
+				60
+			]
+		},
+		{
+			"id": "giant",
+			"name": "The Colossus",
+			"icon": "boss",
+			"colour": "#a26bca",
+			"words": "One of them, and it is enormous. The sooner it falls the better.",
+			"goal": "time",
+			"seconds": 75,
+			"count": 1,
+			"size": 2.6,
+			"foe": 153.0,
+			"medals": [
+				75,
+				50,
+				32
+			]
+		},
+		{
+			"id": "plain",
+			"name": "No Tricks",
+			"icon": "click",
+			"colour": "#d6a83c",
+			"words": "No skills at all: only his swings and your taps.",
+			"goal": "kills",
+			"seconds": 45,
+			"foe": 2.0,
+			"no": "skills",
+			"medals": [
+				15,
+				22,
+				29
+			]
+		},
+		{
+			"id": "still",
+			"name": "Hands Off",
+			"icon": "cool",
+			"colour": "#4c9b94",
+			"words": "Your taps do nothing. Only skills help him.",
+			"goal": "kills",
+			"seconds": 60,
+			"foe": 2.5,
+			"no": "taps",
+			"medals": [
+				28,
+				42,
+				56
+			]
+		},
+		{
+			"id": "hungry",
+			"name": "Empty Stomach",
+			"icon": "en",
+			"colour": "#c97a2e",
+			"words": "Energy and mana do not come back by themselves. Make them last.",
+			"goal": "kills",
+			"seconds": 60,
+			"foe": 2.4,
+			"no": "rest",
+			"medals": [
+				28,
+				42,
+				56
+			]
+		},
+		{
+			"id": "kings",
+			"name": "Five Kings",
+			"icon": "crown",
+			"colour": "#d8b24a",
+			"words": "Five bosses in a row, each tougher than the last.",
+			"goal": "time",
+			"seconds": 110,
+			"count": 5,
+			"size": 1.9,
+			"foe": 22.0,
+			"grow": 1.25,
+			"medals": [
+				110,
+				70,
+				42
+			]
+		}
+	]
+}

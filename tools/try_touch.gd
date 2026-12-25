@@ -27,29 +27,29 @@ func _ready() -> void:
 	var slot := bar.slot_of("flurry")
 	var at := bar.spot_of("flurry").get_center()
 	_ok(battle.in_reach() != null, "a boss stands before him")
-	Hero.mana = 50.0
+	Hero.energy = 50.0
 	_touch(at, true)
 	await get_tree().create_timer(0.12).timeout
-	_ok(slot.asking() and absf(Hero.mana - 50.0) < 1.0, "a finger on it asks, and costs nothing yet")
+	_ok(slot.asking() and absf(Hero.energy - 50.0) < 2.0, "a finger on it asks, and costs nothing yet")
 	_touch(at, false)
 	await get_tree().create_timer(0.1).timeout
-	_ok(Hero.mana < 46.0, "let go, and it is used (%.1f)" % Hero.mana)
+	_ok(Hero.energy < 47.0, "let go, and it is used (%.1f)" % Hero.energy)
 	_ok(not slot.asking(), "and nobody is asking any more")
 	Hero.cooldowns.clear()
-	var mana := Hero.mana
+	var before := Hero.energy
 	_touch(at, true)
 	await get_tree().create_timer(0.7).timeout
 	_ok(bar.is_asked(), "kept there, the card stays")
 	_touch(at, false)
 	await get_tree().create_timer(0.1).timeout
-	_ok(Hero.mana >= mana, "and letting go then uses nothing")
+	_ok(Hero.energy >= before, "and letting go then uses nothing")
 	_touch(at, true)
 	await get_tree().create_timer(0.05).timeout
 	_drag(at, at + Vector2(0.0, -220.0))
 	await get_tree().create_timer(0.05).timeout
 	_touch(at + Vector2(0.0, -220.0), false)
 	await get_tree().create_timer(0.1).timeout
-	_ok(Hero.mana >= mana, "nor does sliding off it")
+	_ok(Hero.energy >= before, "nor does sliding off it")
 	var away := Layout.fight(get_viewport().get_visible_rect().size).get_center()
 	Hero.energy = 80.0
 	for _i in 10:

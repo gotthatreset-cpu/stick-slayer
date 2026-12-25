@@ -21,6 +21,8 @@ var _founding: Founding
 var _log: Control
 var _pit: Pit
 var _second: float = 0.0
+## How many of the tabs are open by now.
+var _shown: int = -1
 
 
 func build() -> void:
@@ -78,10 +80,16 @@ func _process(delta: float) -> void:
 
 
 func _lay() -> void:
-	var across := (size.x + 4.0) / VIEWS.size()
+	var shown: Array[int] = []
 	for i in _tabs.size():
-		_tabs[i].position = Vector2(across * i, 0.0)
-		_tabs[i].size = Vector2(across - 4.0, TABS_TALL - 6.0)
+		_tabs[i].visible = Clan.founded and (NEEDS[i].is_empty() or Clan.open(NEEDS[i]))
+		if _tabs[i].visible:
+			shown.append(i)
+	_shown = shown.size()
+	var across := (size.x + 4.0) / maxi(_shown, 1)
+	for k in _shown:
+		_tabs[shown[k]].position = Vector2(across * k, 0.0)
+		_tabs[shown[k]].size = Vector2(across - 4.0, TABS_TALL - 6.0)
 	_purse.position = Vector2(0.0, TABS_TALL)
 	_purse.size = Vector2(size.x, PURSE_TALL)
 
@@ -90,8 +98,8 @@ func look_at_view(which: int) -> void:
 	view = which
 	for i in _columns.size():
 		(_columns[i].get_parent() as Control).visible = i == which and Clan.founded
+	_lay()
 	for tab: DockButton in _tabs:
-		tab.visible = Clan.founded
 		tab.queue_redraw()
 	_purse.visible = Clan.founded
 	_founding.visible = not Clan.founded
@@ -164,6 +172,11 @@ func refresh() -> void:
 	if not Clan.founded:
 		_founding.refresh()
 		return
+	var open_ones := 0
+	for needs_: String in NEEDS:
+		open_ones += int(needs_.is_empty() or Clan.open(needs_))
+	if open_ones != _shown:
+		_lay()
 	for tab: DockButton in _tabs:
 		tab.queue_redraw()
 	_purse.queue_redraw()

@@ -1,7 +1,7 @@
 class_name MonsterBars
 extends Node2D
-## The bars over their heads: only for who has been hurt, and never for a boss,
-## whose bar is the HUD's. All of them are one batch.
+## The bars over their heads, each with how much health is left in it as a number;
+## never for a boss, whose bar is the HUD's. All the bars are one batch.
 
 const DARK := Color("#1e1819")
 const EMPTY := Color("#42393a")
@@ -9,8 +9,9 @@ const LEFT := Color("#ff5a4f")
 const LIGHT := Color("#ff9b84")
 const LOST := Color("#fff0c9")
 const GOLD := Color("#ffce45")
-const WIDE := 70.0
-const TALL := 13.0
+const WIDE := 80.0
+const TALL := 17.0
+const LETTERS := 15
 
 var view: MonsterView
 var _ink := InkBatch.new(900)
@@ -22,9 +23,10 @@ func _process(_delta: float) -> void:
 
 func _draw() -> void:
 	_ink.clear()
+	var words: Array[Array] = []
 	for body: MonsterBody in view.standing():
 		var one := body.one
-		if one.boss or one.hp >= one.max_hp or body.leaving >= 0.0:
+		if one.boss or body.leaving >= 0.0 or one.hp <= 0.0:
 			continue
 		var special := one.elite or one.treasure
 		var at := view.world.place(one.at, body.top() + 0.22)
@@ -36,7 +38,11 @@ func _draw() -> void:
 		_pill(at, wide, tall, EMPTY)
 		_part(at, wide, tall, body.ghost, LOST, LOST)
 		_part(at, wide, tall, one.share(), LEFT, LIGHT)
+		words.append([Num.format(maxf(ceilf(one.hp), 1.0), 1),
+			Rect2(at - Vector2(wide, tall) * 0.5, Vector2(wide, tall)), LETTERS + (2 if special else 0)])
 	_ink.flush(self)
+	for one: Array in words:
+		HudDraw.words(self, one[0], one[1], one[2], Color.WHITE, HudDraw.CENTRE, 5)
 
 
 ## The left `share` of a pill, with light along the top of it.

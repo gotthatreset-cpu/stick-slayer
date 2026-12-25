@@ -19,17 +19,17 @@ const PAPER := Color("#fff8e6")
 const INK := Color("#201719")
 const SHADOW := Color(0.08, 0.06, 0.06, 0.45)
 
-enum Sort { ARRIVES, BEATEN, ESCAPED, LAND, WORLD, LEVEL, SKILL, DEED, DUST }
+enum Sort { ARRIVES, BEATEN, ESCAPED, LAND, WORLD, LEVEL, SKILL, DEED, DUST, NEW }
 
 ## Seconds each is shown when nothing else is waiting.
 const LASTS: Dictionary = {
 	Sort.ARRIVES: 1.4, Sort.BEATEN: 1.9, Sort.ESCAPED: 3.6, Sort.LAND: 2.4, Sort.WORLD: 6.4,
-	Sort.LEVEL: 1.7, Sort.SKILL: 2.4, Sort.DEED: 2.6, Sort.DUST: 1.6,
+	Sort.LEVEL: 1.7, Sort.SKILL: 2.4, Sort.DEED: 2.6, Sort.DUST: 1.6, Sort.NEW: 4.2,
 }
 ## Which of two banners that are waiting goes first, and which is given up.
 const MATTERS: Dictionary = {
 	Sort.ARRIVES: 1, Sort.LAND: 2, Sort.BEATEN: 3, Sort.ESCAPED: 4, Sort.WORLD: 9,
-	Sort.DUST: 1, Sort.DEED: 2, Sort.LEVEL: 3, Sort.SKILL: 4,
+	Sort.DUST: 1, Sort.DEED: 2, Sort.LEVEL: 3, Sort.SKILL: 4, Sort.NEW: 5,
 }
 const IN := 0.22
 const OUT := 0.24
@@ -113,6 +113,7 @@ func _listens() -> Array[Array]:
 		[EventBus.boss_started, _on_boss_started], [EventBus.boss_beaten, _on_boss_beaten],
 		[EventBus.boss_escaped, _on_boss_escaped], [EventBus.zone_changed, _on_zone_changed],
 		[EventBus.level_up, _on_level_up], [EventBus.skill_unlocked, _on_skill_unlocked],
+		[EventBus.unlocked, _on_unlocked],
 		[EventBus.deed_done, _on_deed_done], [EventBus.stardust_gained, _on_stardust],
 		[EventBus.world_completed, _on_world_completed], [EventBus.world_entered, _on_world_entered],
 		[EventBus.ascended, _on_ascended], [EventBus.transcended, _on_transcended],
@@ -213,7 +214,7 @@ func _hint(left: float, _stage_lost: int) -> String:
 			return "Your gear could be stronger already."
 	if left < 0.15:
 		return "One more level on anything will do it."
-	if Hero.mana >= Hero.stat("mana_max") * 0.95 and Hero.knows("titan"):
+	if Hero.energy >= Hero.skill_cost("titan", "energy") and Hero.knows("titan"):
 		return "Titan Strike is made for bosses."
 	if Hero.energy >= Hero.stat("energy_max") * 0.95:
 		return "You had skills left. Bosses are what they are for."
@@ -259,6 +260,14 @@ func _on_skill_unlocked(id: String) -> void:
 		Color(String(skill.get("colour", "#ffffff"))), BOOK))
 
 
+## A part of the game that was not there before.
+func _on_unlocked(id: String) -> void:
+	var about := Unlocks.about(id)
+	_plates.append(_moment(Sort.NEW, "New: %s" % about["name"], about["words"],
+		Color(String(about["colour"])).lightened(0.15), TreeIcons.of(String(about["icon"]))))
+	AudioManager.play("chime_great", 0.55)
+
+
 func _on_deed_done(id: String, display_name: String, description: String) -> void:
 	var reward := ""
 	if Achievements.has_method("reward_text"):
@@ -272,7 +281,7 @@ func _on_world_completed(world: int, first_time: bool) -> void:
 		# He stays by the last boss until he is sent on, and it falls over and over.
 		return
 	_banners.clear()
-	_plates.clear()
+	_only_the_new()
 	_banner = null
 	var one := _moment(Sort.WORLD, "World %d is yours" % world,
 		"He can ascend from here. It is on the Worlds page." if Hero.counter_of("ascensions") <= 0.0
@@ -308,10 +317,20 @@ func _celebrate(one: Moment) -> void:
 
 func _on_world_entered(_world: int) -> void:
 	_banners.clear()
-	_plates.clear()
+	_only_the_new()
+	for one: Dictionary in Hero.world_traits():
+		_plates.append(_moment(Sort.NEW, one["name"], one["words"], Color(String(one["colour"])).lightened(0.15),
+			TreeIcons.of(String(one["icon"]))))
 	if _banner != null and _banner.sort != Sort.WORLD:
 		_banner = null
 	_boss = null
+
+
+## Small news of the last world is old; that something has opened is not.
+func _only_the_new() -> void:
+	for i in range(_plates.size() - 1, -1, -1):
+		if _plates[i].sort != Sort.NEW:
+			_plates.remove_at(i)
 
 
 ## The one of its sort that is waiting, or up and not yet on its way out.
@@ -368,7 +387,7 @@ func _go_on(now: Moment, waiting: Array[Moment], delta: float) -> Moment:
 		waiting[i].waited += delta
 		# What nobody got round to saying for so long is no news any more.
 		var one := waiting[i]
-		if one.waited > 9.0 and one.sort != Sort.WORLD and one.sort != Sort.SKILL \
+		if one.waited > 9.0 and one.sort not in [Sort.WORLD, Sort.SKILL, Sort.NEW] \
 				or one.sort == Sort.ARRIVES and (one.monster == null or not one.monster.alive()):
 			waiting.remove_at(i)
 	if now != null:

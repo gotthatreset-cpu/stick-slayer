@@ -4,6 +4,7 @@ extends DockPage
 ## the button, or a second tap on the same node. Nothing is learnt by accident.
 
 const STRIP := 78.0
+const STRIP_WIDEST := 640.0
 
 var book := TreeBook.new()
 var _canvas: TreeCanvas
@@ -18,6 +19,13 @@ var _seen_nodes: int = -1
 var _seen_points: int = -1
 var _map: Control
 var _seen_once: bool = false
+var _plan: DockButton
+var _card: PlanCard
+## A tap puts a star into his plan, or takes it out.
+var planning: bool = false
+var _bar: Control
+var _done: Button
+var _said: String = ""
 
 
 func build() -> void:
@@ -29,7 +37,7 @@ func build() -> void:
 	_points.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_points.draw.connect(_draw_points)
 	add_child(_points)
-	for which: String in ["next", "all", "more", "less"]:
+	for which: String in ["next", "all", "more", "less", "full"]:
 		var tool := DockButton.new()
 		tool.repeats = which in ["more", "less"]
 		tool.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -60,6 +68,33 @@ func build() -> void:
 	_learn.mouse_filter = Control.MOUSE_FILTER_STOP
 	_learn.pressed.connect(_on_learn)
 	_strip.add_child(_learn)
+	_plan = DockButton.new()
+	_plan.mouse_filter = Control.MOUSE_FILTER_STOP
+	_plan.draw.connect(_draw_plan)
+	_plan.pushed.connect(func(_again: bool) -> void:
+		AudioManager.click()
+		stop_planning()
+		_card.open())
+	add_child(_plan)
+	_bar = Control.new()
+	_bar.mouse_filter = Control.MOUSE_FILTER_STOP
+	_bar.draw.connect(_draw_bar)
+	_bar.hide()
+	add_child(_bar)
+	_done = button("Done", UiTheme.ACCENT, 96.0)
+	_done.mouse_filter = Control.MOUSE_FILTER_STOP
+	_done.pressed.connect(func() -> void:
+		AudioManager.click()
+		stop_planning())
+	_bar.add_child(_done)
+	_card = PlanCard.new()
+	_card.tree = self
+	_card.host = host
+	add_child(_card)
+	_card.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_card.build()
+	_card.built = true
+	_card.hide()
 	resized.connect(_lay)
 	EventBus.node_bought.connect(_on_node_bought)
 	_lay()
@@ -81,7 +116,7 @@ func _lay() -> void:
 		_tools[i].size = Vector2(112.0 if i == 0 else 48.0, 44.0)
 	_tools[0].position = Vector2(size.x - 166.0, 0.0)
 	_tools[1].position = Vector2(size.x - 48.0, 0.0)
-	for i in [2, 3]:
+	for i in [2, 3, 4]:
 		_tools[i].size = Vector2(48.0, 44.0)
 		_tools[i].position = Vector2(size.x - 48.0, 50.0 * (i - 1))
 	var across := 132.0 if roomy() else 84.0
@@ -89,13 +124,23 @@ func _lay() -> void:
 	_map.position = Vector2(0.0, 42.0)
 	_turn.size = Vector2(maxf(across, 116.0), 44.0)
 	_turn.position = Vector2(0.0, 42.0 + across + 8.0)
-	_strip.size = Vector2(size.x, STRIP)
-	_strip.position = Vector2(0.0, size.y - STRIP)
+	_plan.size = _turn.size
+	_plan.position = _turn.position + Vector2(0.0, 50.0 if _turn.visible else 0.0)
+	var long := minf(size.x, STRIP_WIDEST)
+	_bar.size = Vector2(long, 62.0)
+	_bar.position = Vector2((size.x - long) * 0.5, size.y - 62.0)
+	_done.size = Vector2(96.0, 46.0)
+	_done.position = Vector2(long - 106.0, 6.0)
+	_strip.size = Vector2(long, STRIP)
+	_strip.position = Vector2((size.x - long) * 0.5, size.y - STRIP)
 	_learn.size = Vector2(112.0, 50.0)
-	_learn.position = Vector2(size.x - 122.0, (STRIP - 4.0 - 50.0) * 0.5)
+	_learn.position = Vector2(long - 122.0, (STRIP - 4.0 - 50.0) * 0.5)
+	_strip.queue_redraw()
+	_tools[4].queue_redraw()
 
 
 func shown() -> void:
+	plan_changed()
 	if not _seen_once:
 		# Where he learnt something last; after that, wherever he left it.
 		_seen_once = true
@@ -108,6 +153,7 @@ func shown() -> void:
 func turn_to(auto: bool) -> void:
 	if auto == book.auto:
 		return
+	stop_planning()
 	_choose("")
 	var here := [_canvas.looks_at(), _canvas.zoom]
 	book = TreeBook.of(auto)
@@ -122,7 +168,11 @@ func refresh() -> void:
 	if book.auto and not Hero.has_autopilot():
 		turn_to(false)  # He has forgotten it.
 		return
-	_turn.visible = Hero.has_autopilot()
+	if _turn.visible != Hero.has_autopilot():
+		_turn.visible = Hero.has_autopilot()
+		_lay()
+	_plan.visible = Unlocks.has("planner") and not book.auto
+	_plan.tell([Hero.plan_on, Hero.tree_plan, Planner.to_go()])
 	_turn.tell([book.auto, TreeBook.of(not book.auto).points()])
 	var points := book.points()
 	if book.mine().size() != _seen_nodes:
@@ -145,9 +195,73 @@ func go_to(id: String) -> void:
 	_canvas.fly_to(TreeCanvas.spot(id) + Vector2(0.0, STRIP * 0.5 / _canvas.zoom), 0.8)
 
 
+# ------------------------------------------------------------------- planning
+
+func start_planning() -> void:
+	turn_to(false)
+	_choose("")
+	planning = true
+	_said = ""
+	_bar.show()
+	plan_changed()
+
+
+func stop_planning() -> void:
+	planning = false
+	_bar.hide()
+	plan_changed()
+
+
+func plan_changed() -> void:
+	_canvas.plan.clear()
+	if planning or Hero.plan_on:
+		var order := Planner.current()
+		for i in order.size():
+			_canvas.plan[order[i]] = i + 1
+	_canvas.redraw()
+	_bar.queue_redraw()
+	_plan.queue_redraw()
+
+
+func _put_in_plan(id: String) -> void:
+	var name_ := String(Content.tree_node(id)["name"])
+	var by := Planner.toggle(id)
+	if by == 0:
+		AudioManager.play("nope", 0.6)
+		_said = "He has %s already." % name_ if book.has(id) else "That one comes by itself, at the end."
+	else:
+		AudioManager.click()
+		_said = ("+%d: %s" % [by, name_]) if by > 0 else ("%d out of the plan" % -by)
+	plan_changed()
+
+
+func _draw_bar() -> void:
+	_bar.draw_style_box(PageArt.flat(Color("#171112"), 18.0), Rect2(Vector2.ZERO, _bar.size).grow(3.0))
+	_bar.draw_style_box(PageArt.block(UiTheme.PANEL_RAISED, UiTheme.ACCENT, UiTheme.BACKDROP, 16.0, 4.0),
+		Rect2(Vector2.ZERO, _bar.size))
+	var across := _bar.size.x - 130.0
+	PageArt.line(_bar, "Plan %d: %d stars to go" % [Hero.tree_plan + 1, Planner.to_go()], Rect2(14.0, 6.0, across, 24.0), 17,
+		UiTheme.TEXT)
+	PageArt.line(_bar, _said if not _said.is_empty() else "Tap a star to put it in, or to take it out.",
+		Rect2(14.0, 31.0, across, 20.0), 14, UiTheme.ACCENT_GLOW, HORIZONTAL_ALIGNMENT_LEFT, false)
+
+
+func _draw_plan() -> void:
+	var colour := UiTheme.ACCENT if Hero.plan_on else UiTheme.BUTTON
+	_plan.face(colour, colour.lightened(0.28), colour.darkened(0.5), 12.0, 4.0)
+	var down := 4.0 * _plan.sunk()
+	TreeIcons.paint(_plan, "plan", Rect2(5.0, 5.0 + down, 30.0, 30.0))
+	var words := "Plan" if not Hero.plan_on else "Plan: %d" % Planner.to_go()
+	PageArt.line(_plan, words, Rect2(37.0, down, _plan.size.x - 42.0, 40.0), 15, UiTheme.INK if Hero.plan_on else Color.WHITE)
+
+
 # ------------------------------------------------------------------ choosing
 
 func _on_picked(id: String) -> void:
+	if planning:
+		if not id.is_empty():
+			_put_in_plan(id)
+		return
 	if not id.is_empty() and id == _canvas.chosen and book.can_buy(id):
 		_on_learn()
 		return
@@ -265,11 +379,19 @@ func _on_tool(which: String) -> void:
 				_canvas.fly_to(Vector2.ZERO, 0.60)
 			else:
 				_canvas.fly_to(Vector2.ZERO, 0.01)
+		"full":
+			AudioManager.click()
+			host.set_full(not host.full)
 		"next":
 			AudioManager.click()
 			var id := _next_big()
 			if not id.is_empty():
 				go_to(id)
+
+
+## Straight to the big one that is nearest.
+func look_for_big() -> void:
+	_on_tool("next")
 
 
 ## The big one nearest to what he knows; asked again, the one after it.
@@ -335,6 +457,14 @@ func _draw_tool(tool: DockButton, which: String) -> void:
 			for k in 6:
 				tool.draw_circle(middle + Vector2.from_angle(TAU * k / 6.0 - PI * 0.5) * 11.0, 3.2, white, true, -1.0, true)
 			tool.draw_circle(middle, 4.0, UiTheme.ACCENT_GLOW, true, -1.0, true)
+		"full":
+			# Four corners: outwards to have the whole screen, inwards to give it back.
+			for k in 4:
+				var out := Vector2(1.0 if k % 2 == 0 else -1.0, 1.0 if k < 2 else -1.0)
+				var tip := middle + out * (10.0 if not host.full else 3.5)
+				var back := -out if not host.full else out
+				tool.draw_polyline(PackedVector2Array([tip + Vector2(back.x * 6.5, 0.0), tip,
+					tip + Vector2(0.0, back.y * 6.5)]), white if not host.full else UiTheme.ACCENT_GLOW, 3.5, true)
 		_:
 			tool.draw_rect(Rect2(middle - Vector2(9.0, 2.5), Vector2(18.0, 5.0)), white)
 			if which == "more":
@@ -395,7 +525,7 @@ func _draw_strip() -> void:
 	_strip.draw_style_box(PageArt.block(UiTheme.PANEL_RAISED, colour, UiTheme.BACKDROP, 16.0, 4.0),
 		Rect2(Vector2.ZERO, _strip.size))
 	PageArt.plate(_strip, TreeCanvas.picture(data), Rect2(10.0, 9.0, 56.0, 56.0), colour)
-	var across := size.x - 76.0 - (130.0 if _learn.visible else 96.0)
+	var across := _strip.size.x - 76.0 - (130.0 if _learn.visible else 96.0)
 	var title := String(data["name"])
 	if int(book.mine().get(id, 0)) > 1:
 		title += "  x%d" % int(book.mine()[id])
@@ -415,7 +545,7 @@ func _draw_strip() -> void:
 		PageArt.line(_strip, lines[1], Rect2(76.0, 48.0, across, 19.0), 14, UiTheme.ACCENT_GLOW,
 			HORIZONTAL_ALIGNMENT_LEFT, false)
 	if not _learn.visible:
-		PageArt.tag(_strip, "Learnt", Vector2(size.x - 12.0, 26.0), 15, UiTheme.GOOD, UiTheme.INK, true)
+		PageArt.tag(_strip, "Learnt", Vector2(_strip.size.x - 12.0, 26.0), 15, UiTheme.GOOD, UiTheme.INK, true)
 
 
 func _to_go() -> int:

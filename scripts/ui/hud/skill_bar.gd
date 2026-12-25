@@ -1,11 +1,9 @@
 class_name SkillBar
 extends Control
-## The nine skills in a row, and what they are paid with. Upright, energy and
+## The skills he knows in a row, and what they are paid with. Upright, energy and
 ## mana are two bars over the row; wide, they are two balls of glass at the
 ## ends of it.
 
-## A locked one was pressed.
-signal want_tree
 ## One was held down, or pressed with the other button.
 signal want_automator
 
@@ -14,11 +12,17 @@ const ENERGY_DEEP := Color("#c2500c")
 const MANA_LIGHT := Color("#5cc0ff")
 const MANA_DEEP := Color("#2348c4")
 const ORB := 132.0
+## The balls of glass leave room for this many, however few he knows.
+const LEAST := 5
 
 var battle: Battle
 var wide: bool = false
 
 var _slots: Array[SkillSlot] = []
+## The four of his path. They change with it.
+var _arts: Array[SkillSlot] = []
+## What his path has gathered: rage, the dead who follow him, swings to the slam.
+var gauge: PathGauge
 var _energy_bar: HudMeter
 var _mana_bar: HudMeter
 var _energy_orb: HudOrb
@@ -52,10 +56,20 @@ func _ready() -> void:
 		slot.setup(String(skill["id"]), self)
 		_slots.append(slot)
 		add_child(slot)
+	for _k in 4:
+		var slot := SkillSlot.new()
+		slot.setup("", self)
+		slot.visible = false
+		_arts.append(slot)
+		add_child(slot)
+	gauge = PathGauge.new()
+	gauge.battle = battle
+	add_child(gauge)
 	_over = Control.new()
 	_over.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_over.draw.connect(_draw_spent)
 	add_child(_over)
+	EventBus.path_chosen.connect(_on_path)
 	EventBus.skill_used.connect(_on_used)
 	EventBus.skill_refused.connect(_on_refused)
 	EventBus.skill_ready.connect(_on_ready_again)
@@ -66,6 +80,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	EventBus.path_chosen.disconnect(_on_path)
 	EventBus.skill_used.disconnect(_on_used)
 	EventBus.skill_refused.disconnect(_on_refused)
 	EventBus.skill_ready.disconnect(_on_ready_again)
@@ -84,57 +99,108 @@ func arrange(box: Rect2, is_wide: bool) -> void:
 	_mana_bar.visible = not wide
 	_energy_orb.visible = wide
 	_mana_orb.visible = wide
-	var many := _slots.size()
+	var shown: Array[SkillSlot] = []
+	for slot: SkillSlot in _slots:
+		slot.visible = slot.known
+		if slot.known:
+			shown.append(slot)
+	var many := shown.size()
+	var mine: Array[SkillSlot] = []
+	for slot: SkillSlot in _arts:
+		slot.visible = slot.known
+		if slot.known:
+			mine.append(slot)
+	var has_mana := Unlocks.has("mana")
+	_mana_orb.visible = wide and has_mana
+	_mana_bar.visible = not wide and has_mana
 	if wide:
 		var room := size.x - ORB * 2.0 - 40.0
-		var cell := clampf(room / many, 50.0, 80.0)
+		var cell := clampf((room - 14.0) / (_slots.size() + (_arts.size() if not mine.is_empty() else 0)), 44.0, 80.0)
+		shown.append_array(mine)
+		many = shown.size()
 		var side := cell - 8.0
-		var from := (size.x - cell * many) * 0.5
+		var gap := 14.0 if not mine.is_empty() else 0.0
+		var from := (size.x - cell * many - gap) * 0.5
 		for k in many:
-			_slots[k].side = side
-			_slots[k].position = Vector2(from + cell * k, size.y - side - 24.0)
-			_slots[k].size = Vector2(cell, side + 24.0)
+			shown[k].side = side
+			shown[k].position = Vector2(from + cell * k + (gap if mine.has(shown[k]) else 0.0), size.y - side - 24.0)
+			shown[k].size = Vector2(cell, side + 24.0)
 		var foot := size.y - ORB + 6.0
-		_energy_orb.position = Vector2(from - ORB - 8.0, foot)
-		_mana_orb.position = Vector2(from + cell * many + 8.0, foot)
+		var half := (cell * maxi(many, LEAST) + gap) * 0.5
+		_energy_orb.position = Vector2(size.x * 0.5 - half - ORB - 8.0, foot)
+		_mana_orb.position = Vector2(size.x * 0.5 + half + 8.0, foot)
 		_energy_orb.size = Vector2(ORB, ORB)
 		_mana_orb.size = Vector2(ORB, ORB)
 	else:
-		var cell := minf((size.x - 6.0) / many, 68.0)
-		var side := minf(cell - 3.0, size.y - 25.0)
+		var cell := minf((size.x - 6.0) / _slots.size(), 68.0)
+		var side := minf(cell - 3.0, Layout.SKILLS_TALL - 25.0)
 		var from := (size.x - cell * many) * 0.5
 		for k in many:
-			_slots[k].side = side
-			_slots[k].position = Vector2(from + cell * k, size.y - side - 5.0)
-			_slots[k].size = Vector2(cell, side + 2.0)
-		var half := cell * many * 0.5 - 14.0
-		_energy_bar.position = Vector2(from + 8.0, 0.0)
+			shown[k].side = side
+			shown[k].position = Vector2(from + cell * k, size.y - side - 5.0)
+			shown[k].size = Vector2(cell, side + 2.0)
+		# The row of his path: over the bars, and larger, as there are only four.
+		var up := minf(Layout.SECOND_ROW - 5.0, 56.0)
+		for k in mine.size():
+			mine[k].side = up
+			mine[k].size = Vector2(up + 10.0, up + 2.0)
+			mine[k].position = Vector2(size.x * 0.5 + (k - mine.size() * 0.5) * (up + 10.0), 0.0)
+		var top := size.y - Layout.SKILLS_TALL
+		var half := cell * _slots.size() * 0.5 - 14.0
+		var edge := (size.x - cell * _slots.size()) * 0.5
+		_energy_bar.position = Vector2(edge + 8.0 if has_mana else (size.x - half) * 0.5, top)
 		_energy_bar.size = Vector2(half, 15.0)
-		_mana_bar.position = Vector2(from + half + 22.0, 0.0)
+		_mana_bar.position = Vector2(edge + half + 22.0, top)
 		_mana_bar.size = Vector2(half, 15.0)
-	for slot: SkillSlot in _slots:
+	gauge.visible = PathGauge.wanted()
+	if gauge.visible:
+		# At the left end of the skills of his path.
+		var by := (mine[0].position if not mine.is_empty() else Vector2(size.x * 0.5 + 24.0, 0.0)) if not wide \
+			else _energy_orb.position + Vector2(ORB * 0.5 + 24.0, -56.0)
+		gauge.position = by + Vector2(-56.0, 2.0)
+	for slot: SkillSlot in _all():
 		slot.queue_redraw()
 	_first = true
 
 
+func _all() -> Array[SkillSlot]:
+	return _slots + _arts
+
+
 func _name_keys() -> void:
-	for k in _slots.size():
-		_slots[k].key = "" if Platform.is_handheld() else \
+	var all := _all()
+	for k in all.size():
+		all[k].key = "" if Platform.is_handheld() else \
 			Settings.binding_text("skill_%d" % (k + 1)).left(3)
-		_slots[k].queue_redraw()
+		all[k].queue_redraw()
 
 
-## Which are his, and which is the next to be had.
+func _on_path(_id: String) -> void:
+	relearn()
+
+
+## Which are his. The others are not shown: he does not know there are any.
 func relearn() -> void:
-	var hinted := false
-	for slot: SkillSlot in _slots:
+	var fresh := false
+	var skills: Array = Content.path(Hero.path).get("skills", [])
+	for k in _arts.size():
+		var id := String(skills[k]["id"]) if k < skills.size() else ""
+		if _arts[k].id != id:
+			_arts[k].known = false
+			_arts[k].setup(id, self)
+			fresh = true
+	for slot: SkillSlot in _all():
 		var known := Hero.knows(slot.id)
-		slot.learn(known, not known and not hinted)
-		hinted = hinted or not known
+		fresh = fresh or known != slot.known
+		slot.learn(known)
+	Layout.second_row = _arts.any(func(slot: SkillSlot) -> bool: return slot.known) or PathGauge.wanted()
+	fresh = fresh or gauge.visible != PathGauge.wanted()
+	if fresh and size.x > 0.0:
+		arrange(Rect2(position, size), wide)
 
 
 func slot_of(id: String) -> SkillSlot:
-	for slot: SkillSlot in _slots:
+	for slot: SkillSlot in _all():
 		if slot.id == id:
 			return slot
 	return null
@@ -168,8 +234,9 @@ func use(id: String) -> void:
 
 ## The skill on this number key.
 func press(index: int) -> void:
-	if index >= 0 and index < _slots.size() and _slots[index].known:
-		use(_slots[index].id)
+	var all := _all()
+	if index >= 0 and index < all.size() and all[index].known:
+		use(all[index].id)
 
 
 # ---------------------------------------------------------------- what it cost
@@ -234,7 +301,7 @@ func _process(delta: float) -> void:
 ## the bars, and a card that says what it does.
 func _ask(delta: float) -> void:
 	var now := ""
-	for slot: SkillSlot in _slots:
+	for slot: SkillSlot in _all():
 		if slot.asking():
 			now = slot.id
 	var energy := Hero.skill_cost(now, "energy") / maxf(Hero.stat("energy_max"), 1.0) if now else 0.0

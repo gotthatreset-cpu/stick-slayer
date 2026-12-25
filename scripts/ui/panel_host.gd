@@ -1,7 +1,8 @@
 class_name PanelHost
 extends CanvasLayer
-## The dock: one solid panel with nine pages in it and a row of tabs to choose
-## from. Upright it is always there, under the fight, the tabs along the foot of
+## The dock: one solid panel with the pages in it and a row of tabs to choose
+## from, one for each he has got to (Unlocks). The Bazaar has no tab: its button is
+## under the pause button. The tree can have the whole screen. Upright it is always there, under the fight, the tabs along the foot of
 ## it where a thumb is. Wide it is a sheet on the right that slides in and out
 ## (Tab, or the handle on its edge), the tabs along the top.
 ##
@@ -11,14 +12,18 @@ extends CanvasLayer
 signal changed(which: String)
 
 const PANELS: Array[String] = [
-	"gear", "tree", "skills", "worlds", "clan", "bazaar", "looks", "deeds", "stats"]
+	"gear", "tree", "path", "skills", "worlds", "clan", "deeds", "board", "bazaar"]
+## Without a tab.
+const APART: Array[String] = ["bazaar"]
 const NAMES := {
-	"gear": "Gear", "tree": "Tree", "skills": "Skills", "worlds": "Worlds",
-	"clan": "Clan", "bazaar": "Bazaar", "looks": "Looks", "deeds": "Deeds", "stats": "Stats",
+	"gear": "Gear", "tree": "Tree", "path": "Path", "skills": "Skills", "worlds": "Worlds",
+	"clan": "Clan", "deeds": "Deeds", "board": "Ranks",
 }
+## No tab is wider: with two of them they would be planks.
+const TAB_WIDEST := 104.0
 const KEYS := {
 	"open_gear": "gear", "open_tree": "tree", "open_skills": "skills",
-	"open_worlds": "worlds", "open_bazaar": "bazaar",
+	"open_worlds": "worlds", "open_path": "path", "open_bazaar": "bazaar",
 }
 const TABS_TALL := 62.0
 const MARGIN := 10.0
@@ -26,6 +31,8 @@ const MARGIN := 10.0
 const BEAT := 0.25
 
 var showing: String = "gear"
+## The page has the whole screen, without tabs.
+var full: bool = false
 
 var _pages: Dictionary = {}  # which -> DockPage
 var _tabs: Dictionary = {}  # which -> Tab
@@ -40,6 +47,13 @@ var _out: float = 1.0
 var _beat: float = 0.0
 var _gold: float = -1.0
 var _dust: int = -1
+## Those that have just opened, until he looks.
+var _fresh: Dictionary = {}
+## When the tabs last made room for a new one, in milliseconds.
+var _moved_at: int = -9999
+var _tabs_shown: int = -1
+## Where he goes back to from the Bazaar.
+var _came_from: String = "gear"
 ## What he has already been shown, so that a tab stops asking.
 var _seen_skills: Dictionary = {}
 var _seen_world: int = 0
@@ -67,6 +81,8 @@ func _ready() -> void:
 	_room.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_sheet.add_child(_room)
 	for which: String in PANELS:
+		if which in APART:
+			continue
 		var tab := Tab.new()
 		tab.which = which
 		tab.pushed.connect(_on_tab.bind(which).unbind(1))
@@ -106,8 +122,10 @@ func _exit_tree() -> void:
 # ------------------------------------------------------- opening and shutting
 
 func open(which: String = "gear") -> void:
-	if not PANELS.has(which):
+	if not PANELS.has(which) or not Unlocks.has(which):
 		which = "gear"
+	if full and which != showing:
+		set_full(false)
 	Layout.dock_out = true
 	_show_page(which)
 	set_process(true)
@@ -118,6 +136,26 @@ func open(which: String = "gear") -> void:
 func close() -> void:
 	Layout.dock_out = false
 	changed.emit("")
+
+
+## The page behind a button of its own: open it, or back to where he was.
+func in_and_out(which: String) -> void:
+	if is_open(which):
+		open(_came_from)
+		return
+	_came_from = showing if showing not in APART else _came_from
+	open(which)
+
+
+## The page over everything, or back in its place. The fight goes on behind it.
+func set_full(on: bool) -> void:
+	if on == full:
+		return
+	full = on
+	_lay()
+	_sheet.modulate.a = 0.0
+	create_tween().tween_property(_sheet, "modulate:a", 1.0, 0.14)
+	changed.emit(showing)
 
 
 func is_open(which: String) -> bool:
@@ -133,6 +171,9 @@ func ask(title: String, stays: Array, goes: Array, yes: String, no: String,
 
 ## Show one node of the tree, from any other page.
 func show_node(id: String) -> void:
+	if id.begins_with("pa_"):
+		open("path")
+		return
 	open("tree")
 	(page("tree") as TreePage).go_to(id)
 
@@ -159,13 +200,13 @@ func page(which: String) -> DockPage:
 	match which:
 		"gear": made = GearPage.new()
 		"tree": made = TreePage.new()
+		"path": made = PathPage.new()
 		"skills": made = SkillsPage.new()
 		"worlds": made = WorldsPage.new()
 		"clan": made = ClanPage.new()
 		"bazaar": made = BazaarPage.new()
-		"looks": made = LooksPage.new()
-		"deeds": made = DeedsPage.new()
-		_: made = StatsPage.new()
+		"board": made = BoardPage.new()
+		_: made = DeedsPage.new()
 	made.host = self
 	made.name = which.capitalize()
 	made.size = _room.size
@@ -181,6 +222,7 @@ func page(which: String) -> DockPage:
 func _show_page(which: String) -> void:
 	var now := page(which)
 	showing = which
+	_fresh.erase(which)
 	_ask.hide()
 	for other: String in _pages:
 		(_pages[other] as DockPage).visible = other == which
@@ -208,6 +250,9 @@ func _toggle() -> void:
 
 
 func _on_tab(which: String) -> void:
+	# They moved as the finger came down: that tap was meant for the one before.
+	if Time.get_ticks_msec() - _moved_at < 350:
+		return
 	AudioManager.click()
 	if which == showing and _upright():
 		# The page that is open, again: fold it away, or bring it back.
@@ -222,15 +267,24 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo or Hero.ui_blocking:
 		return
+	if full and key.keycode == KEY_ESCAPE:
+		AudioManager.click()
+		set_full(false)
+		get_viewport().set_input_as_handled()
+		return
 	for action: String in KEYS:
-		if event.is_action_pressed(action):
-			if is_open(KEYS[action]):
+		if event.is_action_pressed(action) and Unlocks.has(KEYS[action]):
+			if full:
+				set_full(false)
+			if KEYS[action] in APART:
+				in_and_out(KEYS[action])
+			elif is_open(KEYS[action]):
 				close()
 			else:
 				open(KEYS[action])
 			get_viewport().set_input_as_handled()
 			return
-	if key.keycode == KEY_TAB and not _upright():
+	if key.keycode == KEY_TAB and not _upright() and not full:
 		_toggle()
 		get_viewport().set_input_as_handled()
 
@@ -246,6 +300,9 @@ func _process(delta: float) -> void:
 	if _beat < BEAT:
 		return
 	_beat = 0.0
+	for id: String in Unlocks.check():
+		_fresh[id] = true
+		_mark()
 	if Hero.gold != _gold or Hero.stardust != _dust:
 		_gold = Hero.gold
 		_dust = Hero.stardust
@@ -287,11 +344,27 @@ func _on_save_loaded(_was_backup: bool) -> void:
 	_mark()
 
 
+## The tabs of what he has got to, in their order.
+func _open_tabs() -> Array[String]:
+	var open_ones: Array[String] = []
+	for which: String in PANELS:
+		if _tabs.has(which) and Unlocks.has(which):
+			open_ones.append(which)
+	return open_ones
+
+
 ## What each tab has to say for itself: a number, "!" or nothing.
 func _refresh_tabs() -> void:
+	if _open_tabs().size() != _tabs_shown:
+		_lay()
+		for which: String in _fresh:
+			if _tabs.has(which):
+				UiTheme.pop(_tabs[which], 0.30)
 	(_tabs["gear"] as Tab).say("!" if GearSums.best_offer() >= 0 else "", false)
 	var points := Hero.skill_points()
 	(_tabs["tree"] as Tab).say(str(mini(points, 99)) if points > 0 else "", true)
+	var steps := Hero.path_points()
+	(_tabs["path"] as Tab).say(str(steps) if steps > 0 else "!" if Hero.path_is_open() and Hero.path.is_empty() else "", steps > 0)
 	var unseen := 0
 	for id: String in Hero.known_skills():
 		unseen += 0 if _seen_skills.has(id) else 1
@@ -302,6 +375,9 @@ func _refresh_tabs() -> void:
 	var waiting := Clan.waiting()
 	(_tabs["clan"] as Tab).say("" if waiting <= 0 else str(waiting) if Clan.founded else "!", false)
 	(_tabs["deeds"] as Tab).say(str(mini(_new_deeds, 99)) if _new_deeds > 0 else "", false)
+	for which: String in _fresh:
+		if _tabs.has(which) and which != showing:
+			(_tabs[which] as Tab).say("New", true)
 
 
 # ------------------------------------------------------------------ its place
@@ -328,6 +404,12 @@ func _slide(delta: float) -> void:
 
 func _place() -> void:
 	var view := get_viewport().get_visible_rect().size
+	if full:
+		_sheet.position = Vector2.ZERO
+		_sheet.visible = true
+		_room.visible = true
+		_handle.hide()
+		return
 	if _upright():
 		_sheet.position = Layout.dock(view).position
 		_sheet.visible = true
@@ -347,13 +429,17 @@ func _lay() -> void:
 	var view := get_viewport().get_visible_rect().size
 	var upright := _upright()
 	_laid = view
-	if upright:
+	if full:
+		_sheet.size = view
+	elif upright:
 		# As tall as it has slid: the tabs stay along its foot.
 		_sheet.size = Layout.dock(view).size
 	else:
 		_sheet.size = Vector2(Layout.DOCK_WIDE + Platform.inset_right(), view.y)
 	var inside := Rect2(Vector2.ZERO, _sheet.size)
-	if upright:
+	if full:
+		inside = Layout.safe(view)
+	elif upright:
 		inside = Rect2(Platform.inset_left(), 0.0,
 			view.x - Platform.inset_left() - Platform.inset_right(),
 			_sheet.size.y - Platform.inset_bottom())
@@ -361,19 +447,29 @@ func _lay() -> void:
 		inside = Rect2(0.0, Platform.inset_top(), Layout.DOCK_WIDE,
 			view.y - Platform.inset_top() - Platform.inset_bottom())
 	var tabs_at := inside.end.y - TABS_TALL if upright else inside.position.y + 6.0
-	var across := (inside.size.x - 8.0) / PANELS.size()
-	for i in PANELS.size():
-		var tab: Tab = _tabs[PANELS[i]]
+	var shown := _open_tabs()
+	if _tabs_shown > 0 and _tabs_shown != shown.size():
+		_moved_at = Time.get_ticks_msec()
+	_tabs_shown = shown.size()
+	var across := minf((inside.size.x - 8.0) / shown.size(), TAB_WIDEST)
+	var from := inside.position.x + (inside.size.x - across * shown.size()) * 0.5
+	for which: String in _tabs:
+		var i := shown.find(which)
+		var tab: Tab = _tabs[which]
+		tab.visible = i >= 0 and not full
 		tab.upright = upright
-		tab.position = Vector2(inside.position.x + 4.0 + i * across, tabs_at)
+		tab.position = Vector2(from + i * across, tabs_at)
 		tab.size = Vector2(across, TABS_TALL)
 		tab.queue_redraw()
 	var top := 12.0 if upright else inside.position.y + TABS_TALL + 16.0
 	var low := tabs_at - 6.0 if upright else inside.end.y - MARGIN
+	if full:
+		top = inside.position.y + 12.0
+		low = inside.end.y - 10.0
 	_room.position = Vector2(inside.position.x + MARGIN, top)
 	_room.size = Vector2(inside.size.x - MARGIN * 2.0, maxf(low - top, 0.0))
 	_ask.position = Vector2.ZERO
-	_ask.size = Vector2(_sheet.size.x, tabs_at if upright else _sheet.size.y)
+	_ask.size = Vector2(_sheet.size.x, tabs_at if upright and not full else _sheet.size.y)
 	_ask.room = Rect2(_room.position, _room.size)
 	_sheet.queue_redraw()
 	_place()
@@ -387,6 +483,9 @@ func _draw_sheet() -> void:
 	var upright := _upright()
 	# Solid: what is behind it is bright and never stands still.
 	var edge := Color("#171112")
+	if full:
+		_sheet.draw_rect(rect, UiTheme.PANEL)
+		return
 	if upright:
 		_sheet.draw_style_box(PageArt.flat(edge, 24.0), rect.grow_individual(2, 3, 2, 40))
 		_sheet.draw_style_box(PageArt.flat(UiTheme.BORDER_BRIGHT, 22.0), rect.grow_individual(0, 0, 0, 40))
@@ -459,7 +558,7 @@ class Tab:
 			draw_style_box(PageArt.flat(Color(UiTheme.PANEL_RAISED, 0.6), 13.0),
 				Rect2(1.0, 0.0, size.x - 2.0, size.y - 3.0))
 		var across := 38.0 if chosen else 33.0
-		TreeIcons.paint(self, "tab_" + which,
+		TreeIcons.paint(self, "tab_" + which if which != "board" else "crown",
 			Rect2(middle - across * 0.5, 21.0 - across * 0.5, across, across),
 			Color.WHITE if chosen else Color(0.81, 0.77, 0.71))
 		PageArt.line(self, NAMES[which], Rect2(0.0, size.y - 22.0, size.x, 16.0), 13,

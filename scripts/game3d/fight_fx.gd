@@ -22,6 +22,10 @@ enum Lies { FACING, STREAK, GROUND }
 const BLOWS: Dictionary = {
 	"attack": Color("#ffb02e"), "click": Color("#ffcf3d"), "flurry": Color("#ff8a3c"),
 	"storm": Color("#46c8f5"), "heavy": Color("#f0503f"), "titan": Color("#b667f1"),
+	"slam": Color("#58c4e6"), "quake": Color("#58c4e6"), "bolt": Color("#6fd8ff"), "bats": Color("#c23a78"),
+	"claws": Color("#ff3048"), "bleed": Color("#d8304a"), "rend": Color("#ff9a3c"), "pounce": Color("#ffb45a"),
+	"dead": Color("#7ddc6a"), "spear": Color("#e8dcb8"), "burst": Color("#5fe08a"), "reap": Color("#9aa0ff"),
+	"toll": Color("#ffcf6a"),
 }
 
 var world: GameWorld
@@ -33,6 +37,7 @@ var above := FxBatch.new(170)
 var numbers := FxNumbers.new()
 var loot: FxLoot
 var skills: FxSkills
+var paths: FxPaths
 
 # --- the same for everyone this frame ---
 var view := Vector2(500.0, 900.0)
@@ -90,6 +95,7 @@ func setup(new_world: GameWorld) -> void:
 	add_child(flat)
 	loot = FxLoot.new(self)
 	skills = FxSkills.new(self)
+	paths = FxPaths.new(self)
 	for list: Variant in [_at, _way, _lies, _cell, _age, _life, _wide, _tall, _turn, _spin,
 			_fall, _drag, _colour]:
 		list.resize(BITS)
@@ -131,6 +137,8 @@ func _listens() -> Array[Array]:
 		[EventBus.screen_flash_requested, flash], [EventBus.world_entered, _on_world_entered],
 		[Settings.changed, _on_settings_changed],
 		[EventBus.skill_used, skills.used], [EventBus.skill_ended, skills.ended],
+		[EventBus.skill_used, paths.used], [EventBus.path_did, paths.did],
+		[EventBus.shards_gained, _on_shards],
 	]
 
 
@@ -188,6 +196,7 @@ func _process(delta: float) -> void:
 	front.begin()
 	above.begin()
 	skills.paint(moves)
+	paths.paint(moves)
 	_burn_the_road(delta)
 	_move_bits(moves)
 	chips.step(moves)
@@ -390,11 +399,15 @@ func _on_hit(monster: Monster, amount: float, kind: String, crit: bool) -> void:
 		skills.titan_lands(monster)
 		_hold(0.09)
 		return
+	if kind == "toll":
+		paths.tolled(monster)
+		_hold(0.07)
+		return
 	_side += 1
 	var near := at + space.right * randf_range(-0.16, 0.16) + space.up * randf_range(-0.22, 0.22)
 	var strong := kind == "attack" or kind == "heavy" or crit
 	# The cut: its own colour, deepened so that it shows on snow, and white on it.
-	if kind != "click":
+	if kind not in ["click", "bolt", "bleed", "burst", "spear", "claws", "rend"]:
 		var turn := randf_range(0.25, 0.95) * (1.0 if _side % 2 == 0 else -1.0) \
 			+ (PI if _side % 4 > 1 else 0.0)
 		var wide := (2.3 if kind == "heavy" else 1.6 if kind == "storm" else 1.95) * (1.25 if crit else 1.0)
@@ -406,7 +419,7 @@ func _on_hit(monster: Monster, amount: float, kind: String, crit: bool) -> void:
 	# The star, no more than one in a few hundredths of a second.
 	if strong or time - _last_burst > 0.07:
 		_last_burst = time
-		var big := 1.0 if kind == "attack" else 0.7 if kind == "click" else 0.62 if kind == "storm" else 1.15
+		var big := 1.0 if kind == "attack" else 0.7 if kind == "click" else 0.62 if kind in ["storm", "dead"] else 0.45 if kind == "bleed" else 1.15
 		if crit:
 			big *= 1.5
 			ink = Color("#ffc21f")
@@ -501,6 +514,19 @@ func _on_stardust(amount: int, source: String, at: float) -> void:
 	loot.shed_dust(amount, from)
 
 
+## A shard of what the boss was: it goes up out of him, turning, and is gone.
+func _on_shards(amount: int, at: float) -> void:
+	var from := world.spot(at, 0.0, 1.4) + space.toward * 0.8
+	flash(Color(0.85, 0.65, 1.0, 0.18), 0.4)
+	for k in mini(amount + 2, 7):
+		var a := k * 2.4
+		var way := space.right * cos(a) * 1.4 + space.up * (3.2 + sin(a))
+		bit(Lies.FACING, FxSheet.GLOW, from, way, 1.3, Vector2(1.1, 0.5), 1.0, 0.0, Color(0.55, 0.25, 0.95, 0.8), 2.2, 0.6)
+		bit(Lies.FACING, FxSheet.CHIP_0 + k % 3, from + space.toward * 0.05, way, 1.3, Vector2(0.42, 0.30), 1.3, a,
+			Color(0.88, 0.70, 1.0, 1.0), 2.2, 0.6, 3.0)
+	bit(Lies.FACING, FxSheet.RING, from, Vector3.ZERO, 0.5, Vector2(0.5, 3.4), 1.0, 0.0, Color(0.80, 0.55, 1.0, 0.95))
+
+
 ## A pillar of light round him, and stars going up in it.
 func _on_level_up(_level: int) -> void:
 	skills.rise()
@@ -512,6 +538,7 @@ func _on_world_entered(_world: int) -> void:
 	chips.clear()
 	loot.clear()
 	skills.clear()
+	paths.clear()
 
 ## The world's middle moved `by` metres on (GameWorld.rebased): so does all
 ## that is remembered as a place rather than worked out each frame.
@@ -523,3 +550,4 @@ func shift(by: float) -> void:
 	chips.shift(by)
 	loot.shift(by)
 	skills.shift(by)
+	paths.shift(by)

@@ -17,6 +17,11 @@ const DOCK_WIDE := 470.0
 const TOP_TALL := 148.0
 const SKILLS_TALL := 78.0
 
+## Upright, the skills of his path have a row of their own over the others: SkillBar
+## says whether there is one.
+const SECOND_ROW := 58.0
+static var second_row: bool = false
+
 ## Upright, folded, only the tabs show: this tall, over the home indicator.
 const FOLDED := 76.0
 
@@ -55,8 +60,8 @@ static func dock_full(view: Vector2) -> Rect2:
 static func skills(view: Vector2) -> Rect2:
 	var inside := safe(view)
 	if upright(view):
-		return Rect2(inside.position.x, dock(view).position.y - SKILLS_TALL,
-			inside.size.x, SKILLS_TALL)
+		var tall := SKILLS_TALL + (SECOND_ROW if second_row else 0.0)
+		return Rect2(inside.position.x, dock(view).position.y - tall, inside.size.x, tall)
 	return Rect2(inside.position.x, inside.end.y - SKILLS_TALL - 8.0,
 		minf(dock(view).position.x, inside.end.x) - inside.position.x, SKILLS_TALL)
 

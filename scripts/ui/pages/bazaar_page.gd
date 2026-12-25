@@ -54,6 +54,7 @@ func refresh() -> void:
 		_purse.queue_redraw()
 	for id: String in _goods:
 		(_goods[id] as Good).refresh()
+		(_goods[id] as Good).visible = id != "cog" or Hero.has_autopilot()
 
 
 func _draw_purse() -> void:

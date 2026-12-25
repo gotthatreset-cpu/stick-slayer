@@ -50,6 +50,16 @@ signal automator_did(line: int)
 ## Another plan, or the same with something else in it, or switched on or off.
 signal automator_changed
 
+## Something of the game he had not got to before: an id of Unlocks.ALL.
+signal unlocked(id: String)
+signal path_chosen(id: String)
+## Something only one path does, for those who draw it: "raised", "left", "strike", "beast" ...
+signal path_did(what: String, about: Dictionary)
+signal shards_gained(amount: int, at: float)
+signal artifacts_changed
+signal trial_started(id: String)
+signal trial_over(id: String, medal: int, best: bool)
+
 # --- Skills ---
 signal skill_unlocked(id: String)
 signal skill_used(id: String)

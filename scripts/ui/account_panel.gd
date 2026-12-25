@@ -6,28 +6,32 @@ extends VBoxContainer
 ## It is another height now.
 signal grew
 
-enum Page {LOG_IN, REGISTER, IN, DELETE}
+enum Page {LOG_IN, REGISTER, IN, DELETE, NAME}
 
 var page: Page = Page.LOG_IN
 var _address: LineEdit
 var _password: LineEdit
 var _again: LineEdit
+var _name: LineEdit
 var _say: Label
 var _main: Button
 var _main_words: String = ""
 var _buttons: Array[Button] = []
 var _busy: bool = false
 var _state: Label
+var _shown_name: String = ""
 
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 10)
 	Account.changed.connect(_on_changed)
+	Board.changed.connect(_on_changed)
 	refresh()
 
 
 func _exit_tree() -> void:
 	Account.changed.disconnect(_on_changed)
+	Board.changed.disconnect(_on_changed)
 
 
 func refresh() -> void:
@@ -38,7 +42,7 @@ func refresh() -> void:
 
 ## The one being typed in, for the page to stay clear of the keyboard.
 func field() -> Control:
-	for one: LineEdit in [_address, _password, _again]:
+	for one: LineEdit in [_name, _address, _password, _again]:
 		if is_instance_valid(one) and one.has_focus():
 			return one
 	return null
@@ -47,8 +51,10 @@ func field() -> Control:
 func _on_changed() -> void:
 	if _busy:
 		return
-	if Account.is_in() != (page in [Page.IN, Page.DELETE]):
+	if Account.is_in() != (page in [Page.IN, Page.DELETE, Page.NAME]):
 		refresh()
+	elif page == Page.IN and _shown_name != Board.title:
+		_show(Page.IN)
 	elif is_instance_valid(_state):
 		_state.text = Account.words()
 		grew.emit()
@@ -64,6 +70,7 @@ func _show(which: Page) -> void:
 	_address = null
 	_password = null
 	_again = null
+	_name = null
 	_state = null
 	match page:
 		Page.LOG_IN:
@@ -75,7 +82,10 @@ func _show(which: Page) -> void:
 			_button("Make an account", "flag", _show.bind(Page.REGISTER))
 			_button("I forgot my password", "again", _on_forgot)
 		Page.REGISTER:
-			_words("Your e-mail address is only used to log you in, and to send you a new password if you lose yours. Google keeps both, and your five saves.")
+			_words("The name is what other players see on the leaderboard: better not your real one. Your e-mail address only logs you in, and nobody sees it.")
+			_name = _field("Name in the game", false)
+			_name.max_length = Board.LONGEST
+			_name.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_DEFAULT
 			_address = _field("E-mail", false, typed)
 			_password = _field("Password, %d characters or more" % Account.SHORTEST_PASSWORD, true)
 			_again = _field("The same password again", true)
@@ -83,16 +93,31 @@ func _show(which: Page) -> void:
 			_main = _button("Make the account", "flag", _on_register, true)
 			_button("I have an account", "play", _show.bind(Page.LOG_IN))
 		Page.IN:
+			_shown_name = Board.title
 			_words("Logged in as", UiTheme.TEXT_DIM)
-			_words(Account.email, UiTheme.ACCENT_GLOW).add_theme_font_size_override("font_size", 20)
+			_words(Board.title if not Board.title.is_empty() else Account.email,
+				UiTheme.ACCENT_GLOW).add_theme_font_size_override("font_size", 22)
+			if not Board.title.is_empty():
+				_words(Account.email, UiTheme.TEXT_DIM)
 			_state = _words(Account.words(), UiTheme.TEXT)
 			_say = _words("", UiTheme.BAD)
 			_main = _button("Sync now", "again", _on_sync, true)
+			_button("Choose a name" if Board.title.is_empty() else "Change the name", "flag", _show.bind(Page.NAME))
 			_button("Change the password", "lock", _on_change)
 			_button("Log out", "leave", _on_log_out)
 			_button("Delete the account", "erase", _show.bind(Page.DELETE))
+		Page.NAME:
+			_words("This is what other players see on the leaderboard, with how far you have come. Better not your real name.")
+			_name = _field("Name in the game", false, Board.title)
+			_name.max_length = Board.LONGEST
+			_name.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_DEFAULT
+			_say = _words("", UiTheme.BAD)
+			_main = _button("That is me", "done", _on_name, true)
+			if not Board.title.is_empty():
+				_button("Take me off the leaderboard", "erase", _on_off_the_board)
+			_button("Back", "back", _show.bind(Page.IN))
 		Page.DELETE:
-			_words("This deletes the account and the saves online, for good. The saves on this device stay on it.", UiTheme.TEXT)
+			_words("This deletes the account, its place on the leaderboard and the saves online, for good. The saves on this device stay on it.", UiTheme.TEXT)
 			_password = _field("Your password", true)
 			_say = _words("", UiTheme.BAD)
 			_main = _button("Delete it for good", "erase", _on_delete, true)
@@ -145,7 +170,7 @@ func _field(what: String, secret: bool, text: String = "") -> LineEdit:
 ## Enter goes to the next one, and from the last it is the button.
 func _next(from: LineEdit) -> void:
 	var fields: Array[LineEdit] = []
-	for one: LineEdit in [_address, _password, _again]:
+	for one: LineEdit in [_name, _address, _password, _again]:
 		if is_instance_valid(one):
 			fields.append(one)
 	var at := fields.find(from)
@@ -199,11 +224,26 @@ func _on_log_in() -> void:
 
 
 func _on_register() -> void:
+	var odd := Board.look_over(_name.text)
+	if not odd.is_empty():
+		_tell(odd, false)
+		return
 	if _password.text != _again.text:
 		_tell("The two passwords are not the same.", false)
 		return
 	_work(true, "One moment...")
+	Board.will_be(_name.text)
 	_end(await Account.register(_address.text, _password.text))
+
+
+func _on_name() -> void:
+	_work(true, "One moment...")
+	_end(await Board.call_him(_name.text))
+
+
+func _on_off_the_board() -> void:
+	_work(true, "One moment...")
+	_end(await Board.leave_it())
 
 
 func _on_forgot() -> void:

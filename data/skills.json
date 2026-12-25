@@ -2,15 +2,15 @@
 	"_comment": ["In the order of the bar. kind: instant, hits (counts down hits), timed, toggle, passive.",
 		"battle.gd says what each does; Hero.stat() adds what the tree gives."],
 	"skills": [
-		{"id": "flurry", "name": "Flurry", "kind": "instant", "mana": 6, "cooldown": 3, "hits": 5, "known": true, "colour": "#d68650", "blurb": "Five quick blows, one after another."},
-		{"id": "heavy", "name": "Heavy Hands", "kind": "hits", "mana": 12, "cooldown": 8, "hits": 6, "power": 3, "colour": "#c3534b", "blurb": "The next six hits land three times as hard."},
+		{"id": "flurry", "name": "Flurry", "kind": "instant", "energy": 8, "cooldown": 3, "hits": 5, "known": true, "colour": "#d68650", "blurb": "Five quick blows, one after another."},
+		{"id": "heavy", "name": "Heavy Hands", "kind": "hits", "energy": 18, "cooldown": 8, "hits": 6, "power": 3, "colour": "#c3534b", "blurb": "The next six hits land three times as hard."},
 		{"id": "storm", "name": "Blade Storm", "kind": "toggle", "energy": 10, "cooldown": 12, "rate": 6, "drain": 8, "colour": "#55afce", "blurb": "Clicks for you, six times a second, until his energy is gone. Press again to stop."},
-		{"id": "titan", "name": "Titan Strike", "kind": "hits", "mana": 16, "cooldown": 15, "hits": 1, "power": 12, "colour": "#a26bca", "blurb": "The next blow is twelve times as strong."},
-		{"id": "warcry", "name": "War Cry", "kind": "timed", "mana": 25, "cooldown": 60, "seconds": 20, "power": 2, "colour": "#cfa542", "blurb": "Twice the damage for twenty seconds."},
-		{"id": "breath", "name": "Second Breath", "kind": "instant", "mana": 20, "cooldown": 30, "power": 60, "colour": "#609d4f", "blurb": "Turns mana into 60 energy."},
-		{"id": "quickstep", "name": "Quickstep", "kind": "timed", "mana": 22, "cooldown": 45, "seconds": 12, "power": 2, "colour": "#3c9b94", "blurb": "Runs and swings twice as fast for twelve seconds."},
-		{"id": "fortune", "name": "Fortune", "kind": "timed", "mana": 35, "cooldown": 90, "seconds": 20, "power": 3, "colour": "#d6b75a", "blurb": "Everything drops three times the gold for twenty seconds."},
-		{"id": "rewind", "name": "Rewind", "kind": "instant", "mana": 15, "cooldown": 25, "colour": "#8991d6", "blurb": "The last skill you used is ready again at once."},
+		{"id": "titan", "name": "Titan Strike", "kind": "hits", "energy": 20, "cooldown": 15, "hits": 1, "power": 12, "colour": "#a26bca", "blurb": "The next blow is twelve times as strong."},
+		{"id": "warcry", "name": "War Cry", "kind": "timed", "mana": 40, "cooldown": 60, "seconds": 20, "power": 2, "colour": "#cfa542", "blurb": "Twice the damage for twenty seconds."},
+		{"id": "breath", "name": "Second Breath", "kind": "instant", "mana": 32, "cooldown": 30, "power": 60, "colour": "#609d4f", "blurb": "Turns mana into 60 energy."},
+		{"id": "quickstep", "name": "Quickstep", "kind": "timed", "mana": 35, "cooldown": 45, "seconds": 12, "power": 2, "colour": "#3c9b94", "blurb": "Runs and swings twice as fast for twelve seconds."},
+		{"id": "fortune", "name": "Fortune", "kind": "timed", "mana": 55, "cooldown": 90, "seconds": 20, "power": 3, "colour": "#d6b75a", "blurb": "Everything drops three times the gold for twenty seconds."},
+		{"id": "rewind", "name": "Rewind", "kind": "instant", "mana": 24, "cooldown": 25, "colour": "#8991d6", "blurb": "The last skill you used is ready again at once."},
 		{"id": "autopilot", "name": "Automator", "kind": "passive", "colour": "#ada8c1", "blurb": "He follows a plan of yours by himself: skills, taps, gear and more."}
 	]
 }

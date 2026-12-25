@@ -10,10 +10,18 @@ publishes this game:
   password;
 - your password, scrambled by Google: neither the game nor its publisher can read it;
 - when you made the account and last logged in, which Google notes by itself;
-- your five saves: levels, gold, time played. These lie in Europe.
+- your five saves: levels, gold, time played. These lie in Europe;
+- if you choose a name for the leaderboard: that name, how far you have come, your
+  level, the path you are on in the game, and when that was last sent.
 
-They are used for nothing else, and shown and sold to nobody. Other players cannot
-see them.
+**What other players see** is the last of these and nothing more: the name you
+chose, how far you have come, your level and your path. Better not your real name. Every player
+who is logged in can read that list. Your address, your password and your saves are
+shown to no player. An account from before the leaderboard is not on it until you
+choose a name, and Account, "Change the name", "Take me off the leaderboard" takes
+you off again.
+
+None of it is used for anything else, or sold to anybody.
 
 **To delete it all:** on the title screen, Account, then "Delete the account". It
 is gone from the game's project at once, and from Google's own backups within

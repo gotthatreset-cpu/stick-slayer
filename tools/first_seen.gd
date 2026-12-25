@@ -3,7 +3,7 @@ extends Node
 ## start of a new game and says, for every slow frame, what had never been on
 ## the screen before.
 ##
-##   godot --path . res://scenes/test/first_seen.tscn -- [seconds=40] [slow=20] [stage=1] [fast=yes] [jump=STAGE]
+##   godot --path . res://scenes/test/first_seen.tscn -- [seconds=40] [slow=20] [stage=1] [fast=yes] [jump=STAGE] [path=ID]
 ##
 ## Never --headless. Launch it TWICE with the same APPDATA: the first time is a
 ## new player, the second everybody else, whose saved shaders once cost 7 s
@@ -34,7 +34,13 @@ func _ready() -> void:
 		Hero.recompute()
 	Hero.best_stage = int(o.get("stage", "1"))
 	Hero.stage = Hero.best_stage
-	Hero._stats["damage"] = 1.0e6
+	if o.has("path"):  # He takes it after five seconds, with all of its skills.
+		Hero.level = 200
+		Hero.path_nodes[o["path"]] = {}
+		for node: Dictionary in Content.path(o["path"])["nodes"]:
+			Hero.path_nodes[o["path"]][node["id"]] = 1
+	else:
+		Hero._stats["damage"] = 1.0e6
 	RenderingServer.frame_pre_draw.connect(func() -> void: _drew_from = Time.get_ticks_usec())
 	RenderingServer.frame_post_draw.connect(func() -> void: _drew = Time.get_ticks_usec() - _drew_from)
 	var game := (load("res://scenes/game/game.tscn") as PackedScene).instantiate()
@@ -55,6 +61,21 @@ func _ready() -> void:
 			Hero.best_stage = int(o["jump"])
 			battle.go_to_stage(Hero.best_stage)
 			Hero.auto_advance = true
+		if o.has("path") and Hero.path.is_empty() and Time.get_ticks_msec() - began > 5000:
+			fresh.append("PATH")
+			Hero.choose_path(String(o["path"]))
+			Hero.recompute()
+		elif not Hero.path.is_empty() and frame % 60 == 0:
+			var fight := get_tree().get_first_node_in_group("battle") as Battle
+			Hero.energy = Hero.stat("energy_max")
+			Hero.mana = Hero.stat("mana_max")
+			for foe: Monster in fight.monsters:
+				foe.max_hp = Hero.attack_damage() * 40.0
+				foe.hp = foe.max_hp if foe.hp > 0.0 else 0.0
+			for art: String in Hero.known_arts():
+				if fight.why_not(art).is_empty() and fight.use_skill(art):
+					print("  frame %d uses %s" % [frame, art])
+					break
 		# What was drawn in the frame that has just ended was found at its start.
 		if took > float(o.get("slow", "20")):
 			sum += took

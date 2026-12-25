@@ -40,6 +40,22 @@ that is replaced stays beside it as `slot_N_before.json`. A device with an older
 game never touches a save from a newer one, so `Account.BUILD` goes up with every
 version.
 
+## The leaderboard
+
+`autoload/board.gd`: one small document for each player who has chosen a name,
+`board/<who>`, with the furthest stage of all their saves. Ascending takes nothing
+from it. Everybody who is logged in may read the list, and write only their own.
+
+There is no server that plays along, so a place on it is what a game says of itself.
+The rules turn away what cannot be (a stage that does not exist, a score that does
+not add up), and somebody who takes the game apart can still cheat. A card that
+does not belong there, or a name nobody should have to read: Firestore, `board`,
+delete the document. The player may put themselves on it again.
+
+After a change to `online/firestore.rules`, publish it as in step 4 above. Until the
+part about `board` is published, the page says that the leaderboard is not open yet,
+and everything else goes on working.
+
 ## Trying it
 
 Google's emulators, on this machine only: `firebase emulators:start --project

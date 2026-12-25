@@ -25,6 +25,29 @@ service cloud.firestore {
       allow create, update: if mine() && sound();
     }
 
+    // The leaderboard: one card for each player who has chosen a name. Whoever is
+    // logged in may read them all, and write only their own.
+    match /board/{player} {
+      function his() {
+        return request.auth != null && request.auth.uid == player;
+      }
+      function possible() {
+        let it = request.resource.data;
+        return it.keys().hasOnly(['name', 'depth', 'level', 'score', 'path', 'at'])
+          && it.keys().hasAll(['name', 'depth', 'level', 'score', 'at'])
+          && it.name is string
+          && it.name.matches('^[A-Za-z0-9\\x{00C0}-\\x{024F} _.-]{3,16}$')
+          && it.depth is int && it.depth >= 1 && it.depth <= 20000
+          && it.level is int && it.level >= 1 && it.level <= 9999
+          && it.score == it.depth * 10000 + it.level
+          && (!('path' in it) || (it.path is string && it.path.size() <= 16))
+          && it.at == request.time;
+      }
+      allow read: if request.auth != null;
+      allow create, update: if his() && possible();
+      allow delete: if his();
+    }
+
     // Everything else is shut: a path not named here is refused.
   }
 }

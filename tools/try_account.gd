@@ -22,7 +22,7 @@ func _ready() -> void:
 	SaveManager.autosave_enabled = false
 	Achievements.auto_check = false
 	AudioManager.enabled = false
-	for one: String in ["phone", "pc", "tablet", "shared"]:
+	for one: String in ["phone", "pc", "tablet", "shared", "guest"]:
 		_clean(one)
 	_real = "real" in OS.get_cmdline_user_args()
 	if _real:
@@ -271,8 +271,10 @@ func _go() -> void:
 	print("the end of it")
 	_ok((await Account.forgot(bob)).is_empty() and (await Account.forgot("nobody%s@example.com" % _mark)).is_empty(),
 		"a lost password: the same answer whether there is an account or not")
+	await _the_board()
 	_ok((await Account.delete_account("wrong word")).contains("not right") and Account.is_in(), "nobody deletes it without the password")
 	_ok((await Account.delete_account(WORD)).is_empty() and not Account.is_in(), "with it, it is gone")
+	_ok(Board.title.is_empty() and Board.rows.is_empty(), "and his name with it")
 	_ok(_level(0) == 5, "his saves here are not")
 	_ok(not (await Account.log_in(bob, WORD)).is_empty(), "and there is nobody to log in as")
 	_ok((await Account.register(bob, WORD)).is_empty(), "he may come back")
@@ -282,6 +284,53 @@ func _go() -> void:
 
 ## The same against Google itself. The lost password is left out: it would send
 ## a letter to nobody.
+## Everybody on one list, whoever they are.
+func _the_board() -> void:
+	print("-- the leaderboard")
+	var me := Account.email
+	Hero.counters["furthest"] = 230.0
+	_ok(Board.known and Board.title.is_empty(), "an account from before has no name, and is asked for one")
+	Board.look()
+	await _till(func() -> bool: return Board.state == Board.State.HERE)
+	_ok(Board.rows.all(func(row: Dictionary) -> bool: return row["who"] != Account.uid), "and is not on the list without one")
+	_ok(not (await Board.call_him("x")).is_empty(), "one letter is no name")
+	_ok((await Board.call_him("Old  Bones")).is_empty() and Board.title == "Old Bones", "he is Old Bones now")
+	var first := Account.uid
+	await _on("guest")
+	Hero.play_time = 100.0
+	Hero.counters["furthest"] = 990.0
+	SaveManager.save_game()
+	Board.will_be("Ștefan 7")
+	_ok((await Account.register("board" + _mark + "@example.com", WORD)).is_empty(), "somebody else, with a name from the start")
+	await _till(func() -> bool: return Board.title == "Ștefan 7")
+	_ok(Board.title == "Ștefan 7", "who has it: '%s'" % Board.title)
+	var second := Account.uid
+	Board.look()
+	await _till(func() -> bool: return Board.state == Board.State.HERE)
+	var order: Array = Board.rows.map(func(row: Dictionary) -> String: return row["who"])
+	_ok(order.has(first) and order.has(second) and order.find(second) < order.find(first), "both are on it, the further one first (%d in all)" % order.size())
+	_ok(int(Board.rows[order.find(second)]["depth"]) == 990, "with how far he has come")
+	Hero.counters["furthest"] = 1100.0
+	Board._looked = -INF
+	Board.look()
+	await _till(func() -> bool: return Board.state == Board.State.HERE)
+	_ok(int(Board.rows.filter(func(row: Dictionary) -> bool: return row["who"] == second)[0]["depth"]) == 1100, "further on, the list knows")
+	_ok((await Board.leave_it()).is_empty() and Board.title.is_empty(), "he can take himself off it")
+	Board.look()
+	await _till(func() -> bool: return Board.state == Board.State.HERE)
+	_ok(Board.rows.all(func(row: Dictionary) -> bool: return row["who"] != second), "and is gone from it")
+	await _on("shared")
+	await _till(func() -> bool: return Board.known)
+	_ok(Account.email == me and Board.title == "Old Bones", "on another device he is still called that: '%s'" % Board.title)
+
+
+func _till(what: Callable) -> void:
+	for _i in 600:
+		if what.call():
+			return
+		await get_tree().process_frame
+
+
 func _go_real() -> void:
 	var word := Crypto.new().generate_random_bytes(12).hex_encode()
 	var ann := "test%s@example.com" % _mark
@@ -329,6 +378,16 @@ func _go_real() -> void:
 	await _quiet()
 	await _on("pc")
 	_ok(not SaveManager.has_save(1) and _level(0) == 12, "erased on one, erased on the other")
+	_ok((await Board.call_him("T %s" % _mark)).is_empty() and Board.title == "T %s" % _mark, "he has a name on the leaderboard: '%s'" % Board.title)
+	Board._looked = -INF
+	await Board.look()
+	await _till(func() -> bool: return Board.state == Board.State.HERE)
+	_ok(Board.rows.any(func(row: Dictionary) -> bool: return row["who"] == Account.uid), "and is among its %d" % Board.rows.size())
+	_ok((await Board.leave_it()).is_empty() and Board.title.is_empty(), "and off it again")
+	Board._looked = -INF
+	await Board.look()
+	await _till(func() -> bool: return Board.state == Board.State.HERE)
+	_ok(Board.rows.all(func(row: Dictionary) -> bool: return row["who"] != Account.uid), "nothing of him stays on it")
 	_ok(not (await Account.delete_account("wrong word")).is_empty() and Account.is_in(), "nobody deletes it without the password")
 	said = await Account.delete_account(word)
 	_ok(said.is_empty() and not Account.is_in(), "deleted, %s %s" % [ann, said])

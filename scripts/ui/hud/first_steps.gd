@@ -200,6 +200,13 @@ func _cheapest_level() -> float:
 
 ## What it points at, on the screen; an empty one if that is not to be seen.
 func _spot(id: String) -> Rect2:
+	if hud.battle.trial != null:
+		return Rect2()  # His time is running.
+	# Beside a tab there are the buttons of the page, or the one that pauses.
+	if id in ["gear", "clan", "ascend", "point", "autopilot"] and Layout.dock_out:
+		var panels := get_tree().get_first_node_in_group("panels") as PanelHost
+		if panels != null and (panels.showing != "gear" or (panels.page("gear") as GearPage).view != 0):
+			return Rect2()
 	match id:
 		"tap":
 			return hud.monster_spot()

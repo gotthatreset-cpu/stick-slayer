@@ -26,6 +26,8 @@ var chosen: String = ""
 ## The way to the chosen node, through the ones he lacks.
 var way: Array[String] = []
 var zoom: float = 0.62
+## The stars of the plan he follows, each with its place in it, from 1.
+var plan: Dictionary = {}
 
 var _look_at := Vector2.ZERO
 var _sky: Node2D
@@ -406,6 +408,25 @@ func _draw_nodes() -> void:
 			Color.WHITE if lit else Color(0.62, 0.59, 0.55, 0.80))
 		if data.has("tag"):
 			_draw_tag(String(data["tag"]), spot(id) + Vector2(0.0, BIG if data["big"] else SMALL), lit)
+	_draw_plan()
+
+
+## The plan: a ring round every star of it, and the next few numbered.
+func _draw_plan() -> void:
+	if book.auto:
+		return
+	var number := 0
+	for id: String in plan:
+		if book.has(id):
+			continue
+		number += 1
+		var r := (BIG if Content.tree_node(id)["big"] else SMALL) + 8.0
+		_nodes.draw_arc(spot(id), r, 0.0, TAU, 28, UiTheme.ACCENT if number > 1 else Color.WHITE, 7.0, true)
+		if number <= 99:
+			var at := spot(id) + Vector2(r, -r) * 0.72
+			_nodes.draw_circle(at, 19.0, Color("#171112"), true, -1.0, true)
+			PageArt.line(_nodes, str(number), Rect2(at - Vector2(18.0, 18.0), Vector2(36.0, 36.0)), 22, UiTheme.ACCENT_GLOW,
+				HORIZONTAL_ALIGNMENT_CENTER)
 
 
 ## A word or a number on the foot of a node, for those that share a picture.

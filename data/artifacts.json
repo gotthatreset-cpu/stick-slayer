@@ -1,0 +1,189 @@
+{
+	"_comment": [
+		"Made and made better from the shards that bosses leave; kept between worlds, and",
+		"when he ascends. op own: times (1 + value * level). `most`: no higher level than that.",
+		"He wears `worn` of them at a time, one more once he has ascended."
+	],
+	"worn": 3,
+	"first_shards": 1,
+	"world_shards": 8,
+	"make_first": 5,
+	"make_more": 5,
+	"level_first": 3,
+	"level_climb": 1.45,
+	"artifacts": [
+		{
+			"id": "candle",
+			"name": "Black Candle",
+			"colour": "#8f7bd0",
+			"words": "%s damage",
+			"effects": [
+				{
+					"op": "own",
+					"stat": "damage",
+					"value": 0.08
+				}
+			],
+			"most": 0
+		},
+		{
+			"id": "skull",
+			"name": "Crow Skull",
+			"colour": "#d8cfb8",
+			"words": "%s gold",
+			"effects": [
+				{
+					"op": "own",
+					"stat": "gold",
+					"value": 0.1
+				}
+			],
+			"most": 0
+		},
+		{
+			"id": "bell",
+			"name": "Cracked Bell",
+			"colour": "#c79a4a",
+			"words": "%s boss damage",
+			"effects": [
+				{
+					"op": "own",
+					"stat": "boss_damage",
+					"value": 0.12
+				}
+			],
+			"most": 0
+		},
+		{
+			"id": "hook",
+			"name": "Butcher's Hook",
+			"colour": "#b85a5a",
+			"words": "%s critical damage",
+			"effects": [
+				{
+					"op": "own",
+					"stat": "crit_damage",
+					"value": 0.07
+				}
+			],
+			"most": 0
+		},
+		{
+			"id": "tooth",
+			"name": "Wolf Tooth",
+			"colour": "#e4d8b0",
+			"words": "%s for every tap",
+			"effects": [
+				{
+					"op": "own",
+					"stat": "click",
+					"value": 0.09
+				}
+			],
+			"most": 0
+		},
+		{
+			"id": "storm",
+			"name": "Bottled Storm",
+			"colour": "#6fc0e8",
+			"words": "%s for Flurry and Blade Storm",
+			"effects": [
+				{
+					"op": "own",
+					"stat": "flurry_power",
+					"value": 0.2
+				},
+				{
+					"op": "own",
+					"stat": "storm_power",
+					"value": 0.2
+				}
+			],
+			"most": 0
+		},
+		{
+			"id": "ring",
+			"name": "Old King's Ring",
+			"colour": "#d8b24a",
+			"words": "%s for the skills of a path",
+			"effects": [
+				{
+					"op": "own",
+					"stat": "art_power",
+					"value": 0.14
+				}
+			],
+			"most": 0
+		},
+		{
+			"id": "dirt",
+			"name": "Grave Dirt",
+			"colour": "#8a6a4a",
+			"words": "%s experience",
+			"effects": [
+				{
+					"op": "own",
+					"stat": "xp",
+					"value": 0.04
+				}
+			],
+			"most": 0
+		},
+		{
+			"id": "heart",
+			"name": "Frozen Heart",
+			"colour": "#8fd8f0",
+			"words": "+%s energy",
+			"effects": [
+				{
+					"op": "add",
+					"stat": "energy_max",
+					"value": 10
+				}
+			],
+			"most": 15
+		},
+		{
+			"id": "thimble",
+			"name": "Witch's Thimble",
+			"colour": "#a878d0",
+			"words": "%s mana a second",
+			"effects": [
+				{
+					"op": "add",
+					"stat": "mana_regen",
+					"value": 0.12
+				}
+			],
+			"most": 15
+		},
+		{
+			"id": "key",
+			"name": "Rusty Key",
+			"colour": "#a8785a",
+			"words": "+%s chests",
+			"effects": [
+				{
+					"op": "add",
+					"stat": "treasure_chance",
+					"value": 0.004
+				}
+			],
+			"most": 10
+		},
+		{
+			"id": "sand",
+			"name": "Sand of the Dead",
+			"colour": "#d0b888",
+			"words": "Skills are ready %s sooner",
+			"effects": [
+				{
+					"op": "add",
+					"stat": "cooldown",
+					"value": -0.015
+				}
+			],
+			"most": 10
+		}
+	]
+}

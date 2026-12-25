@@ -96,6 +96,10 @@ Cry. Flashes (EventBus.screen_flash_requested, drawn here): never more than one 
 | Fortune | a gold flash | coins raining on the road (fixed to it, so he runs through), glints on every monster, gold at the edges |
 | Rewind | a clock over him whose hands race backwards, and a ring in the colour of the skill it gave back | - |
 
+The twenty skills of the paths are in `FxPaths` (what lasts: `LASTING`). WEDGE and
+STREAK of the sheet fade to nothing, so they are only good for glow; a thing that
+has to look solid (the bone spear) is made of DOT and DISC.
+
 Every skill also leaves a ring of its colour on the ground. A level: a pillar of
 gold round him, rings, stars going up it.
 

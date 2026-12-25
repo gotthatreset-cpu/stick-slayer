@@ -24,7 +24,8 @@ looks like a known character.
   legends. Inner nodes add, outer ones multiply. `Hero.tree_sums()` adds it all
   up once for each change.
 - **Energy** pays for taps (one each; his own swings bring it back) and for
-  Blade Storm. **Mana** (from waiting) pays for the other eight skills. Hover
+  the four skills that are blows: Flurry, Heavy Hands, Blade Storm, Titan Strike.
+  **Mana** (from waiting) pays for the other five. Hover
   over a skill, or keep a finger on it, and the bar shows what it would take; a
   finger works a skill when it goes UP, so it can slide off.
 - The **rush**: every monster that falls to one blow while he is being tapped
@@ -37,6 +38,20 @@ looks like a known character.
   own (48 nodes, `tools/design/make_automator.py`) with Automator points: 6 with
   the node, 36 in the great tree, the rest as Brass Cogs in the Bazaar. All of
   it stays through ascending and transcending.
+- From level 10 he is on one of five **paths** (`data/paths.json`, written by
+  `tools/design/make_paths.py`; `PathArts` does the fighting): a gift from the start,
+  25 steps, a point for every third level. Every path has all the points, so to go
+  over to another costs nothing. They must be equally quick, to within a twentieth:
+  `playthrough.tscn -- path=ID`. Each has a gauge (`PathGauge`) and a body of its own.
+- **Artifacts** (`data/artifacts.json`): twelve, three worn, made and bettered with
+  shards from bosses he beats for the first time in a world, and from challenges. For good.
+- **Challenges** (`Trial`, `data/trials.json`): six, in the fight itself. Foes are
+  so many seconds of all he can do, so they stay as hard as they were; weighed for
+  each path. Gold opens a tougher rank.
+- **Plans** (`Planner`): three lists of stars, drawn on the tree or ready-made.
+  Points go into them by themselves. As text a plan begins with STARS1.
+- **Traits** (`data/traits.json`): each world from the second on has one, from the
+  fourteenth on two; each is good and bad at once.
 - Finishing a world opens the next. Gold and gear stay behind; level, tree,
   Stardust and looks go along, and each finished world is a Crown: more damage.
 - After the first world he can **ascend**: back to world 1 without Crowns, with
@@ -77,6 +92,8 @@ looks like a known character.
 | `Layout` | where fight, skills, dock and top strip are, upright and wide |
 | `PanelHost` | the dock: `open("gear")`, `close()`, `showing`. Group "panels" |
 | `Hud`, `Ceremony` | always-on parts; big moments |
+| `Unlocks` | what he has not come to yet, which the interface leaves out, and the word when it opens |
+| `Board` | the leaderboard: one card online for each player with an account and a name |
 | `SaveManager`, `Settings`, `Platform`, `UiTheme`, `AudioManager`, `Cosmetics`, `Achievements` | as their first comment says |
 
 Numbers never live in a view. A view never changes `Hero` except through the
@@ -111,5 +128,8 @@ godot --headless --path . res://scenes/test/compile.tscn       every script load
 godot --headless --path . res://scenes/test/playthrough.tscn   plays a world in seconds
 godot --path . res://scenes/test/shoot.tscn -- out.png 590 1280 stage=33 gear=9
 godot --headless --path . res://scenes/test/make_endgame.tscn -- out=FILE.txt clan=CLAN.json until=42   a save from the far end
+godot --path . res://scenes/test/play_through.tscn -- FOLDER part=start|worlds|ways   plays with a finger
+godot --path . res://scenes/test/measure_frames.tscn -- 390 844 paths=yes   what a fight costs on every path
+python tools/progress_graphs.py OUT.html tapping=A.csv idle=B.csv long=C.csv paths=D.txt   how it progresses
 godot --path . res://scenes/test/look_at_save.tscn -- FOLDER size=390x844 file=FILE.txt   every page of a save
 ```
