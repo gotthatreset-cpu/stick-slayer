@@ -1,21 +1,31 @@
-"""Write data/paths.json: the five paths, all built to one plan.
+"""Write data/paths.json: the five paths, five branches of the skill tree.
 
-    python tools/design/make_paths.py
+    python tools/design/make_paths.py && python tools/design/make_tree.py
 
-Every path has one gift, four skills and 25 steps, and a step in one place costs
-and opens as the step in the same place on the other four: that is what keeps
-them level with each other. What differs is what the steps do. How strong each
-comes out is held level with tools/playthrough.gd path=ID, by "even" below.
+A branch begins at a gate, beside the middle of the tree: whoever learns that has
+taken the path. Behind it lie four skills, one after the other, each with four
+steps round it and one of the path's gift between it and the next, and the great
+one at the tip. All five have the same shape, so that one is as long as another;
+what differs is what the steps do. How strong each comes out is held level with
+tools/playthrough.gd path=ID, by "even" below. make_tree.py keeps the room free.
 """
 
 import json
+import math
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "..", "data", "paths.json")
 
-# How many steps he must have taken before a row opens.
-ROWS = (0, 0, 3, 7, 12, 20)
+# Which way each of them grows from the middle, in degrees: the sixth way, straight
+# down, is left to the trunk.
+TURN = {"frankenstein": -90, "reaper": -30, "vampire": 30, "necromancer": 150, "werewolf": 210}
+GATE, FIRST, SECTION = 3.3, 5.3, 6.2  # how far out: the gate, the first skill, and from one skill to the next
+ASIDE = 1.2  # how far to the side the steps of a skill lie
+
+
+# What a small step of a skill has written on its foot, by the number it changes.
+TAGS = dict(power="Power", hits="More", most="More", cool="Sooner", seconds="Longer", rage="Rage", back="Back", finish="Finish")
 
 
 def add(stat, value):
@@ -37,7 +47,7 @@ PATHS = [
         words="Slow, and every blow is an earthquake.",
         gift="Weight",
         gift_words="He swings slower and much harder. Every fourth swing is a slam that runs on to the next monster.",
-        base=[mult("haste", 0.62), mult("damage", 1.23), mult("click", 0.80)],
+        base=[mult("haste", 0.62), mult("damage", 1.30), mult("click", 0.80)],
         skills=[
             skill("slam", "Ground Slam", "instant", "#6fb3a8", "One huge blow. Half of it runs down the road to the next two.",
                   energy=14, cooldown=8, power=7, hits=2, share=0.5),
@@ -67,7 +77,7 @@ PATHS = [
         words="Faster than anything that bleeds.",
         gift="Thirst",
         gift_words="He runs and swings faster, and every blow gives back energy.",
-        base=[mult("haste", 1.55), mult("run_speed", 1.25), mult("damage", 0.81), mult("click", 0.59), add("gift_energy", 0.20)],
+        base=[mult("haste", 1.55), mult("run_speed", 1.25), mult("damage", 0.80), mult("click", 0.58), add("gift_energy", 0.20)],
         skills=[
             skill("bats", "Bat Dash", "instant", "#8a5cc2", "A swarm of bats: he is at the next one at once and strikes. If it falls, on to the one after.",
                   energy=12, cooldown=8, power=5, hits=3),
@@ -97,7 +107,7 @@ PATHS = [
         words="The longer the fight, the worse for them.",
         gift="Rage",
         gift_words="Every blow makes him angrier and stronger. When he is full of it he changes shape.",
-        base=[mult("damage", 0.77), mult("click", 0.77), add("rage_hit", 1.5), add("rage_power", 0.30), add("beast_seconds", 10), add("beast_power", 1.3)],
+        base=[mult("damage", 0.76), mult("click", 0.75), add("rage_hit", 1.5), add("rage_power", 0.30), add("beast_seconds", 10), add("beast_power", 1.3)],
         skills=[
             skill("rend", "Rend", "instant", "#d8763c", "Three tearing blows. Each makes him angrier.",
                   energy=14, cooldown=8, hits=3, power=2.5, rage=4),
@@ -184,37 +194,53 @@ PATHS = [
 ]
 
 
+def spot(id_, out, side):
+    a = math.radians(TURN[id_])
+    return dict(x=round(out * math.cos(a) - side * math.sin(a), 3), y=round(out * math.sin(a) + side * math.cos(a), 3))
+
+
 def build():
     done = []
     for path in PATHS:
         path = dict(path)
-        steps = path.pop("steps")
+        steps, id_ = path.pop("steps"), path["id"]
         nodes = []
-        pre = "pa_%s_" % path["id"][:4]
-        # The gift's column stands on the left, a column for each skill beside it.
-        for column in range(5):
-            above = ""
-            here = list(steps[column])
-            if column:
-                one = path["skills"][column - 1]
-                here.insert(0, (one["name"], one["blurb"], [{"op": "skill", "stat": one["id"]}]))
-            for k, (name, blurb, effects) in enumerate(here):
-                row = k if column else k + 1
-                node = dict(id="%s%d%d" % (pre, column, row), column=column, row=row, name=name, blurb=blurb,
-                            effects=effects, big=bool(column) and k == 0, colour=path["colour"],
-                            icon=path["skills"][column - 1]["id"] if column else "gift")
-                # A column opens with so many steps taken anywhere, the rest in order.
-                node["after"] = ROWS[column] if k == 0 else 0
-                node["needs"] = above
-                above = node["id"]
-                nodes.append(node)
+        pre = "pa_%s_" % id_[:4]
+
+        def node(name_, out, side, name, blurb, effects, icon, big=False, **more):
+            nodes.append(dict(id=pre + name_, path=id_, arm="", **spot(id_, out, side), name=name, blurb=blurb, effects=effects,
+                              big=big, colour=path["colour"], icon=icon, links=[], **more))
+
+        def link(a, b):
+            one, other = (next(n for n in nodes if n["id"] == pre + c) for c in (a, b))
+            one["links"].append(other["id"])
+            other["links"].append(one["id"])
+
+        node("gate", GATE, 0, path["name"], path["gift_words"], [], "path_" + id_, True, start=True, gate=True)
+        before = "gate"
+        for k in range(4):
+            one, here, out, c = path["skills"][k], steps[k + 1], FIRST + SECTION * k, str(k + 1)
+            icon = "skill:" + one["id"]
+            node(c + "0", out, 0, one["name"], one["blurb"], [{"op": "skill", "stat": one["id"]}], icon, True)
+            # The weaker of each pair first: one and three left of it, two and four right.
+            for j, (row, far, side) in enumerate(((1, 1.5, -1), (2, 1.5, 1), (3, 3.1, -1), (4, 3.1, 1))):
+                name, blurb, effects = here[j]
+                node(c + str(row), out + far, side * ASIDE, name, blurb, effects, icon, tag=TAGS[effects[0]["stat"].rsplit("_", 1)[1]])
+            name, blurb, effects = steps[0][k]
+            node("0" + c, out + 4.6, 0, name, blurb, effects, "gift_" + id_)
+            for a, b in ((before, c + "0"), (c + "0", c + "1"), (c + "0", c + "2"), (c + "1", c + "3"), (c + "2", c + "4"),
+                         (c + "3", "0" + c), (c + "4", "0" + c)):
+                link(a, b)
+            before = "0" + c
         name, blurb, effects = steps[5][0]
-        nodes.append(dict(id=pre + "end", column=0, row=5, name=name, blurb=blurb, effects=effects, big=True,
-                          colour=path["colour"], icon="end", after=ROWS[5], needs=""))
+        node("end", FIRST + SECTION * 4, 0, name, blurb, effects, "path_" + id_, True)
+        link(before, "end")
+        path["turn"] = TURN[id_]
+        path["tip"] = FIRST + SECTION * 4
         path["nodes"] = nodes
-        assert len(nodes) == 25, len(nodes)
+        assert len(nodes) == 26, len(nodes)
         done.append(path)
-    plans = {tuple((n["column"], n["row"], n["after"]) for n in p["nodes"]) for p in done}
+    plans = {json.dumps([(n["id"][8:], n["big"], [o[8:] for o in n["links"]]) for n in p["nodes"]]) for p in done}
     assert len(plans) == 1, "all five have one plan"
     return done
 

@@ -224,7 +224,6 @@ func _fight(what: String, look: int, o: Dictionary) -> void:
 	wear(look)
 	if o.has("path"):
 		Hero.path = o["path"]
-		Hero.path_nodes = {}
 	if o.has("small"):
 		cell = Vector2i(170, 190)
 		_view.size = cell

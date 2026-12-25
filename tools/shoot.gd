@@ -60,11 +60,7 @@ func _ready() -> void:
 			Hero.counters["most_crowns"] = 1.0
 			Clan.found("The Hollow Company", 0)
 	if o.has("path"):  # reaper, or reaper:12 for so many steps along it
-		Hero.choose_path(String(o["path"]).get_slice(":", 0))
-		for _i in int(String(o["path"]).get_slice(":", 1)):
-			for node: Dictionary in Content.path(Hero.path)["nodes"]:
-				if Hero.buy_step(node["id"]):
-					break
+		Hero.put_on_path(String(o["path"]).get_slice(":", 0), int(String(o["path"]).get_slice(":", 1)))
 	if o.has("shards"):
 		Hero.shards = int(o["shards"])
 		Hero.counters["shards"] = 99.0

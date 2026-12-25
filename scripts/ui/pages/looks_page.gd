@@ -164,7 +164,7 @@ func _draw_told() -> void:
 		PageArt.line(_told, "%s Stardust" % Num.format(Hero.stardust), Rect2(34.0, 0.0, wide - 34.0, 28.0), 18,
 			UiTheme.STARDUST.lightened(0.2))
 		PageArt.lines(_told, "None of this makes him stronger. Only harder to forget." if not hidden_by_path()
-			else "You see these when the Path page says \"In his gear\".",
+			else "To see these, tap his portrait on the skill tree and choose \"Own gear\".",
 			Rect2(0.0, 32.0, wide, 40.0), 14, UiTheme.TEXT_FAINT)
 		y = 84.0
 	PageArt.line(_told, String(_chosen["name"]), Rect2(0.0, y, wide, 24.0), 19 if roomy() else 17, UiTheme.TEXT)

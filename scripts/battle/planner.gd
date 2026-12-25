@@ -23,9 +23,9 @@ static func current() -> Array:
 
 
 ## The first of the plan he has not learnt, or "".
-static func next() -> String:
+static func next(kind: String = "") -> String:
 	for id: String in current():
-		if not Hero.has_node_bought(id):
+		if id.begins_with(kind) and not Hero.has_node_bought(id):
 			return id
 	return ""
 
@@ -39,9 +39,11 @@ static func follow() -> bool:
 	if not Hero.plan_on or current().is_empty():
 		return false
 	var learnt := 0
-	while Hero.skill_points() > 0:
+	while true:
 		var id := next()
-		if id.is_empty():
+		if not id.is_empty() and Hero.points_for(id) <= 0 and Hero.path_points() > 0:
+			id = next("pa_")  # These points would only lie about until he gets there.
+		if id.is_empty() or Hero.points_for(id) <= 0:
 			break
 		if not Hero.can_buy_node(id):
 			# Its way in is gone, after forgetting or by a plan from elsewhere: mend it.
@@ -106,12 +108,12 @@ static func _touches(id: String, have: Dictionary) -> bool:
 static func way_to(id: String, have: Dictionary) -> Array[String]:
 	var from := {}
 	var queue: Array[String] = []
-	for one: Dictionary in Content.tree:
+	for one: Dictionary in Content.whole_tree:
 		var at := String(one["id"])
 		if have.has(at):
 			from[at] = "."
 			queue.append(at)
-	for one: Dictionary in Content.tree:
+	for one: Dictionary in Content.whole_tree:
 		if one.get("start", false) and not from.has(one["id"]):
 			from[one["id"]] = ""
 			queue.append(String(one["id"]))
@@ -144,9 +146,9 @@ static func ready_made(which: String) -> Array:
 	var have := Hero.nodes.duplicate()
 	var plan: Array = []
 	var good := {}
-	for data: Dictionary in Content.tree:
-		if data.get("repeats", false):
-			continue
+	for data: Dictionary in Content.whole_tree:
+		if data.get("repeats", false) or data.get("path", Hero.path) != Hero.path:
+			continue  # Of the paths only his own.
 		for effect: Dictionary in data["effects"]:
 			if effect["op"] == "skill":
 				good[data["id"]] = 2
@@ -159,7 +161,7 @@ static func ready_made(which: String) -> Array:
 			for id: String in have:
 				from[id] = "."
 				queue.append(id)
-			for data: Dictionary in Content.tree:
+			for data: Dictionary in Content.whole_tree:
 				if data.get("start", false) and not from.has(data["id"]):
 					from[data["id"]] = ""
 					queue.append(String(data["id"]))
@@ -195,7 +197,7 @@ static func from_text(text: String) -> Array:
 	if parts.size() != 2 or not parts[1].strip_edges().is_valid_int():
 		return []
 	var many := parts[1].to_int()
-	if many <= 0 or many % 2 != 0 or many > Content.tree.size() * 2:
+	if many <= 0 or many % 2 != 0 or many > Content.whole_tree.size() * 2:
 		return []
 	for i in parts[0].length():
 		if not "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=".contains(parts[0][i]):
@@ -208,15 +210,15 @@ static func from_text(text: String) -> Array:
 		return plan
 	for k in range(0, many, 2):
 		var place := bytes[k] * 256 + bytes[k + 1]
-		if place < Content.tree.size():
-			var id := String(Content.tree[place]["id"])
-			if not plan.has(id) and not Content.tree[place].get("repeats", false):
+		if place < Content.whole_tree.size():
+			var id := String(Content.whole_tree[place]["id"])
+			if not plan.has(id) and not Content.whole_tree[place].get("repeats", false):
 				plan.append(id)
 	return plan
 
 
 static func _places() -> Dictionary:
 	var places := {}
-	for i in Content.tree.size():
-		places[Content.tree[i]["id"]] = i
+	for i in Content.whole_tree.size():
+		places[Content.whole_tree[i]["id"]] = i
 	return places

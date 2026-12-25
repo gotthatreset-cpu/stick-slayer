@@ -609,38 +609,45 @@ func _ways() -> void:
 		await _trial_by_finger()
 
 
+## A star of the tree, wherever it lies: the page goes there, and the finger does the rest.
+func _star(id: String) -> void:
+	var page := _panels().page("tree") as TreePage
+	page._canvas.fly_to(TreeCanvas.spot(id) + Vector2(0.0, 60.0), 0.62)
+	await _wait(0.7)
+	await _touch(page._canvas.get_global_transform() * (page._canvas.size * 0.5 + (TreeCanvas.spot(id) - page._canvas._look_at) * page._canvas.zoom))
+	await _wait(0.4)
+	if page._canvas.chosen != id:
+		await _must(false, "a tap on %s chooses it, not '%s'" % [id, page._canvas.chosen])
+
+
 func _path_by_finger() -> void:
-	await _tab("path")
+	await _tab("tree")
+	await _wait(0.8)
 	await _shot("paths")
-	var page := _panels().page("path") as PathPage
+	var page := _panels().page("tree") as TreePage
 	var hud := get_tree().get_first_node_in_group("hud") as Hud
 	for id: String in ["frankenstein", "vampire", "werewolf", "necromancer", "reaper"]:
-		if not Hero.path.is_empty():
-			await _press(page._other, "Other paths")
-			await _wait(0.4)
-		var steps := Hero.path_steps(id)
-		await _press(page._card_of[id]._go, "Choose %s" % id)
+		await _star(Hero.gate(id))
+		await _shot("gate_" + id)
+		await _press(page._learn, "Become %s" % id)
 		await _wait(0.6)
 		_ok(Hero.path == id, "he is on the path of %s" % id)
+		# The second skill, with all that lies before it, at one go.
+		var pre := Hero.gate(id).trim_suffix("gate")
+		await _star(pre + "10")
+		await _press(page._learn, "Learn")
+		await _wait(0.3)
+		await _star(pre + "20")
+		_ok(page._learn.text == "Learn 4", "four stars to the second skill: %s" % page._learn.text)
+		await _press(page._learn, "Learn 4")
+		await _wait(0.4)
+		_ok(Hero.known_arts().size() == 2, "%d steps taught him %s" % [Hero.path_steps(id), Hero.known_arts()])
 		await _shot("path_" + id)
-		while Hero.known_arts().size() < 2 and Hero.path_points() > 0:
-			var open: Array = Content.path(id)["nodes"].filter(func(n: Dictionary) -> bool: return Hero.can_step(n["id"]))
-			open.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x["big"] and not y["big"])
-			var where := "%d %d" % [open[0]["column"], open[0]["row"]]
-			var before := Hero.path_steps(id)
-			if page.chosen != where:  # A second tap on it would learn it.
-				await _press(page._steps[where], "step %s" % where)
-				await _wait(0.3)
-			await _press(page._learn, "Learn")
-			await _wait(0.3)
-			if Hero.path_steps(id) == before:
-				_ok(false, "step %s is taken" % where)
-				break
-		_ok(Hero.known_arts().size() == 2, "%d steps taught him %s" % [Hero.path_steps(id) - steps, Hero.known_arts()])
 		# The two buttons it brings.
 		if get_viewport().get_visible_rect().size.x < 700.0:
 			_panels().close()
 			await _wait(0.5)
+		await _wait(0.4)  # Saving a picture makes a long frame, and a short tap in it a long one.
 		_strong_but_not_too()
 		for k in 2:
 			var slot: SkillSlot = hud.skills._arts[k]
@@ -651,18 +658,31 @@ func _path_by_finger() -> void:
 				if _battle().why_not(slot.id).is_empty():
 					break
 				await _wait(0.1)
+			var why := ["not touched"]
+			var refused := func(_id: String, what: String) -> void: why[0] = what
+			EventBus.skill_refused.connect(refused)
 			await _press(slot, "the button for %s" % slot.id)
 			await _wait(0.5)
-			_ok(Hero.cooldowns.has(slot.id) or Hero.active.has(slot.id), "%s is used" % slot.id)
+			EventBus.skill_refused.disconnect(refused)
+			_ok(Hero.cooldowns.has(slot.id) or Hero.active.has(slot.id), "%s is used (%s, at %s of %s)" % [slot.id, why[0], slot.get_global_rect(),
+				get_viewport().get_visible_rect().size])
 			await _wait(1.0)
 		await _shot("fights_" + id)
-		await _tab("path")
-	await _press(page._face, "his own looks")
+		await _tab("tree")
+	await _star("pa_vamp_gate")
+	_ok(page._learn.text == "Change", "at a gate he knows he can change over")
+	var points := Hero.skill_points()
+	await _press(page._learn, "Change")
+	await _wait(0.6)
+	_ok(Hero.path == "vampire" and Hero.skill_points() == points, "back to the vampire, for nothing")
+	await _press(page._learn, "Own gear")
 	await _wait(0.5)
 	_ok(not Hero.path_face, "he can look like himself")
 	await _shot("path_as_himself")
-	await _press(page._face, "the reaper's looks")
-	_ok(Hero.path_face, "and like the reaper again")
+	await _press(page._learn, "His looks")
+	_ok(Hero.path_face, "and like the vampire again")
+	await _star("pa_reap_10")
+	await _shot("asleep")
 
 
 ## So that things last long enough to be hit with something.

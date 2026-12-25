@@ -36,9 +36,8 @@ func _ready() -> void:
 	Hero.stage = Hero.best_stage
 	if o.has("path"):  # He takes it after five seconds, with all of its skills.
 		Hero.level = 200
-		Hero.path_nodes[o["path"]] = {}
-		for node: Dictionary in Content.path(o["path"])["nodes"]:
-			Hero.path_nodes[o["path"]][node["id"]] = 1
+		Hero.put_on_path(o["path"])
+		Hero.choose_path("")
 	else:
 		Hero._stats["damage"] = 1.0e6
 	RenderingServer.frame_pre_draw.connect(func() -> void: _drew_from = Time.get_ticks_usec())

@@ -110,11 +110,8 @@ func _paths(battle: Battle) -> void:
 	print("path          average   99%   worst ms   draws   triangles")
 	for id: String in ["", "frankenstein", "vampire", "werewolf", "necromancer", "reaper"]:
 		Hero.level = 200
-		Hero.path = id
-		for node: Dictionary in Content.path(id).get("nodes", []):
-			if not Hero.path_nodes.has(id):
-				Hero.path_nodes[id] = {}
-			Hero.path_nodes[id][node["id"]] = 1
+		if not id.is_empty():
+			Hero.put_on_path(id)
 		for node: Dictionary in Content.tree:
 			if String(node.get("skill", "")) != "":
 				Hero.nodes[node["id"]] = 1

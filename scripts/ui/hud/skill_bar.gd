@@ -115,7 +115,7 @@ func arrange(box: Rect2, is_wide: bool) -> void:
 	_mana_bar.visible = not wide and has_mana
 	if wide:
 		var room := size.x - ORB * 2.0 - 40.0
-		var cell := clampf((room - 14.0) / (_slots.size() + (_arts.size() if not mine.is_empty() else 0)), 44.0, 80.0)
+		var cell := clampf((room - 14.0) / maxi(shown.size() + mine.size(), LEAST), 44.0, 80.0)
 		shown.append_array(mine)
 		many = shown.size()
 		var side := cell - 8.0

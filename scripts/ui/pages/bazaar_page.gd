@@ -73,10 +73,13 @@ func _on_good(id: String) -> void:
 		AudioManager.play("ui_hover", 0.5, 0.7)
 		return
 	if id == "forget":
-		var spent := Hero.level - 1 - Hero.skill_points()
+		var spent := Hero.spent_on_paths()
+		for one: String in Hero.nodes:
+			spent += 0 if one.begins_with("pa_") else int(Hero.nodes[one])
+		var way := String(Content.path(Hero.path).get("name", ""))
 		host.ask("Forget everything?",
 			["You get back", "%d skill points" % spent, "to spend again"],
-			["You lose", "all %d nodes" % Hero.nodes.size(), "and the skills in them"],
+			["You lose", "all %d nodes" % Hero.nodes.size(), "and the skills in them" if way.is_empty() else "and he is no %s any more" % way],
 			"Drink it", "Better not", _buy.bind(id))
 		return
 	_buy(id)

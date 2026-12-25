@@ -11,11 +11,16 @@ small nodes round a big one with a name of its own; and beyond the last belt one
 LEGEND to an arm. Paths lead from each belt to the next. Nothing but those two
 tables needs touching to change them. Never change an id: saves hold them.
 
+When all that is made the arms move apart, and into five of the six gaps go the
+branches of make_paths.py, which has to have run first.
+
 The last node, in the very middle, can be bought again and again once all the
 others are his. The script looks at what it made: nothing may lie closer than
 APART to anything else, nor on a path that is not its own.
 """
 import json, math
+
+import make_paths
 
 RINGS = 6
 WIDE = 2.1  # from one ring of the middle to the next
@@ -376,7 +381,7 @@ for belt, (far, many) in enumerate(BELTS):
             for x, y in shape["links"]:
                 link(made[x], made[y])
             xs, ys = place(angle, far, 0, 0)
-            groups.append({"name": name, "x": xs, "y": ys, "colour": colour})
+            groups.append({"name": name, "x": xs, "y": ys, "colour": colour, "arm": aid})
             mine += made
             doors.append((made, aid, colour, smalls, f"{aid}_{belt + 1}{'pqrs'[k]}"))
     for made, aid, colour, smalls, id_ in doors:
@@ -396,7 +401,7 @@ for arm, (aid, aname, colour, _) in enumerate(ARMS):
     for k, side in enumerate((-1, 1)):
         off = lambda m: (math.degrees(math.atan2(m["y"], m["x"])) - angle + 180) % 360 - 180
         path([(m, top) for m in own if off(m) * side > 0], aid, colour, smalls.split(), 2, f"{aid}_l{'ab'[k]}_", 13)
-    groups.append({"name": name, "x": top["x"], "y": top["y"], "colour": colour, "legend": True})
+    groups.append({"name": name, "x": top["x"], "y": top["y"], "colour": colour, "legend": True, "arm": aid})
 
 # --------------------------------------------------------- the Automator's points
 # Three small nodes to an arm, each a dead end off whatever is nearest to it:
@@ -431,19 +436,69 @@ for arm, (aid, aname, colour, _) in enumerate(ARMS):
                 break
         assert done, ("no room for a cog", aid, belt)
 
+# ------------------------------------------------------- room for the five paths
+# Every arm moves outwards and a little round, which leaves a lane as wide all the
+# way out as a branch needs. Near the middle an arm begins on its very edge; further
+# out it keeps clear of that one and touches the other: hence two ways of moving.
+LANE = 2.5  # from the middle of a lane to whatever is nearest
+NEAR, OUTER = (LANE, LANE - 1.82), (1.7, LANE + .2)  # how far from either edge, along r < 12.7 and r > 17
+
+
+def apart(aid, x, y):
+    arm = [a[0] for a in ARMS].index(aid)
+    t = max(0, min(1, (math.hypot(x, y) - 12.7) / 4.3))
+    here, there = (a + (b - a) * t for a, b in zip(NEAR, OUTER))
+    # `here` off the edge it starts at, `there` off the one where the next begins.
+    e = math.radians(60 * arm - 90)
+    along = (there + here * math.cos(math.radians(60))) / math.sin(math.radians(60))
+    return (round(x + along * math.cos(e) - here * math.sin(e), 3), round(y + along * math.sin(e) + here * math.cos(e), 3))
+
+
+for n in nodes + groups:
+    n["x"], n["y"] = apart(n["arm"], n["x"], n["y"])
+branches = make_paths.build()
+steps = [n for b in branches for n in b["nodes"]]
+by_id = {n["id"]: n for n in nodes + steps}
+twigs = [(by_id[n["id"]], by_id[o]) for n in steps for o in n["links"] if n["id"] < o]
+cut = 0
+for n in nodes:
+    for o in list(n["links"]):
+        m = by_id[o]
+        if m["arm"] == n["arm"] or n["id"] > o:
+            continue
+        # From one arm to the next: only where no branch is in the way.
+        if any(far_from(xy(c), xy(n), xy(m)) < APART for c in steps) or any(cross(xy(n), xy(m), xy(a), xy(b)) for a, b in twigs) \
+                or any(far_from(xy(c), xy(n), xy(m)) < .8 for c in nodes if c is not n and c is not m):
+            n["links"].remove(o)
+            m["links"].remove(n["id"])
+            cut += 1
+print(cut, "links between arms gave way")
+for b in branches:
+    a = math.radians(b["turn"])
+    for r in [x / 2 for x in range(6, int(b["tip"] * 2) + 14)]:
+        near = min(math.dist((r * math.cos(a), r * math.sin(a)), xy(n)) for n in nodes)
+        assert near > 1.9, ("a lane is too narrow", b["id"], r, round(near, 2))
+for aid, *_ in ARMS:
+    his = {n["id"] for n in nodes if n["arm"] == aid}
+    got = [n["id"] for n in nodes if n["arm"] == aid and n.get("start")]
+    for one in got:
+        got += [o for o in by_id[one]["links"] if o in his and o not in got]
+    assert len(got) == len(his), ("not all of an arm can be got to", aid)
+
 # ------------------------------------------------------------ is it any good
-names = {n["id"]: n for n in nodes}
-assert len(names) == len(nodes)
-for i, a in enumerate(nodes):
-    for b in nodes[i + 1:]:
+everything = nodes + steps
+names = {n["id"]: n for n in everything}
+assert len(names) == len(everything)
+for i, a in enumerate(everything):
+    for b in everything[i + 1:]:
         d = math.dist((a["x"], a["y"]), (b["x"], b["y"]))
         assert d >= APART, ("too close", a["id"], b["id"], round(d, 2))
-for a in nodes:
+for a in everything:
     for other in a["links"]:
         b = names[other]
         if a["id"] > other:
             continue
-        for c in nodes:
+        for c in everything:
             if c is a or c is b:
                 continue
             d = far_from(xy(c), xy(a), xy(b))
@@ -452,9 +507,15 @@ nodes.append({"id": "mastery", "arm": "", "ring": 0, "x": 0, "y": 0, "colour": "
               "name": "Mastery", "icon": "mastery", "big": True, "needs": "all", "repeats": True,
               "blurb": "+6% damage, again and again. Opens when all the rest is learnt.",
               "effects": [{"op": "mult", "stat": "damage", "value": 1.06}]})
+arms = []
+for arm, (aid, aname, colour, _) in enumerate(ARMS):
+    # Its name stands outside the straight side of the hexagon, its mist further out.
+    lean = 60 * arm - 60
+    name_at, mist = apart(aid, *place(lean, 12.7, 0, 0)), apart(aid, *place(lean, 9.0, 0, 0))
+    arms.append({"id": aid, "name": aname, "colour": colour, "turn": lean, "x": name_at[0], "y": name_at[1],
+                 "mist": list(mist)})
 head = {"_comment": "Written by tools/design/make_tree.py. Change it there.",
-        "arms": [{"id": a, "name": n, "colour": c} for a, n, c, _ in ARMS],
-        "groups": groups, "reach": FAR + 1.5}
+        "arms": arms, "groups": groups, "reach": round(max(math.hypot(*xy(n)) for n in nodes) + 1.5, 1)}
 with open("data/tree.json", "w", encoding="utf8", newline="\n") as f:
     f.write(json.dumps(head)[:-1] + ', "nodes": [\n' + ",\n".join(json.dumps(n) for n in nodes) + "\n]}\n")
 print(len(nodes), "nodes")

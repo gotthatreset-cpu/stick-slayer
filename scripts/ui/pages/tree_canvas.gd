@@ -14,6 +14,10 @@ signal moved
 const STEP := 100.0
 const SMALL := 35.0
 const BIG := 47.0
+## The gates of the paths, with a portrait in each.
+const GATE := 92.0
+## And how much of the portrait.
+const FACE := Rect2(0.2, 0.02, 0.6, 0.6)
 const NEAREST := 1.25
 ## Further away than this a tap on a star only goes there: it is too small to
 ## have been meant.
@@ -259,6 +263,8 @@ func _under(at: Vector2) -> String:
 	var least := maxf(54.0, 24.0 / zoom)
 	for data: Dictionary in book.nodes():
 		var far := where.distance_to(Vector2(float(data["x"]), float(data["y"])) * STEP)
+		if data.has("gate"):
+			far = maxf(far - GATE + BIG, 0.0)
 		if far < least:
 			least = far
 			found = String(data["id"])
@@ -284,18 +290,58 @@ func _draw_sky() -> void:
 			Color(1.0, 0.97, 0.9).lerp(Color(0.7, 0.8, 1.0), rng.randf()) * Color(1, 1, 1, rng.randf_range(0.3, 0.95)))
 
 
-## Their names and colours, and which way from the middle each of them lies.
+## How large a node is, from its middle.
+static func radius(data: Dictionary) -> float:
+	return GATE if data.has("gate") else BIG if data["big"] else SMALL
+
+
+## Their names and colours, which way from the middle each of them lies, where its
+## mist is and where its name.
 func _arms() -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
+	if not book.auto:
+		for arm: Dictionary in Content.tree_arms:
+			found.append({"name": String(arm["name"]).to_upper(), "colour": Color(String(arm["colour"])),
+				"turn": deg_to_rad(float(arm["turn"])), "at": Vector2(float(arm["x"]), float(arm["y"])) * STEP,
+				"mist": Vector2(float(arm["mist"][0]), float(arm["mist"][1])) * STEP})
+		return found
 	var seen := {}
 	for data: Dictionary in book.nodes():
 		var arm := String(data["arm"])
 		if arm.is_empty() or seen.has(arm):
 			continue
 		seen[arm] = true
-		found.append({"name": arm.to_upper(), "colour": Color(String(data["colour"])),
-			"turn": deg_to_rad(60.0 * found.size() - 60.0)})
+		var out := Vector2.from_angle(deg_to_rad(60.0 * found.size() - 60.0))
+		found.append({"name": arm.to_upper(), "colour": Color(String(data["colour"])), "turn": out.angle(),
+			"at": out * 1010.0, "mist": out * 420.0})
 	return found
+
+
+## A line of large letters round `at`, along the way `turn` or across it, never on its head.
+func _words(words: String, at: Vector2, lean: float, letters: int, colour: Color) -> void:
+	if absf(wrapf(lean, -PI, PI)) > PI * 0.5 + 0.01:
+		lean += PI
+	_links.draw_set_transform(at, lean)
+	var wide := UiTheme.heavy.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, letters).x
+	_links.draw_string(UiTheme.heavy, Vector2(-wide * 0.5, letters * 0.35), words, HORIZONTAL_ALIGNMENT_LEFT, -1.0,
+		letters, colour)
+	_links.draw_set_transform(Vector2.ZERO)
+
+
+## The lanes of the five paths: a long glow under each, and its name beyond the tip.
+func _draw_lanes() -> void:
+	if book.auto or not Hero.path_is_open():
+		return
+	for path: Dictionary in Content.paths:
+		var turn := deg_to_rad(float(path["turn"]))
+		var tip := float(path["tip"]) * STEP
+		var colour := Color(String(path["colour"]))
+		var on: bool = Hero.path == path["id"]
+		_links.draw_set_transform(Vector2.ZERO, turn)
+		_links.draw_texture_rect(_glow, Rect2(60.0, -330.0, tip + 240.0, 660.0), false, Color(colour, 0.55 if on else 0.30))
+		_links.draw_set_transform(Vector2.ZERO)
+		_words(String(path["name"]).to_upper(), Vector2.from_angle(turn) * (tip + 130.0 + String(path["name"]).length() * 34.0),
+			turn, 96, Color(colour.lightened(0.35), 0.95 if on else 0.75))
 
 
 func _draw_links() -> void:
@@ -303,8 +349,9 @@ func _draw_links() -> void:
 	# A mist of its colour behind each constellation, and its name under it.
 	for arm: Dictionary in _arms():
 		var r := 700.0 if book.auto else 1500.0
-		_links.draw_texture_rect(_glow, Rect2(Vector2.from_angle(float(arm["turn"])) * r * 0.6
-			- Vector2(r, r), Vector2(r, r) * 2.0), false, Color(arm["colour"], 0.20))
+		_links.draw_texture_rect(_glow, Rect2(arm["mist"] - Vector2(r, r), Vector2(r, r) * 2.0), false,
+			Color(arm["colour"], 0.20))
+	_draw_lanes()
 	for group: Dictionary in book.groups():
 		var at := Vector2(float(group["x"]), float(group["y"])) * STEP
 		var colour := Color(String(group["colour"]))
@@ -319,16 +366,7 @@ func _draw_links() -> void:
 			HORIZONTAL_ALIGNMENT_LEFT, -1.0, letters, Color(colour.lightened(0.35), 0.80))
 	for arm: Dictionary in _arms():
 		# Outside the straight side of the hexagon, and along it.
-		var a := float(arm["turn"])
-		var words := String(arm["name"])
-		var lean := a + PI * 0.5
-		if absf(wrapf(lean, -PI, PI)) > PI * 0.5:
-			lean += PI
-		_links.draw_set_transform(Vector2.from_angle(a) * book.names_at(), lean)
-		var wide := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 120).x
-		_links.draw_string(font, Vector2(-wide * 0.5, 42.0), words, HORIZONTAL_ALIGNMENT_LEFT, -1.0,
-			120, Color(arm["colour"], 0.80))
-	_links.draw_set_transform(Vector2.ZERO)
+		_words(arm["name"], arm["at"], float(arm["turn"]) + PI * 0.5, 120, Color(arm["colour"], 0.80))
 	for data: Dictionary in book.nodes():
 		var id := String(data["id"])
 		var from := spot(id)
@@ -337,7 +375,7 @@ func _draw_links() -> void:
 			if next < id:
 				continue  # Once each.
 			_join(from, spot(next), colour, Color(String(Content.tree_node(next)["colour"])),
-				int(book.has(id)) + int(book.has(next)))
+				(int(book.has(id)) + int(book.has(next))) if not book.asleep(data) else mini(int(book.has(id)) + int(book.has(next)), 1))
 		if bool(data.get("start", false)):
 			_join(Vector2.ZERO, from, colour, colour, 2 if book.has(id) else 1)
 
@@ -360,7 +398,7 @@ func _draw_halos() -> void:
 		var id := String(data["id"])
 		if book.has(id) and not data.get("repeats", false) or not book.can_reach(id):
 			continue
-		var r := (BIG if data["big"] else SMALL) * 2.1
+		var r := radius(data) * (2.1 if not data.has("gate") else 1.6)
 		_halos.draw_texture_rect(_glow, Rect2(spot(id) - Vector2(r, r), Vector2(r, r) * 2.0), false,
 			Color(Color(String(data["colour"])).lightened(0.2), 0.95))
 
@@ -374,8 +412,8 @@ func _draw_route() -> void:
 		if at != last:
 			_route.draw_dashed_line(last, at, UiTheme.ACCENT_GLOW, 7.0, 16.0)
 		last = at
-	var r := (BIG if Content.tree_node(chosen)["big"] else SMALL) + 13.0
-	_route.draw_arc(spot(chosen), r, 0.0, TAU, 40, Color.WHITE, 6.0, true)
+	var r := radius(Content.tree_node(chosen)) + 13.0
+	_route.draw_arc(spot(chosen), r, 0.0, TAU, 48, Color.WHITE, 6.0, true)
 
 
 func _draw_nodes() -> void:
@@ -386,9 +424,16 @@ func _draw_nodes() -> void:
 		var colour := Color(String(data["colour"]))
 		if bool(data.get("repeats", false)) and book.done():
 			colour = UiTheme.ACCENT
+		if data.has("gate"):
+			_draw_gate(data)
+			continue
 		var big := bool(data["big"])
 		var r := (BIG if big else SMALL) * 1.10
 		var mine := book.has(id)
+		if mine and book.asleep(data):
+			TreeIcons.paint(_nodes, "plate_big" if big else "plate", Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0),
+				colour.darkened(0.12))
+			continue
 		var near := book.can_reach(id)
 		if mine:
 			_nodes.draw_texture_rect(_glow, Rect2(at - Vector2(r, r) * 1.7, Vector2(r, r) * 3.4), false,
@@ -400,6 +445,8 @@ func _draw_nodes() -> void:
 				colour.darkened(0.25) if near else Color("#57494b").lerp(colour, 0.18))
 	for data: Dictionary in book.nodes():
 		var id := String(data["id"])
+		if data.has("gate"):
+			continue
 		var lit := book.has(id) or book.can_reach(id)
 		var r := (BIG if data["big"] else SMALL) * 0.72
 		if picture(data) != TreeIcons.of(String(data["icon"])):
@@ -411,6 +458,31 @@ func _draw_nodes() -> void:
 	_draw_plan()
 
 
+## Where a path begins: him, as he would be. A bright ring round the one he is.
+func _draw_gate(data: Dictionary) -> void:
+	var at := spot(data["id"])
+	var colour := Color(String(data["colour"]))
+	var on: bool = Hero.path == data["path"]
+	var mine := book.has(data["id"])
+	if on:
+		_nodes.draw_texture_rect(_glow, Rect2(at - Vector2(GATE, GATE) * 2.0, Vector2(GATE, GATE) * 4.0), false, Color(colour, 0.8))
+	_nodes.draw_circle(at, GATE + 7.0, Color("#171112"), true, -1.0, true)
+	_nodes.draw_circle(at, GATE, UiTheme.ACCENT if on else colour.lightened(0.25) if mine else colour.darkened(0.1), true, -1.0, true)
+	_nodes.draw_circle(at, GATE - 9.0, colour.darkened(0.62), true, -1.0, true)
+	var him := PathIcons.portrait(data["path"])
+	var r := (GATE - 9.0) * 0.86
+	var light := Color(1.35, 1.35, 1.35) if mine or book.can_reach(data["id"]) else Color(0.75, 0.72, 0.68)
+	if him != null:  # His head and shoulders: the rest is too small to be seen.
+		var side := him.get_size() * Vector2(FACE.size.x, FACE.size.y)
+		_nodes.draw_texture_rect_region(him, Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0),
+			Rect2(him.get_size() * FACE.position, side), light)
+	var words := String(data["name"])
+	var wide := PageArt.width(words, 32) + 30.0
+	var plate := Rect2(at.x - wide * 0.5, at.y + GATE - 24.0, wide, 44.0)
+	_nodes.draw_style_box(PageArt.flat(Color("#171112"), 15.0, UiTheme.ACCENT if on else colour, 4), plate)
+	PageArt.line(_nodes, words, plate, 32, UiTheme.ACCENT_GLOW if on else UiTheme.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false)
+
+
 ## The plan: a ring round every star of it, and the next few numbered.
 func _draw_plan() -> void:
 	if book.auto:
@@ -420,7 +492,7 @@ func _draw_plan() -> void:
 		if book.has(id):
 			continue
 		number += 1
-		var r := (BIG if Content.tree_node(id)["big"] else SMALL) + 8.0
+		var r := radius(Content.tree_node(id)) + 8.0
 		_nodes.draw_arc(spot(id), r, 0.0, TAU, 28, UiTheme.ACCENT if number > 1 else Color.WHITE, 7.0, true)
 		if number <= 99:
 			var at := spot(id) + Vector2(r, -r) * 0.72
@@ -441,6 +513,8 @@ func _draw_tag(words: String, at: Vector2, lit: bool) -> void:
 ## A node that teaches a skill shows the skill.
 static func picture(data: Dictionary) -> Texture2D:
 	var icon := String(data["icon"])
+	if icon.begins_with("gift_"):
+		return PathIcons.of("path_" + icon.trim_prefix("gift_"))
 	if icon.begins_with("skill:"):
 		return PageArt.skill(icon.trim_prefix("skill:"))
 	for effect: Dictionary in data.get("effects", []):

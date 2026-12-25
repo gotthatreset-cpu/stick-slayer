@@ -27,11 +27,12 @@ var crowns: int = 0  ## Worlds finished, each once.
 var counters: Dictionary = {}
 var play_time: float = 0.0
 var auto_advance: bool = true
-## Which of the five paths he is on, or "". What he has learnt on each stays with
-## it, and he has as many steps to take on one as on another: he can change his
-## mind whenever he likes.
+## Which of the five paths he is on, or "". What he has learnt of each is in `nodes`
+## and stays there: between those whose gates he has learnt he can change his mind
+## whenever he likes.
 var path: String = ""
-var path_nodes: Dictionary = {}  # path id -> {node id: 1}
+## Points for what he had learnt on more than one path in 1.8.0, where each had its own.
+var path_gift: int = 0
 ## Whether he looks like it. If not, he is a man in the gear he has bought.
 var path_face: bool = true
 var shards: int = 0
@@ -201,6 +202,8 @@ func tree_sums() -> Dictionary:
 	_tree_sums = {"damage": Vector2(0.0, 1.0)}
 	_taught.clear()
 	for id: String in nodes:
+		if id.begins_with("pa_"):
+			continue  # Those are path_sums()'s.
 		var bought := int(nodes[id])
 		for effect: Dictionary in Content.tree_node(id).get("effects", []):
 			var stat_ := String(effect["stat"])
@@ -506,11 +509,31 @@ func _make_item(slot_id: String, turn: int) -> Dictionary:
 
 # -------------------------------------------------------------------- tree
 
+## Those that may go anywhere. What a path costs beyond its own points comes from here.
 func skill_points() -> int:
 	var spent := 0
 	for id: String in nodes:
-		spent += int(nodes[id])
-	return level - 1 + int(stat("points")) - spent
+		if not id.begins_with("pa_"):
+			spent += int(nodes[id])
+	return level - 1 + int(stat("points")) - spent - maxi(spent_on_paths() - path_points_ever() - path_gift, 0)
+
+
+## Those that are good for the branches of the paths and nothing else, so that nobody
+## does better by spending them elsewhere.
+func path_points() -> int:
+	return maxi(path_points_ever() + path_gift - spent_on_paths(), 0)
+
+
+## What there is to pay for this one with.
+func points_for(id: String) -> int:
+	return skill_points() + (path_points() if id.begins_with("pa_") else 0)
+
+
+func spent_on_paths() -> int:
+	var spent := 0
+	for id: String in nodes:
+		spent += int(id.begins_with("pa_"))
+	return spent
 
 
 func has_node_bought(id: String) -> bool:
@@ -521,8 +544,8 @@ func can_reach(id: String) -> bool:
 	var data := Content.tree_node(id)
 	if data.is_empty():
 		return false
-	if bool(data.get("start", false)):
-		return true
+	if data.get("start", false):
+		return not data.has("gate") or path_is_open()
 	if String(data.get("needs", "")) == "all":
 		return tree_done()
 	for next: String in data.get("links", []):
@@ -533,7 +556,7 @@ func can_reach(id: String) -> bool:
 
 func can_buy_node(id: String) -> bool:
 	var again := bool(Content.tree_node(id).get("repeats", false))
-	return skill_points() > 0 and can_reach(id) and (again or not has_node_bought(id))
+	return points_for(id) > 0 and can_reach(id) and (again or not has_node_bought(id))
 
 
 func buy_node(id: String) -> bool:
@@ -542,12 +565,15 @@ func buy_node(id: String) -> bool:
 	nodes[id] = int(nodes.get(id, 0)) + 1
 	recompute()
 	EventBus.node_bought.emit(id)
+	if path.is_empty() and Content.tree_node(id).has("gate"):
+		choose_path(Content.tree_node(id)["path"])
 	for effect: Dictionary in Content.tree_node(id).get("effects", []):
 		if String(effect.get("op", "")) == "skill":
 			EventBus.skill_unlocked.emit(String(effect["stat"]))
 	return true
 
 
+## All but the paths: nobody has to walk on five of them to have mastered it.
 func tree_done() -> bool:
 	for data: Dictionary in Content.tree:
 		if not data.get("repeats", false) and not has_node_bought(String(data["id"])):
@@ -556,7 +582,9 @@ func tree_done() -> bool:
 
 
 func forget_tree() -> void:
+	choose_path("")
 	nodes.clear()
+	path_gift = 0
 	active.clear()
 	recompute()
 
@@ -606,55 +634,47 @@ func art(id: String, key: String) -> float:
 
 # --------------------------------------------------------------------- his path
 
+## Five of the branches of the tree are paths. They bring points of their own, and
+## take any other too; what lies on one counts only while he walks on it.
 func path_is_open() -> bool:
 	return level >= int(Content.path_rules["opens_at"]) or not path.is_empty()
 
 
-## All there have been so far, the same on every path.
+## The points the paths bring with them: enough, in the end, for the whole of one.
 func path_points_ever() -> int:
 	if not path_is_open():
 		return 0
-	return mini(1 + floori(maxf(level - float(Content.path_rules["opens_at"]), 0.0)
-		/ float(Content.path_rules["levels_a_point"])), 25)
+	return mini(2 + floori(maxf(level - float(Content.path_rules["opens_at"]), 0.0)
+		/ float(Content.path_rules["levels_a_point"])), 26)
 
 
-func path_points() -> int:
-	return 0 if path.is_empty() else maxi(path_points_ever() - path_steps(path), 0)
+static func gate(which: String) -> String:
+	return "pa_%s_gate" % which.left(4)
 
 
+func has_path(which: String) -> bool:
+	return has_node_bought(gate(which))
+
+
+## How far along it he is, the gate not counted: 25 is all.
 func path_steps(which: String) -> int:
-	return (path_nodes.get(which, {}) as Dictionary).size()
+	var count := 0
+	for data: Dictionary in Content.path(which).get("nodes", []):
+		count += int(nodes.has(data["id"]) and not data.has("gate"))
+	return count
 
 
-func has_step(id: String) -> bool:
-	return (path_nodes.get(path, {}) as Dictionary).has(id)
-
-
-func can_step(id: String) -> bool:
-	var data := Content.tree_node(id)
-	if data.is_empty() or path.is_empty() or has_step(id) or not id.begins_with("pa_%s_" % path.left(4)):
-		return false
-	return path_steps(path) >= int(data["after"]) \
-		and (String(data["needs"]).is_empty() or has_step(String(data["needs"])))
-
-
-func buy_step(id: String) -> bool:
-	if path_points() <= 0 or not can_step(id):
-		return false
-	if not path_nodes.has(path):
-		path_nodes[path] = {}
-	path_nodes[path][id] = 1
+## Onto a path, and so many steps along it, whatever that costs: for the tools.
+func put_on_path(id: String, steps: int = 25) -> void:
+	for data: Dictionary in Content.path(id).get("nodes", []).slice(0, steps + 1):
+		nodes[data["id"]] = 1
 	recompute()
-	EventBus.node_bought.emit(id)
-	for effect: Dictionary in Content.tree_node(id)["effects"]:
-		if effect["op"] == "skill":
-			EventBus.skill_unlocked.emit(String(effect["stat"]))
-	return true
+	choose_path(id)
 
 
-## Onto another path, or "" off all of them. It costs nothing.
+## Onto a path whose gate he has learnt, or "" off all of them. It costs nothing.
 func choose_path(id: String) -> bool:
-	if id == path or not path_is_open() or not id.is_empty() and Content.path(id).is_empty():
+	if id == path or not id.is_empty() and not has_path(id):
 		return false
 	if not path.is_empty():
 		for one: Dictionary in Content.path(path)["skills"]:
@@ -680,16 +700,16 @@ func path_sums() -> Dictionary:
 		_path_taught = {}
 		_path_is = 0
 		return {}
-	var mine: Dictionary = path_nodes.get(path, {})
-	var key := hash([path, mine.keys()])
+	var key := hash([path, nodes.hash()])
 	if key == _path_is:
 		return _path_sums
 	_path_is = key
 	_path_sums = {}
 	_path_taught = {}
 	var effects: Array = Content.path(path)["base"].duplicate()
-	for id: String in mine:
-		effects.append_array(Content.tree_node(id)["effects"])
+	for data: Dictionary in Content.path(path)["nodes"]:
+		if nodes.has(data["id"]):
+			effects.append_array(data["effects"])
 	for effect: Dictionary in effects:
 		var stat_ := String(effect["stat"])
 		if effect["op"] == "skill":
@@ -706,10 +726,7 @@ func path_sums() -> Dictionary:
 
 ## Whether he learnt this skill on any path, walking on it now or not.
 func ever_learnt(id: String) -> bool:
-	for data: Dictionary in Content.path(String(Content.skill(id).get("path", ""))).get("nodes", []):
-		if data["effects"][0]["op"] == "skill" and data["effects"][0]["stat"] == id:
-			return (path_nodes.get(Content.skill(id)["path"], {}) as Dictionary).has(data["id"])
-	return false
+	return has_node_bought(Content.teacher(id))
 
 
 # ------------------------------------------------------ what the world is like
@@ -1039,7 +1056,7 @@ func reset_all() -> void:
 
 func _no_ways() -> void:
 	path = ""
-	path_nodes = {}
+	path_gift = 0
 	path_face = true
 	shards = 0
 	artifacts = {}
@@ -1062,7 +1079,7 @@ func to_dict() -> Dictionary:
 		"potions": potions, "chest_party": chest_party, "energy": energy, "mana": mana,
 		"income": [rate[0], rate[1]], "deepest": deepest, "embers": embers,
 		"embers_ever": embers_ever, "guardians": guardians, "suns": suns, "elders": elders,
-		"path": path, "path_nodes": path_nodes, "path_face": path_face, "shards": shards,
+		"path": path, "path_gift": path_gift, "path_face": path_face, "shards": shards,
 		"artifacts": artifacts, "worn": worn, "medals": medals,
 		"tree_plans": tree_plans, "tree_plan": tree_plan, "plan_on": plan_on,
 	}
@@ -1077,7 +1094,7 @@ func from_dict(data: Dictionary) -> void:
 	stardust = maxi(0, int(data.get("stardust", 0)))
 	nodes.clear()
 	for id: String in _dict(data, "nodes"):
-		if not Content.tree_node(id).is_empty() and not id.begins_with("au_") and not id.begins_with("pa_"):
+		if not Content.tree_node(id).is_empty() and not id.begins_with("au_"):
 			nodes[id] = int(data["nodes"][id])
 	crowns = maxi(0, int(data.get("crowns", 0)))
 	embers = maxf(0.0, float(data.get("embers", 0.0)))
@@ -1135,16 +1152,13 @@ func from_dict(data: Dictionary) -> void:
 ## a save can come out of a file.
 func _read_ways(data: Dictionary) -> void:
 	_no_ways()
-	for id: String in _dict(data, "path_nodes"):
-		var found: Variant = data["path_nodes"][id]
-		if Content.path(id).is_empty() or typeof(found) != TYPE_DICTIONARY:
-			continue
-		path_nodes[id] = {}
-		for data_: Dictionary in Content.path(id)["nodes"]:
-			if (found as Dictionary).has(data_["id"]):
-				path_nodes[id][data_["id"]] = 1
 	path = str(data.get("path", ""))
 	if Content.path(path).is_empty():
+		path = ""
+	path_gift = clampi(int(data.get("path_gift", 0)), 0, 26 * 4)
+	if data.has("path_nodes"):
+		_from_path_page(_dict(data, "path_nodes"))
+	elif not path.is_empty() and not has_path(path):
 		path = ""
 	path_face = bool(data.get("path_face", true))
 	shards = maxi(int(data.get("shards", 0)), 0)
@@ -1166,10 +1180,27 @@ func _read_ways(data: Dictionary) -> void:
 			if typeof(lists[i]) == TYPE_ARRAY:
 				for id: Variant in lists[i]:
 					if id is String and not tree_plans[i].has(id) and not id.begins_with("au_") \
-							and not id.begins_with("pa_") and not Content.tree_node(id).is_empty():
+							and not Content.tree_node(id).is_empty():
 						tree_plans[i].append(id)
 	tree_plan = clampi(int(data.get("tree_plan", 0)), 0, tree_plans.size() - 1)
 	plan_on = bool(data.get("plan_on", true))
+
+
+## In 1.8.0 the paths had a page to themselves, and steps of their own to take on
+## each. He keeps them all, and nothing that he learnt elsewhere is paid for twice.
+func _from_path_page(old: Dictionary) -> void:
+	var many := 0
+	for data: Dictionary in Content.paths:
+		var id := String(data["id"])
+		var found: Dictionary = _dict(old, id)
+		var here: Array = data["nodes"].filter(func(n: Dictionary) -> bool: return found.has(n["id"]))
+		if here.is_empty() and id != path:
+			continue
+		nodes[gate(id)] = 1
+		for node: Dictionary in here:
+			nodes[node["id"]] = 1
+		many += here.size() + 1
+	path_gift = maxi(many - path_points_ever(), 0)
 
 
 func _dict(data: Dictionary, key: String) -> Dictionary:

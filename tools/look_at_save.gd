@@ -15,14 +15,14 @@ func _go() -> void:
 	_ok(found.has("save") and SaveManager.take_in(String(found.get("save", ""))) == 0, "it is taken in")
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("path="):  # as far along it as he is allowed
-			Hero.path = arg.trim_prefix("path=")
-			for _i in 25:
-				for node: Dictionary in Content.path(Hero.path)["nodes"]:
-					Hero.buy_step(node["id"])
+			for _i in 26:
+				for node: Dictionary in Content.path(arg.trim_prefix("path="))["nodes"]:
+					Hero.buy_node(node["id"])
+			Hero.choose_path(arg.trim_prefix("path="))
 	get_tree().root.add_child((load("res://scenes/game/game.tscn") as PackedScene).instantiate())
 	await _rest(3.5)
 	await _shot("fight")
-	for page: String in ["gear", "tree", "path", "skills", "worlds", "clan", "deeds", "board", "bazaar"]:
+	for page: String in ["gear", "tree", "skills", "worlds", "clan", "deeds", "board", "bazaar"]:
 		var hud := get_tree().get_first_node_in_group("hud") as Hud
 		if not _panels().is_open(page):
 			await _touch(_panels()._tabs.get(page, hud._bazaar), page)

@@ -38,10 +38,15 @@ looks like a known character.
   own (48 nodes, `tools/design/make_automator.py`) with Automator points: 6 with
   the node, 36 in the great tree, the rest as Brass Cogs in the Bazaar. All of
   it stays through ascending and transcending.
-- From level 10 he is on one of five **paths** (`data/paths.json`, written by
-  `tools/design/make_paths.py`; `PathArts` does the fighting): a gift from the start,
-  25 steps, a point for every third level. Every path has all the points, so to go
-  over to another costs nothing. They must be equally quick, to within a twentieth:
+- From level 10 the tree has five more branches, the **paths** (`data/paths.json`, written
+  by `tools/design/make_paths.py`, which must run before `make_tree.py`: that one moves
+  the arms apart to let them through; `PathArts` does the fighting). Each begins at a gate
+  by the middle, which turns him into whoever stands in it, and has 25 stars behind it.
+  They are in `Hero.nodes` like all others, ids `pa_`, but count only while `Hero.path` is
+  theirs; between gates he has learnt he changes over for nothing. They bring 26 points of
+  their own (`path_points()`: two at level 10, one every third level) that are good for
+  nothing else, or it would be cleverest to spend them elsewhere; past those they take any.
+  They must be equally quick, to within a twentieth, after one world and after two:
   `playthrough.tscn -- path=ID`. Each has a gauge (`PathGauge`) and a body of its own.
 - **Artifacts** (`data/artifacts.json`): twelve, three worn, made and bettered with
   shards from bosses he beats for the first time in a world, and from challenges. For good.

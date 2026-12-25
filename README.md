@@ -35,10 +35,12 @@ the mouse over it, to see what it costs. On a phone, tap the open tab at the bot
 to fold the menu away. The corners button puts the tree on the whole screen, and
 his looks and numbers are in Settings.
 
-At level 10 he chooses one of **five paths**, all as quick as each other: Frankenstein
+At level 10 five new branches open round the middle of the tree: the **paths**, all as
+quick as each other. Whoever learns the first star of one becomes Frankenstein
 (strength), the vampire (speed), the werewolf (rage), the necromancer (the dead fight
 for him) and the reaper (critical blows). Each has a body, a way of fighting and
-four skills of its own, and he can go over to another at any time.
+four skills of its own. Between those he has learnt he can change over at any time, by a
+tap on the portrait.
 
 Further on there are **artifacts**, made of the shards that bosses leave; six
 **timed challenges** with bronze, silver and gold; **plans** that spend the skill

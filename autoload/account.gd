@@ -30,7 +30,7 @@ signal save_replaced(index: int)
 const CONFIG_PATH := "res://data/online.json"
 ## Goes up with the version: a save from a newer game is left alone, or this one
 ## would throw away what it does not know.
-const BUILD := 10800
+const BUILD := 10900
 ## Seconds of play between two copies sent.
 const EVERY := 300.0
 ## Coming back sooner than this is not worth asking for news.

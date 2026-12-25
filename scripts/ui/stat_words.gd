@@ -348,9 +348,4 @@ static func _of(id: String, key: String, stat: String) -> float:
 
 ## The node of the tree that teaches `id`, or "" if he was born with it.
 static func teacher(id: String) -> String:
-	for data: Dictionary in Content.tree:
-		for effect: Dictionary in data.get("effects", []):
-			if String(effect.get("op", "")) == "skill" and String(effect["stat"]) == id:
-				return String(data["id"])
-	var art := Content.skill(id)
-	return "pa_%s_%s" % [String(art["path"]).left(4), "x"] if art.has("path") else ""
+	return Content.teacher(id)

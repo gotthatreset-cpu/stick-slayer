@@ -463,7 +463,7 @@ static func _gallop(phase: float, into: PackedFloat32Array) -> void:
 		into[foot + 3] = 34.0 - 40.0 * sin(c)
 
 
-## For the Path page and the Looks page: as he would like to be seen.
+## For the Looks page: as he would like to be seen.
 static func proud(form: String, clock: float, into: PackedFloat32Array) -> void:
 	guard(form, clock, into)
 	into[HeroMoves.LEAN] *= 0.45

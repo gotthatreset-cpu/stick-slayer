@@ -262,6 +262,8 @@ func _shop() -> void:
 		if best.is_empty() or price > Hero.offer_cost() * 0.4:
 			break
 		Hero.level_gear(best)
+	if _o.has("path") and Hero.path_is_open():
+		_along(String(_o["path"]))
 	while Hero.skill_points() > 0:
 		var pick := ""
 		for data: Dictionary in Content.tree:
@@ -270,16 +272,26 @@ func _shop() -> void:
 					pick = String(data["id"])
 		if pick.is_empty() or not Hero.buy_node(pick):
 			break
-	if _o.has("path") and Hero.path_is_open():
-		Hero.choose_path(String(_o["path"]))
-		var going := true
-		while going and Hero.path_points() > 0:
-			going = false
-			for data: Dictionary in Content.path(Hero.path)["nodes"]:
-				going = Hero.buy_step(String(data["id"])) or going
 	if _opt("artifacts", "yes") == "yes":
 		for id: String in ["candle", "bell", "hook"] if Hero.artifacts.size() < 3 else Hero.artifacts.keys():
 			Hero.raise_artifact(id)
+
+
+## Along his path with the points it brings, by the shortest way to each skill, and
+## then the rest; "first=yes" puts all he has into it.
+func _along(id: String) -> void:
+	var pre := Hero.gate(id).trim_suffix("gate")
+	var way: Array[String] = [pre + "gate"]
+	for k in range(1, 5):
+		for row: String in ["%d0", "%d1", "%d3", "0%d"]:
+			way.append(pre + row % k)
+	way.append(pre + "end")
+	for k in range(1, 5):
+		way.append_array([pre + "%d2" % k, pre + "%d4" % k])
+	for one: String in way:
+		while not Hero.has_node_bought(one) and (Hero.path_points() > 0 or _opt("first", "no") == "yes"):
+			if not Hero.buy_node(one):
+				return
 
 
 func _report() -> void:

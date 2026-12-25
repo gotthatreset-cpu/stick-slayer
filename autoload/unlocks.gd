@@ -16,7 +16,7 @@ const ALL: Array[Dictionary] = [
 	{"id": "skills", "name": "The skills page", "words": "All he knows, in one place.", "icon": "tab_skills", "colour": "#c3534b"},
 	{"id": "mana", "name": "Mana", "words": "It pays for cries and spells, and comes back by itself.", "icon": "mana", "colour": "#5cc0ff"},
 	{"id": "board", "name": "The leaderboard", "words": "Who has come the furthest of all.", "icon": "crown", "colour": "#ffce4a"},
-	{"id": "path", "name": "The five paths", "words": "Vampire, werewolf, reaper ... choose what he becomes.", "icon": "tab_path", "colour": "#9a8fd0"},
+	{"id": "path", "name": "The five paths", "words": "New branches on the tree. Vampire, werewolf, reaper ... become one.", "icon": "tab_path", "colour": "#9a8fd0"},
 	{"id": "artifacts", "name": "Artifacts", "words": "Bosses leave shards. Make something of them, under Gear.", "icon": "shard", "colour": "#6fb3a8"},
 	{"id": "trials", "name": "Challenges", "words": "Against the clock, for medals. Under Worlds.", "icon": "trial", "colour": "#d6a83c"},
 	{"id": "planner", "name": "Plans for the tree", "words": "They spend his points for you. On the tree.", "icon": "plan", "colour": "#8478a8"},

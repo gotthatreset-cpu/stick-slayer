@@ -808,10 +808,11 @@ func _check_paths() -> void:
 	var first: Dictionary = Content.paths[0]
 	for one: Dictionary in Content.paths:
 		var id := String(one["id"])
-		var shape: Array = one["nodes"].map(func(n: Dictionary) -> Array: return [n["column"], n["row"], n["after"], n["big"]])
-		_ok(one["nodes"].size() == 25 and one["skills"].size() == 4
-			and shape == first["nodes"].map(func(n: Dictionary) -> Array: return [n["column"], n["row"], n["after"], n["big"]]),
-			"%s has 25 steps in the same places, and four skills" % one["name"])
+		var plan := func(n: Dictionary) -> Array: return [n["id"].substr(8), n["big"], n["links"].map(func(o: String) -> String: return o.substr(8))]
+		var shape: Array = one["nodes"].map(plan)
+		_ok(one["nodes"].size() == 26 and one["skills"].size() == 4
+			and shape == first["nodes"].map(plan),
+			"%s has a gate and 25 steps in the same places, and four skills" % one["name"])
 		_ok(ResourceLoader.exists("res://assets/models/paths/%s.glb" % id) and PathIcons.portrait(id) != null
 			and PathMoves.STYLES.has(id) and HeroBody.FORMS.has(id), "%s has a body, a portrait and ways of his own" % one["name"])
 		for skill: Dictionary in one["skills"]:
@@ -819,19 +820,26 @@ func _check_paths() -> void:
 				and ResourceLoader.exists("res://assets/audio/sfx/skill_%s.ogg" % skill["id"]), "%s has a picture and a sound" % skill["name"])
 	_fresh(3)
 	Hero.level = 9
-	_ok(not Hero.path_is_open() and not Hero.choose_path("reaper"), "no path before level 10")
+	_ok(not Hero.path_is_open() and not Hero.can_buy_node("pa_reap_gate") and Hero.path_points_ever() == 0, "no path before level 10")
 	Hero.level = 10
-	_ok(Hero.path_points() == 0 and Hero.choose_path("reaper") and Hero.path_points() == 1, "one at level 10, with a step to take")
-	_ok(not Hero.choose_path("reaper") and not Hero.choose_path("butcher"), "not the same again, nor one there is not")
-	var steps: Array = Content.path("reaper")["nodes"]
-	_ok(not Hero.buy_step("pa_vamp_01") and not Hero.buy_step("nonsense"), "nor a step of another's")
-	_ok(Hero.buy_step(steps[0]["id"]) and not Hero.buy_step(steps[0]["id"]) and Hero.path_points() == 0, "a step is taken once")
+	var before := Hero.skill_points()
+	_ok(before == 9 and Hero.path_points() == 2 and Hero.can_buy_node("pa_reap_gate") and not Hero.can_buy_node("pa_reap_10"), "at level 10 the gates open, and bring two points")
+	_ok(not Hero.choose_path("reaper") and not Hero.choose_path("butcher"), "nobody walks where he has not learnt the gate")
+	_ok(Hero.buy_node("pa_reap_gate") and Hero.path == "reaper" and Hero.skill_points() == before and Hero.path_points() == 1, "the gate turns him into the reaper, for one of them")
+	_ok(Hero.buy_node("pa_reap_10") and Hero.known_arts() == ["reap"] and not Hero.buy_node("pa_reap_10"), "behind it lies his first skill")
+	_ok(not Hero.can_buy_node("pa_reap_20") and not Hero.can_buy_node("pa_vamp_10"), "the second is further on, and others' behind their gates")
+	_ok(Hero.path_points() == 0 and Hero.skill_points() == before, "which leaves the others alone")
+	var harder := Hero.stat("crit_chance")
+	_ok(Hero.buy_node("pa_vamp_gate") and Hero.path == "reaper" and Hero.stat("crit_chance") == harder, "another gate alone does not turn him")
+	_ok(Hero.skill_points() == before - 1, "and past their own points the paths take any")
+	_ok(Hero.choose_path("vampire") and Hero.known_arts().is_empty() and Hero.stat("crit_chance") < harder, "but now he can go over, and leaves the reaper's gifts")
+	_ok(Hero.choose_path("reaper") and Hero.known_arts() == ["reap"], "and back, and has them again")
 	Hero.level = 82
-	_ok(Hero.path_points_ever() == 25, "by level 82 there have been all 25")
+	_ok(Hero.path_points_ever() == 26, "by level 82 they have brought enough for a whole path")
+	Hero.level = 400
 	for id: String in ["frankenstein", "vampire", "werewolf", "necromancer", "reaper"]:
-		Hero.choose_path(id)
-		_walk_all()
-		_ok(Hero.path_steps(id) == 25 and Hero.path_points() == 0 and Hero.known_arts().size() == 4, "every step of %s can be taken" % id)
+		_walk_all(id)
+		_ok(Hero.path == id and Hero.path_steps(id) == 25 and Hero.known_arts().size() == 4, "every step of %s can be learnt" % id)
 	Hero.choose_path("vampire")
 	_ok(Hero.path_steps("reaper") == 25 and Hero.path_steps("vampire") == 25, "and what he learnt on each stays learnt")
 	Hero.active["feast"] = 5.0
@@ -839,33 +847,37 @@ func _check_paths() -> void:
 	_ok(not Hero.active.has("feast") and _battle.why_not("feast") != "", "but it is of no use on another path")
 	Hero.choose_path("")
 	_ok(Hero.known_arts().is_empty() and Hero.path_sums().is_empty(), "and off them all he is who he was")
-	# What a step does has to fit on its strip, on the narrowest phone, with "Learn" beside it.
+	Hero.choose_path("werewolf")
+	Hero.forget_tree()
+	_ok(Hero.path.is_empty() and Hero.nodes.is_empty() and Hero.skill_points() == 399 and Hero.path_points() == 26, "forgetting the tree takes him off his path, and gives every point back")
+	# What a step does has to fit on the strip, on the narrowest phone, with the button beside it.
 	var cut: Array[String] = []
 	for data: Dictionary in Content.paths:
 		for node: Dictionary in data["nodes"]:
-			var words := PathPage.step_words(node)
-			var needs := PageArt.tall(words, 268.0, 13)
-			if needs > PathPage.MOST - 35.0:
-				cut.append("%s %d px (%s)" % [node["name"], needs, words])
-	_ok(cut.is_empty(), "every step's words fit its strip %s" % [cut])
-	# And its name in its box, no word broken: PathPage.NAME_ROOM across, two lines or three.
-	cut.clear()
-	for data: Dictionary in Content.paths:
-		for node: Dictionary in data["nodes"]:
-			if int(node["row"]) in [0, 5]:
-				continue
-			for word: String in String(node["name"]).split(" "):
-				if PageArt.bold().get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x > PathPage.NAME_ROOM:
-					cut.append(word)
-			if PageArt.tall(String(node["name"]), PathPage.NAME_ROOM, 12, true) > 36.0:
-				cut.append(String(node["name"]))
-	_ok(cut.is_empty(), "every step's name fits its box %s" % [cut])
+			var needs := PageArt.tall(TreePage.step_words(node), 268.0, 12)
+			if needs > TreePage.MOST - 36.0 - 18.0 + 1.0:
+				cut.append("%s %d px" % [node["name"], needs])
+			if TreeCanvas.picture(node) == null:
+				cut.append("%s has no picture" % node["name"])
+	_ok(cut.is_empty(), "every step's words fit the strip %s" % [cut])
+	# Nothing of a branch may lie on something else, or a finger takes the wrong one.
+	var near: Array[String] = []
+	for data: Dictionary in Content.whole_tree:
+		if not data.has("path"):
+			continue
+		for other: Dictionary in Content.whole_tree:
+			var far := Vector2(data["x"] - other["x"], data["y"] - other["y"]).length()
+			if other != data and far < (2.4 if data.has("gate") and other.has("gate") else 1.5 if data.has("gate") else 1.3):
+				near.append("%s %s" % [data["id"], other["id"]])
+	_ok(near.is_empty(), "and every one has room about it %s" % [near.slice(0, 4)])
 
 
-func _walk_all() -> void:
-	for _round in 25:
-		for node: Dictionary in Content.path(Hero.path)["nodes"]:
-			Hero.buy_step(node["id"])
+## Him on a path, with all of its steps, learnt one after the other.
+func _walk_all(id: String) -> void:
+	for _round in 26:
+		for node: Dictionary in Content.path(id)["nodes"]:
+			Hero.buy_node(node["id"])
+	Hero.choose_path(id)
 
 
 ## Each does what it says: more damage in the time it lasts than without it, or
@@ -880,8 +892,7 @@ func _check_path_skills() -> void:
 			_ok(with[1] and with[0] > without[0] * 1.02, "%s: %s of %s" % [skill["name"], Num.format(with[0]), Num.format(without[0])])
 	_fresh(5)
 	Hero.level = 82
-	Hero.choose_path("werewolf")
-	_walk_all()
+	_walk_all("werewolf")
 	_battle.arts._anger(1e6)
 	_ok(Hero.active.has("beast"), "a full rage turns him")
 	_run(60.0)
@@ -890,8 +901,7 @@ func _check_path_skills() -> void:
 	_ok(Hero.active.has("beast"), "and so does the moon")
 	_fresh(5)
 	Hero.level = 82
-	Hero.choose_path("necromancer")
-	_walk_all()
+	_walk_all("necromancer")
 	Hero.gear["weapon"] = {"slot": "weapon", "name": "x", "rank": 0, "look": 0, "level": 0, "damage": 1e5, "cost": 1.0}
 	Hero.recompute()
 	_run(15.0)
@@ -907,8 +917,7 @@ func _done_with(path: String, id: String) -> Array:
 	_battle.reseed(11)
 	seed(11)
 	Hero.level = 82
-	Hero.choose_path(path)
-	_walk_all()
+	_walk_all(path)
 	var done := [0.0]
 	var count := func(_m: Monster, amount: float, _k: String, _c: bool) -> void: done[0] += amount
 	for foe: Monster in _battle.monsters:
@@ -1088,7 +1097,7 @@ func _check_planner() -> void:
 	_ok(Planner.follow() and Hero.skill_points() == 0, "after forgetting it begins again")
 	Hero.nodes.clear()
 	Hero.tree_plan = 1
-	var far := String((Planner.ready_made("skills") as Array)[14])
+	var far := "blade_legend"
 	var added := Planner.toggle(far)
 	_ok(added > 1 and Planner.current().back() == far, "a far star brings the way to it (%d)" % added)
 	Planner.toggle(Planner.current()[0])
@@ -1102,6 +1111,17 @@ func _check_planner() -> void:
 			sane = sane and not Content.tree_node(id).is_empty()
 		_ok(sane and found.size() <= Content.tree.size(), "nonsense does no harm: %s" % bad.left(24).c_escape())
 	_ok(Planner.from_text("Try this one!\n" + one + "\nBye") == Planner.from_text(one), "a plan is found in the middle of a message")
+	# With a path in it: its own points go along it at once, the rest wait their turn.
+	_fresh()
+	Hero.nodes.clear()
+	Hero.level = 16
+	Hero.tree_plan = 0
+	Hero.tree_plans = [Planner.ready_made("damage").slice(0, 40) + ["pa_were_gate", "pa_were_10", "pa_were_11", "pa_were_13", "pa_were_01"], [], []]
+	Hero.recompute()
+	_ok(Hero.path_points() == 4 and Planner.follow() and Hero.path == "werewolf" and Hero.path_steps("werewolf") == 3
+		and Hero.skill_points() == 0 and Hero.path_points() == 0, "a plan can lead along a path")
+	Hero.choose_path("")
+	Hero.nodes.clear()
 	Hero.tree_plans = [[], [], []]
 	Hero.tree_plan = 0
 
@@ -1110,9 +1130,11 @@ func _check_ways_saved() -> void:
 	print("\n-- and all of that in a save --")
 	_fresh(20)
 	Hero.level = 50
-	Hero.choose_path("necromancer")
-	Hero.buy_step(Content.path("necromancer")["nodes"][0]["id"])
+	Hero.buy_node("pa_necr_gate")
+	Hero.buy_node("pa_necr_10")
+	Hero.buy_node("pa_vamp_gate")
 	Hero.choose_path("vampire")
+	Hero.path_gift = 3
 	Hero.gain_shards(40)
 	Hero.raise_artifact("bell")
 	Hero.medals = {"heads": 4}
@@ -1124,14 +1146,31 @@ func _check_ways_saved() -> void:
 	_ok(Hero.path.is_empty() and Hero.artifacts.is_empty() and Hero.medals.is_empty(), "a new game has none of it")
 	Hero.from_dict(was)
 	var back: Variant = JSON.parse_string(JSON.stringify(Hero.to_dict()))
-	for key: String in ["path", "path_nodes", "path_face", "shards", "artifacts", "worn", "medals", "tree_plans", "tree_plan", "plan_on"]:
+	for key: String in ["path", "nodes", "path_gift", "path_face", "shards", "artifacts", "worn", "medals", "tree_plans", "tree_plan", "plan_on"]:
 		_ok(JSON.stringify(back[key]) == JSON.stringify(was[key]), "%s comes back" % key)
 	Hero.from_dict({"level": 40})
 	_ok(Hero.path.is_empty() and Hero.shards == 0 and Hero.tree_plans == [[], [], []], "a save from 1.7.0 has none, and loads")
+	# 1.8.0 had a page for the paths, and a purse for each.
+	var points := 0
+	Hero.from_dict({"level": 40, "nodes": {"blade_1a": 1}})
+	points = Hero.skill_points()
+	Hero.from_dict({"level": 40, "nodes": {"blade_1a": 1}, "path": "reaper", "path_nodes": {"reaper": {"pa_reap_01": 1, "pa_reap_10": 1}}})
+	_ok(Hero.path == "reaper" and Hero.path_steps("reaper") == 2 and Hero.known_arts() == ["reap"] and Hero.skill_points() == points and Hero.path_points() == 12 - 3,
+		"what he learnt on the page of 1.8.0 is on the tree")
+	var all := {}
+	for data: Dictionary in Content.paths:
+		all[data["id"]] = {}
+		for node: Dictionary in data["nodes"].slice(1, 12):
+			all[data["id"]][node["id"]] = 1
+	Hero.from_dict({"level": 40, "nodes": {"blade_1a": 1}, "path": "vampire", "path_nodes": all})
+	_ok(Hero.path == "vampire" and Hero.path_steps("reaper") == 11 and Hero.skill_points() == points and Hero.path_points() == 0, "on all five too, and he owes nothing for it (%d)" % Hero.skill_points())
+	was = JSON.parse_string(JSON.stringify(Hero.to_dict()))
+	Hero.from_dict(was)
+	_ok(Hero.path_steps("necromancer") == 11 and Hero.skill_points() == points, "nor after the next save")
 	Hero.from_dict({"level": 40, "path": "butcher", "path_nodes": {"reaper": {"pa_vamp_01": 1, "x": 2}, "y": [], "vampire": 3},
 		"artifacts": {"nonsense": 4, "candle": -3, "bell": 2}, "worn": ["bell", "bell", 7, "candle"], "medals": {"nonsense": 50, "heads": -4},
 		"tree_plans": [["x", 4, "blade_1a"], "no"], "tree_plan": 77, "shards": -5})
-	_ok(Hero.path.is_empty() and Hero.path_nodes == {"reaper": {}} and Hero.artifacts == {"bell": 2} and Hero.worn == ["bell"]
+	_ok(Hero.path.is_empty() and Hero.nodes.is_empty() and Hero.artifacts == {"bell": 2} and Hero.worn == ["bell"]
 		and Hero.medal_count() == 0 and Hero.tree_plans == [["blade_1a"], [], []] and Hero.tree_plan == 2 and Hero.shards == 0,
 		"a damaged one does no harm")
 	Hero.reset_all()

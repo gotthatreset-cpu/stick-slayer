@@ -3,7 +3,7 @@
 		"Every number that decides how long the game takes. Tune against",
 		"tools/playthrough.gd, never by feel, and over dozens of hours (ascend=15):",
 		"the first world is 65 minutes of tapping and skills on any of the five paths",
-		"(75 on none), or 2 hours 40 without a finger; the second takes twice as",
+		"(75 on none), or 2 hours 50 without a finger; the second takes twice as",
 		"long. The paths are weighed in tools/design/make_paths.py, and have to stay",
 		"within a twentieth of each other. Around three hours in it pays to",
 		"ascend, and around eight to transcend; after that a run is one to two hours",

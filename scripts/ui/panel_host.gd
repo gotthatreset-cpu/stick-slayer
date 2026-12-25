@@ -12,18 +12,18 @@ extends CanvasLayer
 signal changed(which: String)
 
 const PANELS: Array[String] = [
-	"gear", "tree", "path", "skills", "worlds", "clan", "deeds", "board", "bazaar"]
+	"gear", "tree", "skills", "worlds", "clan", "deeds", "board", "bazaar"]
 ## Without a tab.
 const APART: Array[String] = ["bazaar"]
 const NAMES := {
-	"gear": "Gear", "tree": "Tree", "path": "Path", "skills": "Skills", "worlds": "Worlds",
+	"gear": "Gear", "tree": "Tree", "skills": "Skills", "worlds": "Worlds",
 	"clan": "Clan", "deeds": "Deeds", "board": "Ranks",
 }
 ## No tab is wider: with two of them they would be planks.
 const TAB_WIDEST := 104.0
 const KEYS := {
 	"open_gear": "gear", "open_tree": "tree", "open_skills": "skills",
-	"open_worlds": "worlds", "open_path": "path", "open_bazaar": "bazaar",
+	"open_worlds": "worlds", "open_bazaar": "bazaar",
 }
 const TABS_TALL := 62.0
 const MARGIN := 10.0
@@ -49,6 +49,8 @@ var _gold: float = -1.0
 var _dust: int = -1
 ## Those that have just opened, until he looks.
 var _fresh: Dictionary = {}
+## The paths have opened, and he has not seen them yet.
+var _paths_new: bool = false
 ## When the tabs last made room for a new one, in milliseconds.
 var _moved_at: int = -9999
 var _tabs_shown: int = -1
@@ -171,9 +173,6 @@ func ask(title: String, stays: Array, goes: Array, yes: String, no: String,
 
 ## Show one node of the tree, from any other page.
 func show_node(id: String) -> void:
-	if id.begins_with("pa_"):
-		open("path")
-		return
 	open("tree")
 	(page("tree") as TreePage).go_to(id)
 
@@ -200,7 +199,6 @@ func page(which: String) -> DockPage:
 	match which:
 		"gear": made = GearPage.new()
 		"tree": made = TreePage.new()
-		"path": made = PathPage.new()
 		"skills": made = SkillsPage.new()
 		"worlds": made = WorldsPage.new()
 		"clan": made = ClanPage.new()
@@ -224,6 +222,9 @@ func _show_page(which: String) -> void:
 	showing = which
 	_fresh.erase(which)
 	_ask.hide()
+	if which == "tree" and _paths_new:
+		_paths_new = false
+		(now as TreePage).show_paths()
 	for other: String in _pages:
 		(_pages[other] as DockPage).visible = other == which
 	for other: String in _tabs:
@@ -301,7 +302,9 @@ func _process(delta: float) -> void:
 		return
 	_beat = 0.0
 	for id: String in Unlocks.check():
-		_fresh[id] = true
+		# The paths are branches of the tree: that is where he is sent to look.
+		_fresh["tree" if id == "path" else id] = true
+		_paths_new = _paths_new or id == "path"
 		_mark()
 	if Hero.gold != _gold or Hero.stardust != _dust:
 		_gold = Hero.gold
@@ -361,10 +364,9 @@ func _refresh_tabs() -> void:
 			if _tabs.has(which):
 				UiTheme.pop(_tabs[which], 0.30)
 	(_tabs["gear"] as Tab).say("!" if GearSums.best_offer() >= 0 else "", false)
-	var points := Hero.skill_points()
+	# Those for a path only once he is on one: nobody has to take one.
+	var points := Hero.skill_points() + (Hero.path_points() if not Hero.path.is_empty() else 0)
 	(_tabs["tree"] as Tab).say(str(mini(points, 99)) if points > 0 else "", true)
-	var steps := Hero.path_points()
-	(_tabs["path"] as Tab).say(str(steps) if steps > 0 else "!" if Hero.path_is_open() and Hero.path.is_empty() else "", steps > 0)
 	var unseen := 0
 	for id: String in Hero.known_skills():
 		unseen += 0 if _seen_skills.has(id) else 1
